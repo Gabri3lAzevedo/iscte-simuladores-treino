@@ -1,0 +1,85 @@
+name: Validar dados dos simuladores
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fazer checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Validar ficheiros JSON e referências
+        run: |
+          python3 - <<'EOF'
+          import json
+          from pathlib import Path
+          import sys
+
+          root = Path(".")
+          data_dir = root / "data"
+          errors = []
+
+          # 1. Validar sintaxe de todos os data/*.json
+          for json_file in sorted(data_dir.glob("*.json")):
+              try:
+                  json.loads(json_file.read_text(encoding="utf-8"))
+              except Exception as exc:
+                  errors.append(f"JSON inválido em {json_file}: {exc}")
+
+          # 2. Validar courses.json e referências
+          courses_path = data_dir / "courses.json"
+          if not courses_path.exists():
+              errors.append("Ficheiro obrigatório data/courses.json em falta.")
+          else:
+              try:
+                  courses = json.loads(courses_path.read_text(encoding="utf-8"))
+                  if not isinstance(courses, list):
+                      errors.append("data/courses.json deve ser uma lista.")
+                  else:
+                      for course in courses:
+                          ficheiro = course.get("ficheiro")
+                          if not ficheiro:
+                              errors.append(f"Cadeira sem campo 'ficheiro': {course}")
+                              continue
+                          target = root / ficheiro
+                          if not target.exists():
+                              errors.append(f"Ficheiro referenciado em courses.json não existe: {ficheiro}")
+                              continue
+
+                          sims = json.loads(target.read_text(encoding="utf-8"))
+                          if not isinstance(sims, list):
+                              errors.append(f"{ficheiro} deve conter um array JSON.")
+                              continue
+
+                          seen_ids = set()
+                          required = ("id", "titulo", "teste", "caminho", "storageKey")
+                          for idx, sim in enumerate(sims):
+                              for field in required:
+                                  if not sim.get(field):
+                                      errors.append(f"{ficheiro}[{idx}] sem campo obrigatório '{field}'.")
+                              sim_id = sim.get("id")
+                              if sim_id:
+                                  if sim_id in seen_ids:
+                                      errors.append(f"ID duplicado '{sim_id}' em {ficheiro}.")
+                                  seen_ids.add(sim_id)
+                              caminho = sim.get("caminho")
+                              if caminho and not (root / caminho).exists():
+                                  errors.append(f"{ficheiro}[{idx}] aponta para ficheiro inexistente: {caminho}")
+              except Exception as exc:
+                  errors.append(f"Erro ao validar referências: {exc}")
+
+          if errors:
+              for err in errors:
+                  print(f"ERRO: {err}")
+              sys.exit(1)
+
+          print("Validação concluída com sucesso!")
+          EOF

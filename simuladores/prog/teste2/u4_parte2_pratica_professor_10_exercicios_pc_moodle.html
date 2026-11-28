@@ -1,0 +1,1639 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Avaliação: Teste 2 - Parte Prática Professor (10 Exercícios - Unidade 4)</title>
+<script>
+  (function() {
+    try {
+      if (localStorage.getItem("moodle_sim_dark_mode") === "true") {
+        document.documentElement.classList.add("dark-mode");
+      }
+    } catch (e) {}
+  })();
+</script>
+<style>
+  :root {
+    --moodle-blue: #002bb8;
+    --moodle-blue-hover: #002082;
+    --moodle-link: #0f6cbf;
+    --page-bg: #f2f3f5;
+    --header-bg: #ffffff;
+    --card-bg: #ffffff;
+    --border-color: #dee2e6;
+    --text-color: #1d2125;
+    --text-muted: #5c636a;
+    --qinfo-bg: #f8f9fa;
+    --qinfo-border: #d8dee4;
+    --qbox-bg: #e7f3f5;
+    --qbox-border: #c3dfe4;
+    --btn-sec-bg: #e2e6ea;
+    --btn-sec-hover: #d3d9df;
+    --btn-sec-border: #ced4da;
+    --btn-sec-text: #212529;
+    --nav-item-bg: #ffffff;
+    --nav-item-border: #495057;
+    --nav-current-outline: #000000;
+    --nav-answered-fill: #6c757d;
+    --code-bg: #1e1e1e;
+    --code-text: #d4d4d4;
+    --code-border: #333333;
+    --table-head-bg: #f8f9fa;
+    --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.06);
+  }
+
+  html.dark-mode {
+    --moodle-blue: #2563eb;
+    --moodle-blue-hover: #1d4ed8;
+    --moodle-link: #60a5fa;
+    --page-bg: #0f1218;
+    --header-bg: #161b24;
+    --card-bg: #181e29;
+    --border-color: #2a3342;
+    --text-color: #e2e8f0;
+    --text-muted: #94a3b8;
+    --qinfo-bg: #1f2735;
+    --qinfo-border: #313d50;
+    --qbox-bg: #192633;
+    --qbox-border: #2b4156;
+    --btn-sec-bg: #252e3d;
+    --btn-sec-hover: #303b4e;
+    --btn-sec-border: #374357;
+    --btn-sec-text: #e2e8f0;
+    --nav-item-bg: #1f2735;
+    --nav-item-border: #64748b;
+    --nav-current-outline: #f8fafc;
+    --nav-answered-fill: #475569;
+    --code-bg: #0d1117;
+    --code-text: #e6edf3;
+    --code-border: #30363d;
+    --table-head-bg: #1f2735;
+    --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.35);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: var(--page-bg);
+    color: var(--text-color);
+    margin: 0;
+    padding: 0;
+    line-height: 1.5;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  /* Barra Superior */
+  .moodle-header {
+    background-color: var(--header-bg);
+    padding: 16px 32px 12px 32px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .header-left {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .breadcrumb {
+    font-size: 9.5pt;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+
+  .breadcrumb a {
+    color: var(--moodle-link);
+    text-decoration: none;
+  }
+
+  .breadcrumb a:hover { text-decoration: underline; }
+
+  .page-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .icon-quiz {
+    background: #e83e8c;
+    color: #ffffff;
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: bold;
+    flex-shrink: 0;
+  }
+
+  .page-title h1 {
+    font-size: 18pt;
+    font-weight: 700;
+    margin: 0;
+    color: var(--text-color);
+  }
+
+  .btn-dark-toggle {
+    background-color: var(--btn-sec-bg);
+    border: 1px solid var(--btn-sec-border);
+    color: var(--btn-sec-text);
+    padding: 5px 11px;
+    border-radius: 20px;
+    font-size: 8.5pt;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease, transform 0.1s ease;
+  }
+
+  .btn-dark-toggle:hover { background-color: var(--btn-sec-hover); }
+  .btn-dark-toggle:active { transform: scale(0.97); }
+
+  /* Layout Principal */
+  .main-layout {
+    display: flex;
+    max-width: 1400px;
+    margin: 22px auto;
+    padding: 0 24px;
+    gap: 28px;
+    align-items: flex-start;
+  }
+
+  .content-area {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .sidebar-area {
+    width: 275px;
+    flex-shrink: 0;
+    position: sticky;
+    top: 20px;
+  }
+
+  .btn-voltar {
+    background-color: var(--btn-sec-bg);
+    border: 1px solid var(--btn-sec-border);
+    color: var(--btn-sec-text);
+    padding: 6px 16px;
+    border-radius: 4px;
+    font-size: 9.5pt;
+    cursor: pointer;
+    margin-bottom: 18px;
+    display: inline-block;
+  }
+
+  .btn-voltar:hover { background-color: var(--btn-sec-hover); }
+
+  /* Menu Inicial */
+  .card-intro {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 32px;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow-card);
+  }
+
+  .card-intro h2 {
+    color: var(--moodle-blue);
+    margin-top: 0;
+    border-bottom: 2px solid var(--border-color);
+    padding-bottom: 10px;
+  }
+
+  html.dark-mode .card-intro h2 {
+    color: #60a5fa;
+  }
+
+  .btn-iniciar {
+    background-color: var(--moodle-blue);
+    color: #ffffff;
+    border: none;
+    padding: 12px 28px;
+    font-size: 11pt;
+    font-weight: 600;
+    border-radius: 4px;
+    cursor: pointer;
+    margin-top: 18px;
+    transition: background 0.2s;
+  }
+
+  .btn-iniciar:hover { background-color: var(--moodle-blue-hover); }
+
+  .attempts-section {
+    margin-top: 24px;
+    border-top: 1px solid var(--border-color);
+    padding-top: 20px;
+  }
+
+  .attempts-title {
+    font-size: 13pt;
+    font-weight: 700;
+    color: var(--text-color);
+    margin-bottom: 14px;
+  }
+
+  .attempts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+  }
+
+  .attempt-card {
+    background: var(--qinfo-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 16px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  }
+
+  .attempt-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+    gap: 8px;
+  }
+
+  .attempt-card-header h3 {
+    font-size: 11pt;
+    margin: 0;
+    color: var(--text-color);
+  }
+
+  .attempt-badges {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .badge-status {
+    font-size: 7.5pt;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 10px;
+    text-transform: uppercase;
+  }
+
+  .badge-done {
+    background-color: rgba(40, 167, 69, 0.15);
+    color: #28a745;
+  }
+
+  .badge-progress {
+    background-color: rgba(245, 158, 11, 0.18);
+    color: #d97706;
+  }
+
+  html.dark-mode .badge-progress {
+    color: #fbbf24;
+  }
+
+  .attempt-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 9pt;
+    margin-bottom: 4px;
+  }
+
+  .attempt-row span.label {
+    font-weight: 600;
+    color: var(--text-muted);
+    width: 115px;
+  }
+
+  .attempt-row span.val {
+    color: var(--text-color);
+    flex: 1;
+    text-align: right;
+  }
+
+  .attempt-btn-clear {
+    background-color: transparent;
+    color: #dc3545;
+    border: 1px solid #dc3545;
+    border-radius: 4px;
+    padding: 6px 12px;
+    font-size: 8.5pt;
+    cursor: pointer;
+  }
+
+  .attempt-btn-clear:hover {
+    background-color: #dc3545;
+    color: #ffffff;
+  }
+
+  .attempt-btn-del-single {
+    background-color: transparent;
+    color: #dc3545;
+    border: 1px solid rgba(220, 53, 69, 0.6);
+    border-radius: 4px;
+    padding: 2px 7px;
+    font-size: 7.5pt;
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .attempt-btn-del-single:hover {
+    background-color: #dc3545;
+    color: #ffffff;
+  }
+
+  .attempt-actions-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .attempt-btn-continue {
+    background-color: #0d9488;
+    color: #ffffff;
+    border: none;
+    border-radius: 4px;
+    padding: 6px 10px;
+    font-size: 8.5pt;
+    cursor: pointer;
+    flex: 1;
+    font-weight: 600;
+  }
+
+  .attempt-btn-continue:hover { background-color: #0f766e; }
+
+  .attempt-btn-view {
+    background-color: var(--moodle-blue);
+    color: #ffffff;
+    border: none;
+    border-radius: 4px;
+    padding: 6px 10px;
+    font-size: 8.5pt;
+    cursor: pointer;
+    flex: 1;
+    font-weight: 500;
+  }
+
+  .attempt-btn-view:hover { background-color: var(--moodle-blue-hover); }
+
+  /* Folha Branca do Questionário (Moodle Style) */
+  .quiz-sheet {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 24px 28px 28px 28px;
+    box-shadow: var(--shadow-card);
+  }
+
+  .top-sheet-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .top-sheet-bar .btn-voltar {
+    margin-bottom: 0;
+  }
+
+  .btn-save-progress {
+    background-color: #0d9488;
+    color: #ffffff;
+    border: none;
+    border-radius: 4px;
+    padding: 6px 14px;
+    font-size: 9pt;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn-save-progress:hover { background-color: #0f766e; }
+
+  .question-container {
+    display: flex;
+    gap: 18px;
+    margin-bottom: 22px;
+    align-items: flex-start;
+  }
+
+  .q-info {
+    width: 124px;
+    flex-shrink: 0;
+    background-color: var(--qinfo-bg);
+    border: 1px solid var(--qinfo-border);
+    border-radius: 3px;
+    padding: 10px 12px;
+    font-size: 8.75pt;
+    color: var(--text-muted);
+    line-height: 1.45;
+  }
+
+  .q-info .q-num {
+    font-size: 9.5pt;
+    color: var(--text-color);
+    margin-bottom: 6px;
+  }
+
+  .q-info .q-num b {
+    font-size: 11.5pt;
+    font-weight: 700;
+  }
+
+  .q-info .q-status {
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  .q-info .q-grade {
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+
+  .q-flag {
+    color: var(--moodle-link);
+    text-decoration: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 5px;
+    font-size: 8.5pt;
+    line-height: 1.3;
+  }
+
+  .q-flag:hover { text-decoration: underline; }
+
+  /* Caixa da Pergunta Moodle (azul-petróleo pálido) */
+  .q-main {
+    flex: 1;
+    min-width: 0;
+    background-color: var(--qbox-bg);
+    border: 1px solid var(--qbox-border);
+    border-radius: 3px;
+    padding: 18px 22px;
+  }
+
+  .q-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+  }
+
+  .q-category-tag {
+    font-size: 8pt;
+    color: var(--text-muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+
+  .btn-hint-toggle {
+    background-color: #fef3c7;
+    border: 1px solid #f59e0b;
+    color: #92400e;
+    border-radius: 4px;
+    padding: 4px 10px;
+    font-size: 8.5pt;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .btn-hint-toggle:hover {
+    background-color: #fde68a;
+  }
+
+  .hint-box {
+    display: none;
+    background-color: #fffbeb;
+    border: 1px solid #f59e0b;
+    border-left: 4px solid #f59e0b;
+    color: #78350f;
+    padding: 10px 14px;
+    border-radius: 4px;
+    font-size: 9pt;
+    margin: 10px 0 14px 0;
+    line-height: 1.45;
+  }
+
+  .q-title {
+    font-size: 11.5pt;
+    font-weight: 700;
+    color: var(--text-color);
+    margin: 0 0 10px 0;
+  }
+
+  .q-desc {
+    font-size: 10pt;
+    color: var(--text-color);
+    margin-bottom: 14px;
+    white-space: pre-wrap;
+    line-height: 1.55;
+  }
+
+  pre.code-block {
+    background-color: var(--code-bg);
+    color: var(--code-text);
+    border: 1px solid var(--code-border);
+    padding: 12px 16px;
+    border-radius: 4px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 9.5pt;
+    line-height: 1.4;
+    margin: 10px 0 16px 0;
+    white-space: pre-wrap;
+    overflow-x: auto;
+  }
+
+  /* Área Gigante em Branco para Escrever Código (Moodle Essay / Code Box) */
+  .code-editor-wrapper {
+    margin-top: 12px;
+    background: #ffffff;
+    border: 1px solid #b5c5cc;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .code-editor-toolbar {
+    background-color: #f8f9fa;
+    border-bottom: 1px solid #dee2e6;
+    padding: 6px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 8.5pt;
+    color: #495057;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .toolbar-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn-mini-tool {
+    background: #ffffff;
+    border: 1px solid #ced4da;
+    color: #212529;
+    border-radius: 3px;
+    padding: 3px 9px;
+    font-size: 8pt;
+    cursor: pointer;
+    font-weight: 500;
+  }
+
+  .btn-mini-tool:hover {
+    background: #e9ecef;
+  }
+
+  textarea.moodle-essay-box {
+    width: 100%;
+    min-height: 380px;
+    border: none;
+    outline: none;
+    resize: vertical;
+    padding: 16px 18px;
+    background-color: #ffffff;
+    color: #1d2125;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 10.5pt;
+    line-height: 1.5;
+    tab-size: 4;
+    -moz-tab-size: 4;
+  }
+
+  textarea.moodle-essay-box:focus {
+    box-shadow: inset 0 0 0 2px rgba(0, 43, 184, 0.2);
+  }
+
+  .editor-footer-bar {
+    background-color: #f8f9fa;
+    border-top: 1px solid #dee2e6;
+    padding: 5px 12px;
+    font-size: 8pt;
+    color: #6c757d;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .page-nav-btns {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 18px;
+  }
+
+  .btn-page {
+    background-color: var(--moodle-blue);
+    color: #ffffff;
+    border: none;
+    border-radius: 4px;
+    padding: 8px 18px;
+    font-size: 10pt;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .btn-page:hover { background-color: var(--moodle-blue-hover); }
+
+  .btn-page-secondary {
+    background-color: var(--btn-sec-bg);
+    border: 1px solid var(--btn-sec-border);
+    color: var(--btn-sec-text);
+    border-radius: 4px;
+    padding: 8px 18px;
+    font-size: 10pt;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .btn-page-secondary:hover { background-color: var(--btn-sec-hover); }
+
+  /* Painel Direito - Navegação do Teste Moodle */
+  .sidebar-card {
+    background-color: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 16px;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+    box-shadow: var(--shadow-card);
+  }
+
+  .sidebar-title {
+    font-size: 11.5pt;
+    font-weight: 600;
+    color: var(--text-color);
+    margin-bottom: 12px;
+  }
+
+  .timer-display {
+    font-family: Consolas, monospace;
+    font-size: 10pt;
+    font-weight: 600;
+    color: var(--text-color);
+    background-color: var(--qinfo-bg);
+    border: 1px solid var(--border-color);
+    padding: 6px 10px;
+    border-radius: 3px;
+    margin-bottom: 14px;
+    text-align: center;
+  }
+
+  .nav-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 28px);
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+
+  .nav-item {
+    position: relative;
+    width: 28px;
+    height: 38px;
+    border: 1px solid var(--nav-item-border);
+    border-radius: 3px;
+    background-color: var(--nav-item-bg);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+    font-size: 8.5pt;
+    font-weight: 600;
+    color: var(--text-color);
+    cursor: pointer;
+    text-decoration: none;
+    padding-top: 2px;
+  }
+
+  .nav-item.current {
+    border: 2px solid var(--nav-current-outline);
+  }
+
+  .nav-item.answered::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 15px;
+    background-color: var(--nav-answered-fill);
+    border-bottom-left-radius: 1px;
+    border-bottom-right-radius: 1px;
+  }
+
+  .nav-item.flagged::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 0;
+    height: 0;
+    border-style: solid;
+    border-width: 0 8px 8px 0;
+    border-color: transparent #dc3545 transparent transparent;
+  }
+
+  .sidebar-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .btn-sidebar-save {
+    background-color: #0d9488;
+    color: #ffffff;
+    border: none;
+    border-radius: 4px;
+    padding: 7px 10px;
+    font-size: 8.5pt;
+    font-weight: 600;
+    cursor: pointer;
+    width: 100%;
+    text-align: center;
+  }
+
+  .btn-sidebar-save:hover { background-color: #0f766e; }
+
+  .link-finish {
+    display: block;
+    font-size: 9.5pt;
+    color: var(--moodle-link);
+    text-decoration: none;
+    cursor: pointer;
+    margin-top: 4px;
+  }
+
+  .link-finish:hover { text-decoration: underline; }
+
+  .summary-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    margin-bottom: 20px;
+    font-size: 9.5pt;
+  }
+
+  .summary-table th, .summary-table td {
+    border: 1px solid var(--border-color);
+    padding: 8px 12px;
+    text-align: left;
+  }
+
+  .summary-table th { background-color: var(--table-head-bg); }
+
+  /* Painel de Exportação Final para NotebookLM */
+  .export-panel {
+    background-color: var(--qinfo-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+  }
+
+  .export-panel h2 {
+    color: var(--moodle-link);
+    margin-top: 0;
+    font-size: 14pt;
+    margin-bottom: 8px;
+  }
+
+  .export-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 14px 0;
+  }
+
+  .btn-copy-all {
+    background-color: #28a745;
+    color: #ffffff;
+    border: none;
+    border-radius: 4px;
+    padding: 10px 20px;
+    font-size: 10pt;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn-copy-all:hover { background-color: #218838; }
+
+  textarea.export-box {
+    width: 100%;
+    min-height: 360px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 9.5pt;
+    line-height: 1.45;
+    padding: 14px;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    background-color: #ffffff;
+    color: #1d2125;
+    resize: vertical;
+  }
+
+  /* Manter as 2 caixas principais do teste com as cores oficiais claras do Moodle mesmo em modo escuro */
+  html.dark-mode .quiz-sheet,
+  html.dark-mode .sidebar-card {
+    --moodle-blue: #002bb8;
+    --moodle-blue-hover: #002082;
+    --moodle-link: #0f6cbf;
+    --card-bg: #ffffff;
+    --border-color: #dee2e6;
+    --text-color: #1d2125;
+    --text-muted: #5c636a;
+    --qinfo-bg: #f8f9fa;
+    --qinfo-border: #d8dee4;
+    --qbox-bg: #e7f3f5;
+    --qbox-border: #c3dfe4;
+    --btn-sec-bg: #e2e6ea;
+    --btn-sec-hover: #d3d9df;
+    --btn-sec-border: #ced4da;
+    --btn-sec-text: #212529;
+    --nav-item-bg: #ffffff;
+    --nav-item-border: #495057;
+    --nav-current-outline: #000000;
+    --nav-answered-fill: #6c757d;
+    --code-bg: #1e1e1e;
+    --code-text: #d4d4d4;
+    --code-border: #333333;
+    --table-head-bg: #f8f9fa;
+    background-color: #ffffff;
+    color: #1d2125;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+  }
+</style>
+</head>
+<body>
+
+<header class="moodle-header">
+  <div class="header-left">
+    <div class="breadcrumb">
+      <a href="#">FP_Todas_Licenciaturas_Primeiro_Semestre</a> / 
+      <a href="#">Unidade 4</a> / 
+      <span>Prática Parcial e Trabalho Autónomo (10 Exercícios)</span>
+    </div>
+    <div class="page-title">
+      <div class="icon-quiz">✎</div>
+      <h1>Simulador Prático Professor - Teste 2 (Unidade 4: Listas, Matrizes e Strings)</h1>
+    </div>
+  </div>
+  <button type="button" class="btn-dark-toggle" id="btn-dark-mode" onclick="toggleDarkMode()" title="Alternar modo escuro/claro">
+    <span id="dark-mode-icon">🌙</span>
+    <span id="dark-mode-label">Modo Escuro</span>
+  </button>
+</header>
+
+<div class="main-layout">
+  
+  <main class="content-area">
+    <!-- Menu Inicial -->
+    <div id="intro-wrapper">
+      <button class="btn-voltar" onclick="confirmarVoltar()">Voltar</button>
+
+      <div class="card-intro" id="view-intro">
+        <h2>Preparação Prática — Exercícios Baseados nas Fichas do Professor</h2>
+        <p>Este simulador reúne <b>10 exercícios práticos de programação em Python 3</b> inspirados diretamente nas fichas de Prática Parcial e Trabalho Autónomo da Unidade 4 (Listas, Operações com Listas, Matrizes e Strings).</p>
+        <p><b>Funcionalidades de Treino:</b></p>
+        <ul>
+          <li><b>Dicas por Exercício:</b> Cada pergunta inclui um botão <b>"💡 Ver dica"</b> com orientação rápida sobre a lógica ou métodos recomendados.</li>
+          <li><b>Guardar e Retomar Tentativas:</b> Podes clicar em <b>"💾 Guardar progresso"</b> a qualquer momento para gravar o código escrito e o tempo decorrido, regressar ao menu inicial e clicar em <b>"▶ Continuar tentativa"</b> quando quiseres retomar.</li>
+          <li><b>Gestão Individual do Histórico:</b> Podes eliminar qualquer tentativa específica individualmente ou limpar o histórico completo.</li>
+          <li><b>Exportação para Correção:</b> Ao terminar, o teu código fica pronto para copiar e colar diretamente no NotebookLM.</li>
+        </ul>
+        <button class="btn-iniciar" onclick="iniciarTentativa()">Tentar responder ao questionário agora</button>
+
+        <div class="attempts-section" id="attempts-section" style="display: none;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <div class="attempts-title" style="margin: 0;">Tentativas realizadas</div>
+            <button class="attempt-btn-clear" onclick="limparHistoricoTentativas()">Limpar histórico</button>
+          </div>
+          <div class="attempts-grid" id="attempts-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Folha do Questionário (Moodle Style) -->
+    <div class="quiz-sheet" id="quiz-sheet" style="display: none;">
+      <div class="top-sheet-bar">
+        <button class="btn-voltar" onclick="confirmarVoltar()">Voltar</button>
+        <button type="button" class="btn-save-progress" id="btn-save-top" onclick="guardarProgressoManual(this)">💾 Guardar progresso e sair</button>
+      </div>
+
+      <!-- Ecrã de Exportação / Conclusão -->
+      <div id="view-review" style="display: none;">
+        <div class="export-panel">
+          <h2>Tentativa Terminada — Respostas Prontas a Copiar</h2>
+          <p id="review-stats-text" style="font-size: 10.5pt; font-weight: 600; margin: 4px 0;"></p>
+          <p id="review-time-text" style="font-size: 9.5pt; color: var(--text-muted); margin-top: 0;"></p>
+          <p style="font-size: 9.5pt; margin-bottom: 8px;">Copia o texto abaixo e cola diretamente no <b>NotebookLM</b> para ele corrigir os teus 10 exercícios:</p>
+          
+          <div class="export-actions">
+            <button type="button" class="btn-copy-all" id="btn-copy-notebook" onclick="copiarTudoNotebook()">📋 Copiar todas as respostas para o NotebookLM</button>
+            <button type="button" class="btn-page-secondary" onclick="reverNoEditor()">Rever perguntas no editor</button>
+            <button type="button" class="btn-page" onclick="location.reload()">Voltar ao início e ver histórico</button>
+          </div>
+
+          <textarea id="export-textarea" class="export-box" readonly></textarea>
+        </div>
+      </div>
+
+      <!-- Formulário das Perguntas -->
+      <form id="quiz-form" style="display: none;">
+        <div id="questions-viewport"></div>
+
+        <div class="page-nav-btns" id="page-nav-controls">
+          <button type="button" class="btn-page-secondary" id="btn-prev" onclick="mudarPagina(-1)" style="display: none;">Página anterior</button>
+          <div style="flex: 1;"></div>
+          <button type="button" class="btn-page" id="btn-next" onclick="mudarPagina(1)">Página seguinte</button>
+        </div>
+      </form>
+
+      <!-- Resumo da Tentativa -->
+      <div id="view-summary" style="display: none;">
+        <h2 style="font-size: 14pt; color: var(--text-color); margin-top: 0;">Resumo da tentativa</h2>
+        <table class="summary-table">
+          <thead>
+            <tr>
+              <th style="width: 45%;">Exercício</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody id="summary-table-body"></tbody>
+        </table>
+        <div style="display: flex; justify-content: space-between; margin-top: 20px; gap: 10px; flex-wrap: wrap;">
+          <button type="button" class="btn-page-secondary" onclick="voltarAoTeste()">Regressar à tentativa</button>
+          <div style="display: flex; gap: 10px;">
+            <button type="button" class="btn-save-progress" style="padding: 8px 16px; font-size: 10pt;" onclick="guardarProgressoManual(this)">💾 Guardar para continuar depois</button>
+            <button type="button" class="btn-page" style="background-color: #28a745;" onclick="submeterTesteDefinitivo()">Submeter tudo e terminar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <aside class="sidebar-area" id="sidebar-container" style="display: none;">
+    <div class="sidebar-card">
+      <div class="sidebar-title">Navegação do teste</div>
+      <div class="timer-display" id="timer-box">
+        Tempo: <span id="timer">00:00</span>
+      </div>
+      <div class="nav-grid" id="sidebar-nav-grid"></div>
+      <div class="sidebar-actions">
+        <button type="button" class="btn-sidebar-save" id="btn-save-side" onclick="guardarProgressoApenas(this)">💾 Guardar progresso</button>
+        <a class="link-finish" id="link-finish" onclick="mostrarResumo()">Terminar tentativa...</a>
+      </div>
+    </div>
+  </aside>
+
+</div>
+
+<script>
+  const EXERCICIOS_PROF = [{"id": 1, "cat": "Exercício 1 • Fácil • Listas", "title": "Dobro dos Elementos e Filtragem", "desc": "Dada uma lista de números inteiros (ex.: numeros = [3, 7, 2, 10, 5, 8]):\n1. Constrói e apresenta uma nova lista contendo o dobro de cada elemento.\n2. Constrói e apresenta uma segunda lista contendo apenas os números da lista original que sejam superiores a 5.\n3. Resolve usando ciclos for e o método append() (sem list comprehensions).", "example": "numeros = [3, 7, 2, 10, 5, 8]\n\nSaída esperada:\nDobro: [6, 14, 4, 20, 10, 16]\nMaiores que 5: [7, 10, 8]", "hint": "Cria duas listas vazias (dobros = [] e maiores = []). Percorre 'numeros' com 'for n in numeros:', usa dobros.append(n * 2) e verifica 'if n > 5:' para adicionar a 'maiores'.", "starter": "numeros = [3, 7, 2, 10, 5, 8]\n\n# Escreve aqui o teu código Python 3:\n"}, {"id": 2, "cat": "Exercício 2 • Fácil • Operações com Listas", "title": "Gestão e Limpeza de Lista de Compras", "desc": "Considera a lista compras = [\"pão\", \"leite\", \"ovos\", \"maçã\", \"leite\", \"arroz\"]:\n1. Conta e imprime quantas vezes \"leite\" aparece na lista usando o método count().\n2. Remove todas as ocorrências de \"leite\" recorrendo a um ciclo while com o operador in e o método remove().\n3. Insere \"café\" na segunda posição (índice 1) com insert() e ordena a lista alfabeticamente com sort().\n4. Apresenta a lista final.", "example": "Ocorrências de 'leite': 2\nLista final ordenada: ['arroz', 'café', 'maçã', 'ovos', 'pão']", "hint": "Para remover todas as ocorrências, usa 'while \"leite\" in compras: compras.remove(\"leite\")'. Depois aplica compras.insert(1, \"café\") e compras.sort().", "starter": "compras = [\"pão\", \"leite\", \"ovos\", \"maçã\", \"leite\", \"arroz\"]\n\n# Escreve aqui o teu código Python 3:\n"}, {"id": 3, "cat": "Exercício 3 • Fácil • Strings", "title": "À Procura de 'Z' e Formatação por Comprimento", "desc": "Escreve um programa que peça uma palavra ou frase ao utilizador via input() (ou teste com texto = \"Horizonte\"):\n1. Verifica se existe pelo menos uma letra 'Z' (maiúscula ou minúscula) no texto e imprime \"Contém a letra Z\" ou \"Não contém a letra Z\".\n2. Caso o número total de caracteres da string seja par, imprime a string toda em maiúsculas (.upper()); caso contrário, imprime-a toda em minúsculas (.lower()).", "example": "texto = \"Horizonte\" (9 caracteres -> ímpar)\nSaída esperada:\nContém a letra Z\nhorizonte", "hint": "Usa 'if \"z\" in texto.lower():' para detetar a letra independentemente da capitalização. Para testar a paridade do comprimento, verifica 'if len(texto) % 2 == 0:'.", "starter": "texto = \"Horizonte\"\n\n# Escreve aqui o teu código Python 3:\n"}, {"id": 4, "cat": "Exercício 4 • Médio • Listas e Índices", "title": "Encontra o Tesouro no Mapa", "desc": "Uma lista representa um mapa linear onde \"_\" significa espaço vazio e \"X\" representa um tesouro:\nmapa = [\"_\", \"_\", \"X\", \"_\", \"X\", \"_\"]\n1. Percorre a lista usando índices (range(len(mapa))) para identificar todas as posições onde existe um tesouro.\n2. Para cada tesouro encontrado, imprime a posição humana (começando em 1) e o respetivo índice Python (começando em 0).\n3. Caso não exista nenhum \"X\" no mapa, imprime \"Nenhum tesouro encontrado.\".", "example": "mapa = [\"_\", \"_\", \"X\", \"_\", \"X\", \"_\"]\n\nSaída esperada:\nTesouro encontrado na posição 3 (índice 2)\nTesouro encontrado na posição 5 (índice 4)", "hint": "Usa 'for i in range(len(mapa)):' e verifica 'if mapa[i] == \"X\":'. A posição humana é 'i + 1' e o índice é 'i'. Podes usar uma variável booleana 'encontrou = False' para controlar se houve algum achado.", "starter": "mapa = [\"_\", \"_\", \"X\", \"_\", \"X\", \"_\"]\n\n# Escreve aqui o teu código Python 3:\n"}, {"id": 5, "cat": "Exercício 5 • Médio • Listas", "title": "Batalha Par vs Ímpar e Remoção de Duplicados", "desc": "Dada a lista valores = [4, 7, 2, 9, 4, 10, 13, 7]:\n1. Cria uma nova lista 'unicos' sem elementos repetidos, mantendo a ordem da primeira ocorrência.\n2. A partir da lista 'unicos', separa os números em duas listas: 'pares' e 'impares'.\n3. Cada número vale 1 ponto para a sua equipa. Apresenta as três listas e indica quem venceu (\"Equipa Par\", \"Equipa Ímpar\" ou \"Empate\").", "example": "valores = [4, 7, 2, 9, 4, 10, 13, 7]\n\nSaída esperada:\nÚnicos: [4, 7, 2, 9, 10, 13]\nPares: [4, 2, 10] | Ímpares: [7, 9, 13]\nResultado: Empate", "hint": "Para remover duplicados mantendo a ordem, percorre 'valores' e faz 'if v not in unicos: unicos.append(v)'. Depois separa com 'v % 2 == 0' e compara 'len(pares)' com 'len(impares)'.", "starter": "valores = [4, 7, 2, 9, 4, 10, 13, 7]\n\n# Escreve aqui o teu código Python 3:\n"}, {"id": 6, "cat": "Exercício 6 • Médio • Listas", "title": "Escala Universal de Dor (Análise Semanal)", "desc": "Um enfermeiro registou o nível de dor (0 a 10) de um doente durante 7 dias:\ndor = [8, 7, 6, 5, 5, 4, 3]\n1. Apresenta o nível de dor do 1.º dia e do 7.º dia.\n2. Calcula e apresenta o nível médio de dor ao longo da semana (arredondado a 2 casas decimais).\n3. Indica se o tratamento está a fazer efeito: imprime \"Tratamento eficaz\" se a dor do 7.º dia for estritamente inferior à do 1.º dia, ou \"Sem melhoria\" caso contrário.", "example": "dor = [8, 7, 6, 5, 5, 4, 3]\n\nSaída esperada:\n1.º dia: 8 | 7.º dia: 3\nMédia semanal: 5.43\nEstado: Tratamento eficaz", "hint": "Acede ao primeiro dia com 'dor[0]' e ao sétimo com 'dor[-1]' (ou 'dor[6]'). Calcula a média com 'sum(dor) / len(dor)' e usa 'round(media, 2)' para formatar.", "starter": "dor = [8, 7, 6, 5, 5, 4, 3]\n\n# Escreve aqui o teu código Python 3:\n"}, {"id": 7, "cat": "Exercício 7 • Médio • Matrizes", "title": "Guia de Temperaturas por Cidade (Matriz 5x3)", "desc": "Cria uma matriz onde cada linha guarda [Cidade, Temp_Min, Temp_Max] para 5 cidades:\ncidades = [[\"Lisboa\", 12, 28], [\"Porto\", 8, 24], [\"Faro\", 14, 32], [\"Coimbra\", 9, 27], [\"Aveiro\", 10, 23]]\n1. Percorre a matriz e calcula a amplitude térmica (Temp_Max - Temp_Min) de cada cidade.\n2. Apresenta o nome de cada cidade e a respetiva amplitude térmica.\n3. Identifica e imprime o nome da cidade com a maior amplitude térmica.", "example": "Lisboa: amplitude 16°C\nPorto: amplitude 16°C\nFaro: amplitude 18°C\nCoimbra: amplitude 18°C\nAveiro: amplitude 13°C\nMaior amplitude: Faro (18°C)", "hint": "Em cada linha 'c' da matriz, 'c[0]' é o nome, 'c[1]' é a mínima e 'c[2]' é a máxima. Guarda a maior amplitude encontrada e o nome da cidade correspondente numa variável auxiliar.", "starter": "cidades = [\n    [\"Lisboa\", 12, 28],\n    [\"Porto\", 8, 24],\n    [\"Faro\", 14, 32],\n    [\"Coimbra\", 9, 27],\n    [\"Aveiro\", 10, 23]\n]\n\n# Escreve aqui o teu código Python 3:\n"}, {"id": 8, "cat": "Exercício 8 • Médio • Matrizes", "title": "Construção e Diagonal Principal de Matriz 4x4", "desc": "Escreve um programa em Python 3 puro que:\n1. Construa dinamicamente (usando ciclos for encaixados) uma matriz 4x4 preenchida sequencialmente com os números de 1 a 16, da esquerda para a direita e de cima para baixo.\n2. Apresente a matriz formatada em tabela (uma linha por cada sublista).\n3. Percorra a matriz e extraia para uma lista apenas os elementos da diagonal principal (onde o índice da linha é igual ao índice da coluna).", "example": "Tabela 4x4:\n[1, 2, 3, 4]\n[5, 6, 7, 8]\n[9, 10, 11, 12]\n[13, 14, 15, 16]\nDiagonal principal: [1, 6, 11, 16]", "hint": "Usa um contador 'num = 1' antes dos ciclos. Em cada iteração do ciclo interno (4 colunas), adiciona 'num' à linha atual e incrementa 'num += 1'. Na diagonal principal, acede a 'matriz[i][i]'.", "starter": "# Constrói a matriz 4x4 de 1 a 16 e extrai a diagonal principal:\n"}, {"id": 9, "cat": "Exercício 9 • Difícil • Matrizes", "title": "Matriz Transposta (2x3 para 3x2)", "desc": "Dada uma matriz retangular de 2 linhas por 3 colunas:\nmatriz = [[1, 2, 3], [4, 5, 6]]\n1. Constrói a matriz transposta (3 linhas por 2 colunas), trocando as linhas pelas colunas (o elemento matriz[i][j] passa para transposta[j][i]).\n2. Apresenta a matriz original e a matriz transposta linha a linha.", "example": "Original (2x3):\n[1, 2, 3]\n[4, 5, 6]\n\nTransposta (3x2):\n[1, 4]\n[2, 5]\n[3, 6]", "hint": "O número de linhas da transposta é 'len(matriz[0])' (3) e o número de colunas é 'len(matriz)' (2). Faz um ciclo exterior 'for j in range(len(matriz[0])):' e um interior 'for i in range(len(matriz)):' adicionando 'matriz[i][j]'.", "starter": "matriz = [\n    [1, 2, 3],\n    [4, 5, 6]\n]\n\n# Escreve aqui o teu código Python 3:\n"}, {"id": 10, "cat": "Exercício 10 • Difícil • Listas e Slicing", "title": "Rotação de Fila de Jogadores e Deteção de Trios", "desc": "Resolve as duas tarefas seguintes sobre listas:\n1. Dada a lista jogadores = [\"Ana\", \"Bruno\", \"Carla\", \"Diogo\", \"Eva\"] e k = 2, cria a lista 'rodada' onde os últimos k jogadores passam para o início da fila (usando fatiamento/slicing).\n2. Dada a lista nums = [2, 5, 5, 5, 1, 8, 8, 8, 3, 9], percorre a lista e imprime todos os valores que formam um trio consecutivo (3 elementos iguais seguidos).", "example": "Fila rodada (k=2): ['Diogo', 'Eva', 'Ana', 'Bruno', 'Carla']\nTrios encontrados: 5, 8", "hint": "Para rodar os últimos k elementos para a frente, concatena 'jogadores[-k:] + jogadores[:-k]'. Para detetar trios consecutivos, percorre 'for i in range(len(nums) - 2):' e compara 'nums[i] == nums[i+1] == nums[i+2]'.", "starter": "jogadores = [\"Ana\", \"Bruno\", \"Carla\", \"Diogo\", \"Eva\"]\nk = 2\nnums = [2, 5, 5, 5, 1, 8, 8, 8, 3, 9]\n\n# Escreve aqui o teu código Python 3:\n"}];
+  const totalPerguntas = EXERCICIOS_PROF.length;
+  const STORAGE_KEY = "moodle_u4_pratico_prof_attempts";
+
+  let paginaAtual = 1;
+  let tempoSegundos = 0;
+  let cronometro = null;
+  let dataInicioStr = null;
+  let tentativaSubmetida = false;
+  let tentativaIdAtual = null;
+  let tentativaNumeroAtual = null;
+  const flags = {};
+  const respostasCodigo = {};
+
+  function atualizarBotaoDarkMode() {
+    const isDark = document.documentElement.classList.contains("dark-mode");
+    const icon = document.getElementById("dark-mode-icon");
+    const label = document.getElementById("dark-mode-label");
+    if (icon && label) {
+      icon.innerText = isDark ? "☀️" : "🌙";
+      label.innerText = isDark ? "Modo Claro" : "Modo Escuro";
+    }
+  }
+
+  function toggleDarkMode() {
+    const isDark = document.documentElement.classList.toggle("dark-mode");
+    try {
+      localStorage.setItem("moodle_sim_dark_mode", isDark ? "true" : "false");
+    } catch (e) {}
+    atualizarBotaoDarkMode();
+  }
+
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return "";
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
+  function formatarDataMoodle(d) {
+    const dias = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+    const meses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+    return `${dias[d.getDay()]}, ${d.getDate()} de ${meses[d.getMonth()]} de ${d.getFullYear()} às ${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
+  }
+
+  function formatarTempoGasto(segundos) {
+    if (segundos < 60) return `${segundos} segundos`;
+    const mins = Math.floor(segundos / 60);
+    const segs = segundos % 60;
+    return `${mins} minuto${mins > 1 ? 's' : ''} ${segs} segundo${segs !== 1 ? 's' : ''}`;
+  }
+
+  function formatarCronometro(segundos) {
+    const m = Math.floor(segundos / 60);
+    const s = segundos % 60;
+    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+  }
+
+  function obterHistorico() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function gravarHistorico(lista) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(lista));
+    } catch (e) {}
+  }
+
+  function apagarTentativaUnica(realIdx) {
+    if (confirm("Tens a certeza de que desejas eliminar esta tentativa?")) {
+      const historico = obterHistorico();
+      historico.splice(realIdx, 1);
+      gravarHistorico(historico);
+      carregarHistorico();
+    }
+  }
+
+  function carregarHistorico() {
+    const historico = obterHistorico();
+    const container = document.getElementById("attempts-section");
+    const listDiv = document.getElementById("attempts-list");
+
+    if (!historico || historico.length === 0) {
+      container.style.display = "none";
+      return;
+    }
+
+    container.style.display = "block";
+    listDiv.innerHTML = "";
+
+    historico.slice().reverse().forEach((att, revIdx) => {
+      const realIdx = historico.length - 1 - revIdx;
+      const emProgresso = att.estado === "Em progresso";
+      const badgeHtml = emProgresso
+        ? '<span class="badge-status badge-progress">Em progresso</span>'
+        : '<span class="badge-status badge-done">Terminada</span>';
+
+      const card = document.createElement("div");
+      card.className = "attempt-card";
+      card.innerHTML = `
+        <div class="attempt-card-header">
+          <h3>Tentativa ${att.numero}</h3>
+          <div class="attempt-badges">
+            ${badgeHtml}
+            <button type="button" class="attempt-btn-del-single" onclick="apagarTentativaUnica(${realIdx})" title="Eliminar esta tentativa">Apagar</button>
+          </div>
+        </div>
+        <div class="attempt-row"><span class="label">Iniciada</span><span class="val">${att.iniciada}</span></div>
+        <div class="attempt-row"><span class="label">${emProgresso ? 'Última gravação' : 'Terminada'}</span><span class="val">${att.terminada}</span></div>
+        <div class="attempt-row"><span class="label">Tempo gasto</span><span class="val"><b>${att.tempoGasto}</b></span></div>
+        <div class="attempt-row"><span class="label">Respondidos</span><span class="val"><b>${att.respondidos} / ${totalPerguntas} exercícios</b></span></div>
+        <div class="attempt-actions-row">
+          ${emProgresso
+            ? `<button type="button" class="attempt-btn-continue" onclick="continuarTentativa(${realIdx})">▶ Continuar tentativa</button>`
+            : `<button type="button" class="attempt-btn-continue" onclick="continuarTentativa(${realIdx})">✎ Reabrir e editar</button>`
+          }
+          <button type="button" class="attempt-btn-view" onclick="abrirTentativaGuardada(${realIdx})">📋 Ver / Copiar</button>
+        </div>
+      `;
+      listDiv.appendChild(card);
+    });
+  }
+
+  function abrirTentativaGuardada(idx) {
+    const historico = obterHistorico();
+    const att = historico[idx];
+    if (!att) return;
+
+    document.getElementById("intro-wrapper").style.display = "none";
+    document.getElementById("quiz-sheet").style.display = "block";
+    document.getElementById("quiz-form").style.display = "none";
+    document.getElementById("view-summary").style.display = "none";
+    document.getElementById("sidebar-container").style.display = "none";
+    document.getElementById("btn-save-top").style.display = "none";
+    document.getElementById("view-review").style.display = "block";
+
+    document.getElementById("review-stats-text").innerText = `Tentativa ${att.numero} (${att.estado || 'Terminada'}) • Exercícios respondidos: ${att.respondidos} / ${totalPerguntas}`;
+    document.getElementById("review-time-text").innerText = `Gravada em ${att.terminada} • Tempo acumulado: ${att.tempoGasto}`;
+    document.getElementById("export-textarea").value = att.textoExportado || "";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function limparHistoricoTentativas() {
+    if (confirm("Tens a certeza de que desejas apagar todas as tentativas práticas registadas?")) {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (e) {}
+      carregarHistorico();
+    }
+  }
+
+  function confirmarVoltar() {
+    if (tentativaSubmetida) {
+      location.reload();
+      return;
+    }
+    if (confirm("Queres voltar ao menu inicial sem guardar alterações recentes? (Usa 'Guardar progresso e sair' se quiseres continuar mais tarde)")) {
+      location.reload();
+    }
+  }
+
+  function iniciarCronometro() {
+    if (cronometro) clearInterval(cronometro);
+    document.getElementById("timer").innerText = formatarCronometro(tempoSegundos);
+    cronometro = setInterval(() => {
+      tempoSegundos++;
+      document.getElementById("timer").innerText = formatarCronometro(tempoSegundos);
+    }, 1000);
+  }
+
+  function iniciarTentativa() {
+    const historico = obterHistorico();
+    const maxNum = historico.reduce((acc, item) => Math.max(acc, item.numero || 0), 0);
+
+    tentativaIdAtual = "att_" + Date.now();
+    tentativaNumeroAtual = maxNum + 1;
+    dataInicioStr = formatarDataMoodle(new Date());
+    tempoSegundos = 0;
+    tentativaSubmetida = false;
+
+    EXERCICIOS_PROF.forEach((ex, idx) => {
+      const num = idx + 1;
+      respostasCodigo[num] = "";
+      flags[num] = false;
+    });
+
+    document.getElementById("intro-wrapper").style.display = "none";
+    document.getElementById("quiz-sheet").style.display = "block";
+    document.getElementById("quiz-form").style.display = "block";
+    document.getElementById("sidebar-container").style.display = "block";
+    document.getElementById("btn-save-top").style.display = "inline-flex";
+
+    renderizarPerguntasHTML();
+    renderizarNavegacaoLateral();
+    irParaPagina(1);
+    iniciarCronometro();
+  }
+
+  function continuarTentativa(idx) {
+    const historico = obterHistorico();
+    const att = historico[idx];
+    if (!att) return;
+
+    tentativaIdAtual = att.id || ("att_" + Date.now());
+    tentativaNumeroAtual = att.numero || (idx + 1);
+    dataInicioStr = att.iniciada || formatarDataMoodle(new Date());
+    tempoSegundos = att.tempoSegundos || 0;
+    tentativaSubmetida = false;
+
+    EXERCICIOS_PROF.forEach((ex, i) => {
+      const num = i + 1;
+      respostasCodigo[num] = (att.codigos && att.codigos[num]) ? att.codigos[num] : "";
+      flags[num] = (att.flags && att.flags[num]) ? true : false;
+    });
+
+    document.getElementById("intro-wrapper").style.display = "none";
+    document.getElementById("quiz-sheet").style.display = "block";
+    document.getElementById("quiz-form").style.display = "block";
+    document.getElementById("sidebar-container").style.display = "block";
+    document.getElementById("btn-save-top").style.display = "inline-flex";
+
+    renderizarPerguntasHTML();
+    renderizarNavegacaoLateral();
+
+    // Restaurar conteúdo e estados de cada exercício
+    EXERCICIOS_PROF.forEach((ex, i) => {
+      const num = i + 1;
+      const ta = document.getElementById("editor-" + num);
+      ta.value = respostasCodigo[num];
+      atualizarCodigo(num);
+
+      if (flags[num]) {
+        const navItem = document.getElementById("nav-" + num);
+        const flagText = document.getElementById("flag-text-" + num);
+        const flagIcon = document.getElementById("flag-icon-" + num);
+        navItem.classList.add("flagged");
+        flagText.innerText = "Remover marcação";
+        flagIcon.innerText = "⚑";
+      }
+    });
+
+    const pagInicial = (att.paginaAtual && att.paginaAtual >= 1 && att.paginaAtual <= totalPerguntas) ? att.paginaAtual : 1;
+    irParaPagina(pagInicial);
+    iniciarCronometro();
+  }
+
+  function persistirEstadoAtual(estadoFinal) {
+    let respondidos = 0;
+    const codigosCopia = {};
+    const flagsCopia = {};
+    for (let i = 1; i <= totalPerguntas; i++) {
+      const val = respostasCodigo[i] || "";
+      codigosCopia[i] = val;
+      flagsCopia[i] = !!flags[i];
+      if (val.trim().length > 0) respondidos++;
+    }
+
+    const agoraStr = formatarDataMoodle(new Date());
+    const tempoGastoTexto = formatarTempoGasto(tempoSegundos);
+    const textoExportado = gerarTextoExportacao();
+
+    const registo = {
+      id: tentativaIdAtual,
+      numero: tentativaNumeroAtual,
+      estado: estadoFinal,
+      iniciada: dataInicioStr,
+      terminada: agoraStr,
+      tempoSegundos: tempoSegundos,
+      tempoGasto: tempoGastoTexto,
+      respondidos: respondidos,
+      paginaAtual: paginaAtual,
+      codigos: codigosCopia,
+      flags: flagsCopia,
+      textoExportado: textoExportado
+    };
+
+    const historico = obterHistorico();
+    const existingIdx = historico.findIndex(item => item.id === tentativaIdAtual);
+    if (existingIdx !== -1) {
+      historico[existingIdx] = registo;
+    } else {
+      historico.push(registo);
+    }
+    gravarHistorico(historico);
+    return registo;
+  }
+
+  function guardarProgressoApenas(btn) {
+    if (tentativaSubmetida) return;
+    persistirEstadoAtual("Em progresso");
+    const orig = btn.innerText;
+    btn.innerText = "✓ Progresso guardado!";
+    setTimeout(() => { btn.innerText = orig; }, 1800);
+  }
+
+  function guardarProgressoManual(btn) {
+    if (tentativaSubmetida) return;
+    clearInterval(cronometro);
+    persistirEstadoAtual("Em progresso");
+    btn.innerText = "✓ Guardado! A voltar...";
+    setTimeout(() => {
+      location.reload();
+    }, 500);
+  }
+
+  function renderizarPerguntasHTML() {
+    const viewport = document.getElementById("questions-viewport");
+    viewport.innerHTML = "";
+
+    EXERCICIOS_PROF.forEach((ex, idx) => {
+      const num = idx + 1;
+      const qDiv = document.createElement("div");
+      qDiv.className = "q-page";
+      qDiv.id = "page-" + num;
+      qDiv.style.display = (num === 1) ? "block" : "none";
+
+      qDiv.innerHTML = `
+        <div class="question-container">
+          <div class="q-info">
+            <div class="q-num">Pergunta <b>${num}</b></div>
+            <div class="q-status" id="stat-${num}">Por responder</div>
+            <div class="q-grade">Prática</div>
+            <a class="q-flag" onclick="toggleFlag(${num})"><span id="flag-icon-${num}">⚐</span> <span id="flag-text-${num}">Marcar pergunta</span></a>
+          </div>
+          <div class="q-main">
+            <div class="q-header-row">
+              <span class="q-category-tag">${escapeHtml(ex.cat)}</span>
+              <button type="button" class="btn-hint-toggle" id="btn-hint-${num}" onclick="toggleDica(${num})">💡 Ver dica</button>
+            </div>
+            <h3 class="q-title">${escapeHtml(ex.title)}</h3>
+            <div class="hint-box" id="hint-box-${num}">
+              <b>💡 Dica:</b> ${escapeHtml(ex.hint)}
+            </div>
+            <div class="q-desc">${escapeHtml(ex.desc)}</div>
+            <pre class="code-block">${escapeHtml(ex.example)}</pre>
+
+            <div class="code-editor-wrapper">
+              <div class="code-editor-toolbar">
+                <span><b>Resposta (Python 3):</b></span>
+                <div class="toolbar-actions">
+                  <button type="button" class="btn-mini-tool" onclick="inserirTemplate(${num})">Inserir dados iniciais</button>
+                  <button type="button" class="btn-mini-tool" onclick="limparEditor(${num})">Limpar</button>
+                  <button type="button" class="btn-mini-tool" onclick="copiarRespostaUnica(${num}, this)">Copiar código</button>
+                </div>
+              </div>
+              <textarea
+                id="editor-${num}"
+                class="moodle-essay-box"
+                spellcheck="false"
+                autocapitalize="off"
+                autocomplete="off"
+                autocorrect="off"
+                placeholder="# Escreve aqui a tua solução em Python 3 puro..."
+                oninput="atualizarCodigo(${num})"
+                onkeydown="gerirTab(event, ${num})"
+              ></textarea>
+              <div class="editor-footer-bar">
+                <span>Dica: Usa a tecla <b>Tab</b> para indentar (4 espaços)</span>
+                <span id="lines-count-${num}">0 linhas • 0 caracteres</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      viewport.appendChild(qDiv);
+    });
+  }
+
+  function toggleDica(num) {
+    const box = document.getElementById("hint-box-" + num);
+    const btn = document.getElementById("btn-hint-" + num);
+    const aberta = box.style.display === "block";
+    if (aberta) {
+      box.style.display = "none";
+      btn.innerText = "💡 Ver dica";
+    } else {
+      box.style.display = "block";
+      btn.innerText = "💡 Ocultar dica";
+    }
+  }
+
+  function gerirTab(e, num) {
+    if (e.key === "Tab") {
+      e.preventDefault();
+      const ta = e.target;
+      const start = ta.selectionStart;
+      const end = ta.selectionEnd;
+      ta.value = ta.value.substring(0, start) + "    " + ta.value.substring(end);
+      ta.selectionStart = ta.selectionEnd = start + 4;
+      atualizarCodigo(num);
+    }
+  }
+
+  function inserirTemplate(num) {
+    if (tentativaSubmetida) return;
+    const ta = document.getElementById("editor-" + num);
+    const starter = EXERCICIOS_PROF[num - 1].starter;
+    if (ta.value.trim().length > 0 && !confirm("Substituir o código atual pelos dados iniciais do exercício?")) {
+      return;
+    }
+    ta.value = starter;
+    atualizarCodigo(num);
+    ta.focus();
+  }
+
+  function limparEditor(num) {
+    if (tentativaSubmetida) return;
+    const ta = document.getElementById("editor-" + num);
+    if (ta.value.trim().length > 0 && !confirm("Apagar o código deste exercício?")) {
+      return;
+    }
+    ta.value = "";
+    atualizarCodigo(num);
+    ta.focus();
+  }
+
+  function copiarRespostaUnica(num, btn) {
+    const ta = document.getElementById("editor-" + num);
+    navigator.clipboard.writeText(ta.value).then(() => {
+      const orig = btn.innerText;
+      btn.innerText = "✓ Copiado";
+      setTimeout(() => { btn.innerText = orig; }, 1500);
+    });
+  }
+
+  function atualizarCodigo(num) {
+    const ta = document.getElementById("editor-" + num);
+    const val = ta.value;
+    respostasCodigo[num] = val;
+
+    const linhas = val.length === 0 ? 0 : val.split("\n").length;
+    document.getElementById("lines-count-" + num).innerText = `${linhas} linha${linhas !== 1 ? 's' : ''} • ${val.length} caracteres`;
+
+    const statEl = document.getElementById("stat-" + num);
+    const navEl = document.getElementById("nav-" + num);
+
+    if (val.trim().length > 0) {
+      statEl.innerText = "Resposta guardada";
+      navEl.classList.add("answered");
+    } else {
+      statEl.innerText = "Por responder";
+      navEl.classList.remove("answered");
+    }
+  }
+
+  function renderizarNavegacaoLateral() {
+    const grid = document.getElementById("sidebar-nav-grid");
+    grid.innerHTML = "";
+
+    for (let i = 1; i <= totalPerguntas; i++) {
+      const btn = document.createElement("a");
+      btn.className = "nav-item" + (i === 1 ? " current" : "");
+      btn.id = "nav-" + i;
+      btn.innerText = i;
+      btn.onclick = () => irParaPagina(i);
+      grid.appendChild(btn);
+    }
+  }
+
+  function irParaPagina(n) {
+    document.getElementById("view-summary").style.display = "none";
+    document.getElementById("quiz-form").style.display = "block";
+
+    const pAtual = document.getElementById("page-" + paginaAtual);
+    if (pAtual) pAtual.style.display = "none";
+
+    const navAtual = document.getElementById("nav-" + paginaAtual);
+    if (navAtual) navAtual.classList.remove("current");
+
+    paginaAtual = n;
+
+    const pNova = document.getElementById("page-" + paginaAtual);
+    if (pNova) pNova.style.display = "block";
+
+    const navNovo = document.getElementById("nav-" + paginaAtual);
+    if (navNovo) navNovo.classList.add("current");
+
+    const btnPrev = document.getElementById("btn-prev");
+    const btnNext = document.getElementById("btn-next");
+
+    btnPrev.style.display = (paginaAtual === 1) ? "none" : "inline-block";
+
+    if (paginaAtual === totalPerguntas) {
+      btnNext.innerText = "Terminar tentativa...";
+      btnNext.onclick = mostrarResumo;
+    } else {
+      btnNext.innerText = "Página seguinte";
+      btnNext.onclick = () => mudarPagina(1);
+    }
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function mudarPagina(delta) {
+    const proxima = paginaAtual + delta;
+    if (proxima >= 1 && proxima <= totalPerguntas) {
+      irParaPagina(proxima);
+    }
+  }
+
+  function toggleFlag(num) {
+    flags[num] = !flags[num];
+    const navItem = document.getElementById("nav-" + num);
+    const flagText = document.getElementById("flag-text-" + num);
+    const flagIcon = document.getElementById("flag-icon-" + num);
+
+    if (flags[num]) {
+      navItem.classList.add("flagged");
+      flagText.innerText = "Remover marcação";
+      flagIcon.innerText = "⚑";
+    } else {
+      navItem.classList.remove("flagged");
+      flagText.innerText = "Marcar pergunta";
+      flagIcon.innerText = "⚐";
+    }
+  }
+
+  function mostrarResumo() {
+    document.getElementById("quiz-form").style.display = "none";
+    document.getElementById("view-summary").style.display = "block";
+    const tbody = document.getElementById("summary-table-body");
+    tbody.innerHTML = "";
+
+    for (let i = 1; i <= totalPerguntas; i++) {
+      const temCodigo = (respostasCodigo[i] || "").trim().length > 0;
+      const estado = temCodigo ? "Resposta guardada" : "Ainda não respondida";
+      const exTitle = EXERCICIOS_PROF[i - 1].title;
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><a onclick="irParaPagina(${i})" style="color: var(--moodle-link); cursor: pointer; text-decoration: underline;">Exercício ${i} — ${escapeHtml(exTitle)}</a></td>
+        <td style="${temCodigo ? 'color: #28a745; font-weight: 500;' : 'color: var(--text-muted);'}">${estado}</td>
+      `;
+      tbody.appendChild(tr);
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function voltarAoTeste() {
+    irParaPagina(totalPerguntas);
+  }
+
+  function gerarTextoExportacao() {
+    let linhas = [
+      "Por favor, corrige as minhas resoluções dos 10 exercícios práticos da Unidade 4 (baseados nas fichas do professor - Python 3 puro). Verifica se a lógica, a sintaxe e as saídas cumprem rigorosamente todos os requisitos de cada enunciado e aponta eventuais erros ou melhorias:",
+      ""
+    ];
+
+    EXERCICIOS_PROF.forEach((ex, idx) => {
+      const num = idx + 1;
+      const resp = (respostasCodigo[num] || "").trim();
+      linhas.push(`==================================================`);
+      linhas.push(`EXERCÍCIO ${num}: ${ex.title}`);
+      linhas.push(`==================================================`);
+      if (resp.length > 0) {
+        linhas.push("```python");
+        linhas.push(resp);
+        linhas.push("```");
+      } else {
+        linhas.push("(Sem resposta / Não realizado)");
+      }
+      linhas.push("");
+    });
+
+    return linhas.join("\n");
+  }
+
+  function submeterTesteDefinitivo() {
+    if (!confirm("Tens a certeza de que queres submeter tudo e terminar?")) return;
+    clearInterval(cronometro);
+    tentativaSubmetida = true;
+
+    document.querySelectorAll("textarea.moodle-essay-box").forEach(ta => ta.readOnly = true);
+
+    const registo = persistirEstadoAtual("Terminada");
+
+    document.getElementById("view-summary").style.display = "none";
+    document.getElementById("quiz-form").style.display = "none";
+    document.getElementById("timer-box").style.display = "none";
+    document.getElementById("btn-save-side").style.display = "none";
+    document.getElementById("btn-save-top").style.display = "none";
+    document.getElementById("link-finish").style.display = "none";
+    document.getElementById("view-review").style.display = "block";
+
+    document.getElementById("review-stats-text").innerText = `Exercícios respondidos: ${registo.respondidos} / ${totalPerguntas}`;
+    document.getElementById("review-time-text").innerText = `Tempo gasto na resolução: ${registo.tempoGasto}`;
+    document.getElementById("export-textarea").value = registo.textoExportado;
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function reverNoEditor() {
+    document.getElementById("view-review").style.display = "none";
+    document.getElementById("quiz-form").style.display = "block";
+    irParaPagina(1);
+  }
+
+  function copiarTudoNotebook() {
+    const ta = document.getElementById("export-textarea");
+    const btn = document.getElementById("btn-copy-notebook");
+    navigator.clipboard.writeText(ta.value).then(() => {
+      const orig = btn.innerText;
+      btn.innerText = "✓ Respostas copiadas! Cola no NotebookLM";
+      setTimeout(() => { btn.innerText = orig; }, 2500);
+    });
+  }
+
+  window.onload = function() {
+    atualizarBotaoDarkMode();
+    carregarHistorico();
+  };
+</script>
+
+</body>
+</html>

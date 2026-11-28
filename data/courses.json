@@ -1,0 +1,10 @@
+[
+  {
+    "id": "prog",
+    "sigla": "PROG",
+    "nome": "Fundamentos de Programação",
+    "semestre": "1.º Semestre",
+    "cor": "#2563eb",
+    "ficheiro": "data/prog.json"
+  }
+]

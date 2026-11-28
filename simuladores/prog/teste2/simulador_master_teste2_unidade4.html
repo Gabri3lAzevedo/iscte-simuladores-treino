@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Avaliação: Teste 2 - Banco Completo Moodle (60 Perguntas - Unidade 4)</title>
+<style>
+  :root {
+    --moodle-blue: #002bb8;
+    --moodle-blue-hover: #002082;
+    --moodle-link: #0056b3;
+    --page-bg: #f8f9fa;
+    --border-color: #dee2e6;
+    --text-color: #212529;
+    --qbox-bg: #deeffd;
+    --qbox-border: #b8daff;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: var(--page-bg);
+    color: var(--text-color);
+    margin: 0;
+    padding: 0;
+    line-height: 1.5;
+  }
+
+  .moodle-header {
+    background-color: #ffffff;
+    padding: 16px 32px 8px 32px;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .breadcrumb {
+    font-size: 9.5pt;
+    color: #6c757d;
+    margin-bottom: 12px;
+  }
+
+  .breadcrumb a {
+    color: var(--moodle-link);
+    text-decoration: none;
+  }
+
+  .breadcrumb a:hover { text-decoration: underline; }
+
+  .page-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .icon-quiz {
+    background: #e83e8c;
+    color: #ffffff;
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: bold;
+  }
+
+  .page-title h1 {
+    font-size: 18pt;
+    font-weight: 700;
+    margin: 0;
+    color: #212529;
+  }
+
+  .main-layout {
+    display: flex;
+    max-width: 1400px;
+    margin: 20px auto;
+    padding: 0 24px;
+    gap: 32px;
+  }
+
+  .content-area {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .sidebar-area {
+    width: 280px;
+    flex-shrink: 0;
+  }
+
+  .btn-voltar {
+    background-color: #e2e6ea;
+    border: 1px solid #ced4da;
+    color: #212529;
+    padding: 6px 16px;
+    border-radius: 4px;
+    font-size: 9.5pt;
+    cursor: pointer;
+    margin-bottom: 18px;
+    display: inline-block;
+  }
+
+  .btn-voltar:hover { background-color: #dae0e5; }
+
+  .card-intro {
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 32px;
+    margin-bottom: 24px;
+  }
+
+  .card-intro h2 {
+    color: var(--moodle-blue);
+    margin-top: 0;
+    border-bottom: 2px solid #e9ecef;
+    padding-bottom: 10px;
+  }
+
+  .btn-iniciar {
+    background-color: var(--moodle-blue);
+    color: #ffffff;
+    border: none;
+    padding: 12px 28px;
+    font-size: 11pt;
+    font-weight: 600;
+    border-radius: 4px;
+    cursor: pointer;
+    margin-top: 18px;
+    transition: background 0.2s;
+  }
+
+  .btn-iniciar:hover { background-color: var(--moodle-blue-hover); }
+
+  .attempts-section {
+    margin-top: 24px;
+  }
+
+  .attempts-title {
+    font-size: 13pt;
+    font-weight: 700;
+    color: #212529;
+    margin-bottom: 14px;
+  }
+
+  .attempts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+  }
+
+  .attempt-card {
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+
+  .attempt-card h3 {
+    font-size: 11pt;
+    margin: 0 0 10px 0;
+    color: #212529;
+    border-bottom: 1px solid #f1f3f5;
+    padding-bottom: 6px;
+  }
+
+  .attempt-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 9pt;
+    margin-bottom: 4px;
+  }
+
+  .attempt-row span.label {
+    font-weight: 600;
+    color: #495057;
+    width: 90px;
+  }
+
+  .attempt-row span.val {
+    color: #212529;
+    flex: 1;
+    text-align: right;
+  }
+
+  .attempt-btn-clear {
+    background-color: transparent;
+    color: #dc3545;
+    border: 1px solid #dc3545;
+    border-radius: 4px;
+    padding: 6px 12px;
+    font-size: 8.5pt;
+    cursor: pointer;
+    margin-top: 12px;
+  }
+
+  .attempt-btn-clear:hover {
+    background-color: #dc3545;
+    color: #ffffff;
+  }
+
+  .question-container {
+    display: flex;
+    gap: 18px;
+    margin-bottom: 24px;
+  }
+
+  .q-info {
+    width: 110px;
+    flex-shrink: 0;
+    font-size: 9pt;
+    color: #495057;
+  }
+
+  .q-info .q-num {
+    font-size: 10pt;
+    margin-bottom: 4px;
+  }
+
+  .q-info .q-status {
+    color: #6c757d;
+    margin-bottom: 4px;
+  }
+
+  .q-info .q-grade {
+    color: #6c757d;
+    margin-bottom: 8px;
+  }
+
+  .q-flag {
+    color: var(--moodle-link);
+    text-decoration: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 8.5pt;
+  }
+
+  .q-flag:hover { text-decoration: underline; }
+
+  .q-main {
+    flex: 1;
+    background-color: var(--qbox-bg);
+    border: 1px solid var(--qbox-border);
+    border-radius: 4px;
+    padding: 20px 24px;
+  }
+
+  .q-category-tag {
+    font-size: 8pt;
+    text-transform: uppercase;
+    color: #0b3d91;
+    font-weight: 700;
+    margin-bottom: 6px;
+    letter-spacing: 0.5px;
+  }
+
+  .q-text {
+    font-size: 10.5pt;
+    font-weight: 700;
+    color: #1a1a1a;
+    margin-bottom: 14px;
+  }
+
+  pre.code-block {
+    background-color: #1e1e1e;
+    color: #d4d4d4;
+    padding: 12px 16px;
+    border-radius: 4px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 9.5pt;
+    line-height: 1.35;
+    margin: 10px 0 14px 0;
+    white-space: pre-wrap;
+  }
+
+  .q-answers {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .q-answers label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 10pt;
+    font-weight: 400;
+    color: #212529;
+    cursor: pointer;
+    padding: 6px 10px;
+    border-radius: 4px;
+    transition: background 0.15s;
+  }
+
+  .q-answers label:hover {
+    background-color: #e8f0fe;
+  }
+
+  .q-answers input[type="radio"] {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    cursor: pointer;
+  }
+
+  .page-nav-btns {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 16px;
+  }
+
+  .btn-page {
+    background-color: var(--moodle-blue);
+    color: #ffffff;
+    border: none;
+    border-radius: 4px;
+    padding: 8px 18px;
+    font-size: 10pt;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .btn-page:hover { background-color: var(--moodle-blue-hover); }
+
+  .btn-page-secondary {
+    background-color: #e2e6ea;
+    border: 1px solid #ced4da;
+    color: #212529;
+    border-radius: 4px;
+    padding: 8px 18px;
+    font-size: 10pt;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .btn-page-secondary:hover { background-color: #dae0e5; }
+
+  .sidebar-card {
+    background-color: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 16px;
+    max-height: calc(100vh - 100px);
+    overflow-y: auto;
+  }
+
+  .sidebar-title {
+    font-size: 11pt;
+    font-weight: 600;
+    color: #212529;
+    margin-bottom: 12px;
+  }
+
+  .timer-display {
+    font-family: Consolas, monospace;
+    font-size: 12pt;
+    font-weight: bold;
+    color: #0b3d91;
+    background-color: #eef3fc;
+    border: 1px solid #b8daff;
+    padding: 6px 10px;
+    border-radius: 4px;
+    margin-bottom: 14px;
+    text-align: center;
+  }
+
+  .nav-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 5px;
+    margin-bottom: 16px;
+  }
+
+  .nav-item {
+    position: relative;
+    height: 34px;
+    border: 1px solid #6c757d;
+    border-radius: 3px;
+    background-color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+    font-size: 8pt;
+    font-weight: 600;
+    color: #212529;
+    cursor: pointer;
+    text-decoration: none;
+    padding-top: 1px;
+  }
+
+  .nav-item.current {
+    outline: 2px solid #000000;
+    outline-offset: 1px;
+  }
+
+  .nav-item.answered::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 14px;
+    background-color: #6c757d;
+    border-bottom-left-radius: 2px;
+    border-bottom-right-radius: 2px;
+  }
+
+  .nav-item.flagged::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 0;
+    height: 0;
+    border-style: solid;
+    border-width: 0 8px 8px 0;
+    border-color: transparent #dc3545 transparent transparent;
+  }
+
+  .nav-item.correct-rev { background-color: #d4edda !important; border-color: #28a745 !important; }
+  .nav-item.wrong-rev { background-color: #f8d7da !important; border-color: #dc3545 !important; }
+
+  .link-finish {
+    display: block;
+    font-size: 9pt;
+    color: var(--moodle-link);
+    text-decoration: none;
+    cursor: pointer;
+    margin-top: 10px;
+  }
+
+  .link-finish:hover { text-decoration: underline; }
+
+  .summary-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    margin-bottom: 20px;
+    font-size: 9pt;
+  }
+
+  .summary-table th, .summary-table td {
+    border: 1px solid var(--border-color);
+    padding: 6px 10px;
+    text-align: left;
+  }
+
+  .summary-table th { background-color: #f8f9fa; }
+
+  .feedback-box {
+    margin-top: 14px;
+    padding: 14px;
+    border-radius: 4px;
+    font-size: 9.5pt;
+    display: none;
+  }
+  .fb-ok { background-color: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
+  .fb-no { background-color: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
+</style>
+</head>
+<body>
+
+<header class="moodle-header">
+  <div class="breadcrumb">
+    <a href="#">FP_Todas_Licenciaturas_Primeiro_Semestre</a> / 
+    <a href="#">Unidade 4</a> / 
+    <span>Banco Geral Moodle (60 Perguntas)</span>
+  </div>
+  <div class="page-title">
+    <div class="icon-quiz">✓</div>
+    <h1>Simulador Geral Completo - Teste 2 (Unidade 4: Listas, Matrizes e Strings)</h1>
+  </div>
+</header>
+
+<div class="main-layout">
+  
+  <main class="content-area">
+    <button class="btn-voltar" onclick="confirmarVoltar()">Voltar</button>
+
+    <div class="card-intro" id="view-intro">
+      <h2>Preparação Teste 2 - Banco Oficial do Moodle</h2>
+      <p>Este simulador consolida <b>todas as 60 perguntas únicas oficiais do Moodle</b> da Unidade 4 (Listas, Matrizes e Strings), eliminando todas as repetições entre tentativas.</p>
+      <p><b>Estrutura do Teste:</b></p>
+      <ul>
+        <li><b>Parte 1 (Listas e Indexação):</b> 20 perguntas sobre fatiamento, limites, índices negativos e propriedades.</li>
+        <li><b>Parte 2 (Métodos e Mutabilidade):</b> 20 perguntas sobre append, extend, insert, pop, remove, sort e cópias.</li>
+        <li><b>Parte 3 (Matrizes e Strings):</b> 20 perguntas sobre listas 2D e imutabilidade estrita de strings.</li>
+        <li><b>Ordem Aleatória:</b> A cada execução, as 60 perguntas são baralhadas dinamicamente.</li>
+        <li><b>Histórico de Desempenho:</b> O tempo de execução, data e nota final ficam gravados no histórico local.</li>
+      </ul>
+      <button class="btn-iniciar" onclick="iniciarTentativa()">Tentar responder ao questionário agora</button>
+
+      <div class="attempts-section" id="attempts-section" style="display: none;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+          <div class="attempts-title" style="margin: 0;">Tentativas realizadas</div>
+          <button class="attempt-btn-clear" onclick="limparHistoricoTentativas()">Limpar histórico</button>
+        </div>
+        <div class="attempts-grid" id="attempts-list"></div>
+      </div>
+    </div>
+
+    <form id="quiz-form" style="display: none;">
+      <div id="questions-viewport"></div>
+
+      <div class="page-nav-btns" id="page-nav-controls">
+        <button type="button" class="btn-page-secondary" id="btn-prev" onclick="mudarPagina(-1)" style="display: none;">Página anterior</button>
+        <div style="flex: 1;"></div>
+        <button type="button" class="btn-page" id="btn-next" onclick="mudarPagina(1)">Página seguinte</button>
+      </div>
+    </form>
+
+    <div id="view-summary" style="display: none;">
+      <h2 style="font-size: 15pt; color: #212529; margin-top: 0;">Resumo da tentativa</h2>
+      <table class="summary-table">
+        <thead>
+          <tr>
+            <th style="width: 25%;">Pergunta</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody id="summary-table-body"></tbody>
+      </table>
+      <div style="display: flex; justify-content: space-between; margin-top: 20px;">
+        <button type="button" class="btn-page-secondary" onclick="voltarAoTeste()">Regressar à tentativa</button>
+        <button type="button" class="btn-page" style="background-color: #28a745;" onclick="submeterTesteDefinitivo()">Submeter tudo e terminar</button>
+      </div>
+    </div>
+
+    <div id="view-review" style="display: none; background: #ffffff; border: 1px solid var(--border-color); border-radius: 4px; padding: 24px; margin-bottom: 24px;">
+      <h2 style="color: var(--moodle-blue); margin-top: 0;">Revisão da Avaliação</h2>
+      <p id="review-score-text" style="font-size: 13pt; font-weight: bold; margin-bottom: 6px;"></p>
+      <p id="review-time-text" style="font-size: 11pt; color: #495057; margin-top: 0;"></p>
+      <button class="btn-page" onclick="location.reload()" style="margin-top: 10px;">Voltar ao início e ver histórico</button>
+    </div>
+
+  </main>
+
+  <aside class="sidebar-area" id="sidebar-container" style="display: none;">
+    <div class="sidebar-card">
+      <div class="sidebar-title">Navegação do teste</div>
+      <div class="timer-display" id="timer-box">
+        Tempo decorrido: <span id="timer">00:00</span>
+      </div>
+      <div class="nav-grid" id="sidebar-nav-grid"></div>
+      <a class="link-finish" id="link-finish" onclick="mostrarResumo()">Terminar tentativa...</a>
+    </div>
+  </aside>
+
+</div>
+
+<script>
+  const BANCO_PERGUNTAS = [
+  // --- UNIDADE 4: PARTE 1 (20 perguntas) ---
+  {
+    "id": "u4_p1_q1",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 1)",
+    "text": "Qual é o resultado do seguinte código?<br><pre class='code-block'>lista = [1, 2, 3, 4]\nprint(lista[-1])</pre>",
+    "options": ["4", "Erro", "-1", "1"],
+    "correct": 0,
+    "exp": "O índice -1 acede ao último elemento da lista, que neste caso é 4."
+  },
+  {
+    "id": "u4_p1_q2",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 1)",
+    "text": "Qual é o resultado do seguinte código?<br><pre class='code-block'>lista = ['a', 'b', 'c', 'd']\nprint(lista[1:3])</pre>",
+    "options": ["['b', 'c', 'd']", "Erro", "['a', 'b']", "['b', 'c']"],
+    "correct": 3,
+    "exp": "O fatiamento [1:3] seleciona os elementos dos índices 1 e 2 (o índice 3 é estritamente excluído): ['b', 'c']."
+  },
+  {
+    "id": "u4_p1_q3",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 1)",
+    "text": "Completa o código para inserir o valor 10 na posição 1.<br><pre class='code-block'>lista = [1, 2, 3]\n__________\nprint(lista)</pre>",
+    "options": ["lista.extend([1, 10])", "lista.add(10, 1)", "lista.append(1, 10)", "lista.insert(1, 10)"],
+    "correct": 3,
+    "exp": "O método insert(indice, elemento) insere o valor na posição especificada: lista.insert(1, 10)."
+  },
+  {
+    "id": "u4_p1_q4",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 1)",
+    "text": "Qual das seguintes afirmações sobre listas em Python é verdadeira?",
+    "options": ["São imutáveis", "Podem conter elementos de diferentes tipos", "Não permitem elementos duplicados", "Só podem conter números"],
+    "correct": 1,
+    "exp": "As listas em Python são heterogéneas, podendo conter elementos de tipos arbitrários (números, strings, booleanos, outras listas)."
+  },
+  {
+    "id": "u4_p1_q5",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 1)",
+    "text": "Qual é o resultado do seguinte código?<br><pre class='code-block'>lista = [1, 2, 3, 4, 5]\nprint(lista[::2])</pre>",
+    "options": ["[2, 4]", "[1, 2, 3]", "Erro", "[1, 3, 5]"],
+    "correct": 3,
+    "exp": "A sintaxe [::2] percorre a lista do início ao fim com um passo de 2, selecionando os índices 0, 2 e 4: [1, 3, 5]."
+  },
+  {
+    "id": "u4_p1_q6",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 1)",
+    "text": "Qual é o resultado do seguinte código?<br><pre class='code-block'>lista = [5, 6, 7]\nprint(len(lista[1:]))</pre>",
+    "options": ["2", "3", "1", "Erro"],
+    "correct": 0,
+    "exp": "A fatia lista[1:] devolve [6, 7], cujo comprimento len() é 2."
+  },
+  {
+    "id": "u4_p1_q7",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 1)",
+    "text": "Completa o código para adicionar o valor 4 ao fim da lista.<br><pre class='code-block'>lista = [1, 2, 3]\n__________\nprint(lista)</pre>",
+    "options": ["lista.append(4)", "lista.extend(4)", "lista.add(4)", "append(lista, 4)"],
+    "correct": 0,
+    "exp": "O método append(x) adiciona um único elemento x ao final da lista."
+  },
+  {
+    "id": "u4_p1_q8",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 1)",
+    "text": "Completa o código para remover o elemento 2 da lista.<br><pre class='code-block'>lista = [1, 2, 3]\n__________\nprint(lista)</pre>",
+    "options": ["lista.pop(2)", "lista.remove(1)", "lista.remove(2)", "del lista[2]"],
+    "correct": 2,
+    "exp": "O método remove(valor) remove a primeira ocorrência do valor especificado (o valor 2)."
+  },
+  {
+    "id": "u4_p1_q9",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 1)",
+    "text": "Qual é o resultado do seguinte código?<br><pre class='code-block'>lista = [1, [2, 3], 4]\nprint(lista[1][1])</pre>",
+    "options": ["3", "[2, 3]", "Erro", "2"],
+    "correct": 0,
+    "exp": "lista[1] acede à sublista [2, 3]. Em seguida, [1] acede ao índice 1 dessa sublista, que é o valor 3."
+  },
+  {
+    "id": "u4_p1_q10",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 1)",
+    "text": "Qual é o resultado de len([1, [2, 3], 4])?",
+    "options": ["3", "Erro", "4", "2"],
+    "correct": 0,
+    "exp": "A lista exterior contém 3 elementos: o número 1, a sublista [2, 3] e o número 4. O comprimento é 3."
+  },
+  {
+    "id": "u4_p1_q11",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 1)",
+    "text": "Qual é o resultado do seguinte código?<br><pre class='code-block'>lista = [1, 2, 3]\nprint(lista[3])</pre>",
+    "options": ["0", "3", "None", "IndexError"],
+    "correct": 3,
+    "exp": "Os índices válidos para uma lista de tamanho 3 são 0, 1 e 2. Tentar aceder ao índice 3 lança IndexError."
+  },
+  {
+    "id": "u4_p1_q12",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 1)",
+    "text": "Qual é o resultado do seguinte código?<br><pre class='code-block'>lista = ['x', 'y', 'z']\nprint(lista[-2])</pre>",
+    "options": ["x", "Erro", "z", "y"],
+    "correct": 3,
+    "exp": "O índice -1 é 'z', o índice -2 é 'y'."
+  },
+  {
+    "id": "u4_p1_q13",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 1)",
+    "text": "Qual é o resultado do seguinte código?<br><pre class='code-block'>lista = [1, 2, 3]\nprint(2 in lista)</pre>",
+    "options": ["None", "True", "False", "Erro"],
+    "correct": 1,
+    "exp": "O operador de pertença 'in' verifica se o valor 2 existe na lista, retornando True."
+  },
+  {
+    "id": "u4_p1_q14",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 1)",
+    "text": "Qual é o resultado do seguinte código?<br><pre class='code-block'>lista = [1, 2, 3]\nprint(lista * 2)</pre>",
+    "options": ["Erro", "[1, 2, 3, 1, 2, 3]", "[2, 4, 6]", "[1, 1, 2, 2, 3, 3]"],
+    "correct": 1,
+    "exp": "O operador * em listas realiza a repetição/duplicação dos seus elementos: [1, 2, 3, 1, 2, 3]."
+  },
+  {
+    "id": "u4_p1_q15",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 1)",
+    "text": "Qual é o resultado do seguinte código?<br><pre class='code-block'>lista = []\nprint(len(lista))</pre>",
+    "options": ["Erro", "1", "None", "0"],
+    "correct": 3,
+    "exp": "Uma lista vazia tem 0 elementos; len([]) devolve 0."
+  },
+  {
+    "id": "u4_p1_q16",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 1)",
+    "text": "Qual é o resultado do seguinte código?<br><pre class='code-block'>lista = [1, 2, 3]\nprint(4 in lista)</pre>",
+    "options": ["True", "Erro", "None", "False"],
+    "correct": 3,
+    "exp": "O valor 4 não se encontra presente na lista [1, 2, 3], logo '4 in lista' devolve False."
+  },
+  {
+    "id": "u4_p1_q17",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 1)",
+    "text": "Completa o código para criar uma cópia superficial da lista lista1.<br><pre class='code-block'>lista1 = [1, 2, 3]\n__________\nprint(lista2)</pre>",
+    "options": ["lista2 = lista1", "lista2 = lista1.copy()", "lista2 = copy(lista1)", "lista2 = clone(lista1)"],
+    "correct": 1,
+    "exp": "O método .copy() cria uma cópia superficial (shallow copy) independente da lista original."
+  },
+  {
+    "id": "u4_p1_q18",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 1)",
+    "text": "Completa o código para aceder ao primeiro elemento da lista.<br><pre class='code-block'>lista = [9, 8, 7]\n__________</pre>",
+    "options": ["print(lista[1])", "print(lista(0))", "print(lista[0])", "print(lista[-2])"],
+    "correct": 2,
+    "exp": "Em Python a indexação começa no índice 0: lista[0]."
+  },
+  {
+    "id": "u4_p1_q19",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 1)",
+    "text": "Qual é o resultado do seguinte código?<br><pre class='code-block'>lista = [10, 20, 30, 40]\nprint(lista[:2])</pre>",
+    "options": ["[20, 30]", "40", "[10, 20, 30]", "[10, 20]"],
+    "correct": 3,
+    "exp": "A fatia [:2] vai do início até ao índice 1 inclusive (o índice 2 é excluído): [10, 20]."
+  },
+  {
+    "id": "u4_p1_q20",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 1)",
+    "text": "Completa o código para obter os dois últimos elementos da lista.<br><pre class='code-block'>lista = [1, 2, 3, 4]\n__________</pre>",
+    "options": ["print(lista[2:4])", "print(lista[1:3])", "print(lista[:2])", "print(lista[4:])"],
+    "correct": 0,
+    "exp": "Numa lista de 4 elementos, os dois últimos estão nos índices 2 e 3: lista[2:4]."
+  },
+
+  // --- UNIDADE 4: PARTE 2 (20 perguntas) ---
+  {
+    "id": "u4_p2_q1",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 2)",
+    "text": "Qual é o resultado do seguinte código?<br><pre class='code-block'>lista = [1, 2, 3]\nlista.insert(1, 10)\nprint(lista)</pre>",
+    "options": ["[1, 2, 10, 3]", "[1, 10, 2, 3]", "[10, 1, 2, 3]", "Erro"],
+    "correct": 1,
+    "exp": "lista.insert(1, 10) insere o número 10 no índice 1, deslocando os elementos seguintes: [1, 10, 2, 3]."
+  },
+  {
+    "id": "u4_p2_q2",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 2)",
+    "text": "Completa o código para remover e devolver o elemento do índice 1.<br><pre class='code-block'>lista = [10, 20, 30]\n__________</pre>",
+    "options": ["print(lista.pop(1))", "print(pop(lista, 1))", "print(lista.delete(1))", "print(lista.remove(1))"],
+    "correct": 0,
+    "exp": "O método pop(indice) remove e retorna o elemento na posição especificada: lista.pop(1)."
+  },
+  {
+    "id": "u4_p2_q3",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 2)",
+    "text": "Qual é o resultado do seguinte código?<br><pre class='code-block'>lista = [1, 2, 3, 2]\nlista.remove(2)\nprint(lista)</pre>",
+    "options": ["[1, 3, 2]", "[1, 2, 3]", "Erro", "[1, 3]"],
+    "correct": 0,
+    "exp": "O método remove() elimina apenas a PRIMEIRA ocorrência do valor encontrado: [1, 3, 2]."
+  },
+  {
+    "id": "u4_p2_q4",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 2)",
+    "text": "Qual é o resultado do seguinte código?<br><pre class='code-block'>lista = [1, 2, 3]\nlista.clear()\nprint(lista)</pre>",
+    "options": ["Erro", "[]", "[0]", "None"],
+    "correct": 1,
+    "exp": "O método clear() esvazia a lista, tornando-a numa lista vazia []."
+  },
+  {
+    "id": "u4_p2_q5",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 2)",
+    "text": "Qual é o resultado do seguinte código?<br><pre class='code-block'>lista = [1, 2, 3]\nlista.append([4, 5])\nprint(len(lista))</pre>",
+    "options": ["4", "5", "Erro", "3"],
+    "correct": 0,
+    "exp": "append adiciona a sublista [4, 5] inteira como um ÚNICO quarto elemento, logo len(lista) é 4."
+  },
+  {
+    "id": "u4_p2_q6",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 2)",
+    "text": "Qual é o resultado do seguinte código?<br><pre class='code-block'>lista = [1, 2, 3]\nnova = lista.copy()\nnova.append(4)\nprint(lista)</pre>",
+    "options": ["[1, 2, 3]", "[1, 2, 3, 4]", "Erro", "None"],
+    "correct": 0,
+    "exp": "Como foi usado .copy(), 'nova' é um objeto independente em memória; alterar 'nova' não afeta 'lista'."
+  },
+  {
+    "id": "u4_p2_q7",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 2)",
+    "text": "Qual é o resultado do seguinte código?<br><pre class='code-block'>lista = [1, 2]\nlista.append(3)\nprint(lista)</pre>",
+    "options": ["[1, 2, 3]", "Erro", "[1, 2]", "[3, 1, 2]"],
+    "correct": 0,
+    "exp": "append(3) insere o valor 3 no final da lista: [1, 2, 3]."
+  },
+  {
+    "id": "u4_p2_q8",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 2)",
+    "text": "Qual é o resultado do seguinte código?<br><pre class='code-block'>lista = [1, 2, 3]\nlista.insert(0, 9)\nprint(lista)</pre>",
+    "options": ["Erro", "[1, 2, 3, 9]", "[9, 1, 2, 3]", "[1, 9, 2, 3]"],
+    "correct": 2,
+    "exp": "insert(0, 9) coloca o valor 9 no índice 0 (início da lista): [9, 1, 2, 3]."
+  },
+  {
+    "id": "u4_p2_q9",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 2)",
+    "text": "Qual é o resultado do seguinte código?<br><pre class='code-block'>lista = [1, 2, 3]\nlista.extend([4, 5])\nprint(lista)</pre>",
+    "options": ["[1, 2, 3, 4, 5]", "Erro", "[4, 5, 1, 2, 3]", "[1, 2, 3, [4, 5]]"],
+    "correct": 0,
+    "exp": "extend itera sobre o iterável e anexa cada elemento individualmente: [1, 2, 3, 4, 5]."
+  },
+  {
+    "id": "u4_p2_q10",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 2)",
+    "text": "Qual é o resultado do seguinte código?<br><pre class='code-block'>lista = [3, 1, 2]\nlista.sort()\nprint(lista)</pre>",
+    "options": ["[1, 2, 3]", "[3, 1, 2]", "[3, 2, 1]", "Erro"],
+    "correct": 0,
+    "exp": "O método sort() ordena os elementos in-place por ordem crescente: [1, 2, 3]."
+  },
+  {
+    "id": "u4_p2_q11",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 2)",
+    "text": "Completa o código para adicionar os elementos 4 e 5 à lista.<br><pre class='code-block'>lista = [1, 2, 3]\n__________\nprint(lista)</pre>",
+    "options": ["lista.add(4, 5)", "lista.extend([4, 5])", "lista.append([4, 5])", "lista.insert([4, 5])"],
+    "correct": 1,
+    "exp": "Para adicionar múltiplos elementos individualmente deve utilizar-se lista.extend([4, 5])."
+  },
+  {
+    "id": "u4_p2_q12",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 2)",
+    "text": "Qual das seguintes operações cria uma cópia superficial de uma lista?",
+    "options": ["lista = outra_lista", "lista = list.clear(outra_lista)", "lista = clone(outra_lista)", "lista = outra_lista.copy()"],
+    "correct": 3,
+    "exp": "outra_lista.copy() (ou outra_lista[:]) gera uma cópia superficial independente."
+  },
+  {
+    "id": "u4_p2_q13",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 2)",
+    "text": "Qual é o resultado do seguinte código?<br><pre class='code-block'>lista = [10, 20, 30]\nvalor = lista.pop()\nprint(valor)</pre>",
+    "options": ["10", "Erro", "30", "20"],
+    "correct": 2,
+    "exp": "Sem argumentos, pop() remove e devolve o último elemento da lista (30)."
+  },
+  {
+    "id": "u4_p2_q14",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 2)",
+    "text": "Qual método adiciona um elemento ao fim de uma lista?",
+    "options": ["append()", "extend()", "insert()", "add()"],
+    "correct": 0,
+    "exp": "O método append() adiciona um único elemento ao final da lista."
+  },
+  {
+    "id": "u4_p2_q15",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 2)",
+    "text": "O que faz o método extend() numa lista?",
+    "options": ["Adiciona um elemento", "Remove elementos", "Substitui a lista", "Adiciona vários elementos de outro iterável"],
+    "correct": 3,
+    "exp": "extend() percorre o iterável passado por parâmetro e anexa cada elemento individualmente."
+  },
+  {
+    "id": "u4_p2_q16",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 2)",
+    "text": "Completa o código de forma a acrescentar o elemento 4 à lista inicial.<br><pre class='code-block'>lista = [1, 2, 3]\nlista.____(4)</pre>",
+    "options": ["append", "insert", "extend", "add"],
+    "correct": 0,
+    "exp": "lista.append(4) adiciona o elemento 4 ao final da lista."
+  },
+  {
+    "id": "u4_p2_q17",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 2)",
+    "text": "Qual das seguintes operações remove e retorna o último elemento de uma lista?",
+    "options": ["delete()", "remove()", "clear()", "pop()"],
+    "correct": 3,
+    "exp": "pop() remove e devolve o último elemento por omissão."
+  },
+  {
+    "id": "u4_p2_q18",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 2)",
+    "text": "Completa o código para inverter a ordem dos elementos da lista no próprio objeto.<br><pre class='code-block'>lista = [1, 2, 3]\n__________\nprint(lista)</pre>",
+    "options": ["lista.invert()", "reverse.lista()", "lista = reverse(lista)", "lista.reverse()"],
+    "correct": 3,
+    "exp": "O método lista.reverse() inverte a lista in-place (no próprio objeto)."
+  },
+  {
+    "id": "u4_p2_q19",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 2)",
+    "text": "Qual é o resultado do seguinte código?<br><pre class='code-block'>lista = [1, 2, 3]\nnova = lista\nnova.append(4)\nprint(lista)</pre>",
+    "options": ["None", "Erro", "[1, 2, 3]", "[1, 2, 3, 4]"],
+    "correct": 3,
+    "exp": "A atribuição 'nova = lista' cria um alias (ambas as variáveis apontam para o mesmo objeto na memória); alterar 'nova' altera 'lista'."
+  },
+  {
+    "id": "u4_p2_q20",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 2)",
+    "text": "Qual é o resultado do seguinte código?<br><pre class='code-block'>lista = [1, 2]\nlista.extend([3, 4])\nprint(lista)</pre>",
+    "options": ["Erro", "[1, 2, 3, 4]", "[[1, 2], 3, 4]", "[1, 2, [3, 4]]"],
+    "correct": 1,
+    "exp": "lista.extend([3, 4]) anexa o 3 e o 4 ao final da lista, resultando em [1, 2, 3, 4]."
+  },
+
+  // --- UNIDADE 4: PARTE 3 (20 perguntas) ---
+  {
+    "id": "u4_p3_q1",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 3)",
+    "text": "Qual é o resultado de \"abc\" * 2?",
+    "options": ["abcabc", "Erro", "abc2", "abc abc"],
+    "correct": 0,
+    "exp": "O operador * em strings realiza a repetição do texto: \"abc\" * 2 resulta em \"abcabc\"."
+  },
+  {
+    "id": "u4_p3_q2",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 3)",
+    "text": "Qual é o resultado do seguinte código?<br><pre class='code-block'>s = \"hello\"\nprint(s[::-1])</pre>",
+    "options": ["error", "h", "olleh", "hello"],
+    "correct": 2,
+    "exp": "O fatiamento com passo negativo [::-1] inverte a string: \"olleh\"."
+  },
+  {
+    "id": "u4_p3_q3",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 3)",
+    "text": "Qual é o resultado do seguinte código?<br><pre class='code-block'>mat = [[1, 2], [3, 4]]\nmat[0][1] = 10\nprint(mat)</pre>",
+    "options": ["[[1, 10], [3, 4]]", "[[1, 2], [10, 4]]", "[[10, 2], [3, 4]]", "Erro"],
+    "correct": 0,
+    "exp": "mat[0][1] acede à linha 0, coluna 1 (o valor 2) e altera-o para 10: [[1, 10], [3, 4]]."
+  },
+  {
+    "id": "u4_p3_q4",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 3)",
+    "text": "Qual é o tipo de dados de \"abc\"[0]?",
+    "options": ["char", "list", "int", "string"],
+    "correct": 3,
+    "exp": "Em Python não existe tipo de dados 'char'; qualquer caractere indexado de uma string é do tipo string (str)."
+  },
+  {
+    "id": "u4_p3_q5",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 3)",
+    "text": "Completa o código para aceder ao valor 4 na matriz.<br><pre class='code-block'>mat = [[1, 2], [3, 4]]\n__________</pre>",
+    "options": ["print(mat[1][1])", "print(mat[0][1])", "print(mat[2][2])", "print(mat[1])"],
+    "correct": 0,
+    "exp": "O valor 4 está na segunda linha (índice 1) e segunda coluna (índice 1): mat[1][1]."
+  },
+  {
+    "id": "u4_p3_q6",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 3)",
+    "text": "Qual é o resultado do seguinte código?<br><pre class='code-block'>s = \"abc\"\nprint(list(s))</pre>",
+    "options": ["['abc']", "['a', 'b', 'c']", "Erro", "abc"],
+    "correct": 1,
+    "exp": "A função list() sobre uma string decompõe o texto numa lista de caracteres individuais: ['a', 'b', 'c']."
+  },
+  {
+    "id": "u4_p3_q7",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 3)",
+    "text": "Qual é o resultado do seguinte código?<br><pre class='code-block'>mat = [[1, 2, 3], [4, 5, 6]]\nprint(mat[0][2])</pre>",
+    "options": ["2", "4", "3", "6"],
+    "correct": 2,
+    "exp": "mat[0][2] acede à linha 0 (primeira lista) e à coluna de índice 2 (terceiro elemento), que é 3."
+  },
+  {
+    "id": "u4_p3_q8",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 3)",
+    "text": "Completa o código para inverter a string s.<br><pre class='code-block'>s = \"python\"\n__________</pre>",
+    "options": ["print(s[-1])", "print(reverse(s))", "print(s[::-1])", "print(s.reverse())"],
+    "correct": 2,
+    "exp": "Como strings são imutáveis e não têm método .reverse(), utiliza-se o fatiamento com passo -1: s[::-1]."
+  },
+  {
+    "id": "u4_p3_q9",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 3)",
+    "text": "Completa o código para alterar o valor 2 para 20 na matriz.<br><pre class='code-block'>mat = [[1, 2], [3, 4]]\n__________\nprint(mat)</pre>",
+    "options": ["mat[1][0] = 20", "mat[2] = 20", "mat[0][1] = 20", "mat[1] = 20"],
+    "correct": 2,
+    "exp": "O valor 2 está na linha 0, coluna 1: mat[0][1] = 20."
+  },
+  {
+    "id": "u4_p3_q10",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 3)",
+    "text": "Completa o código para imprimir o terceiro carácter da string s.<br><pre class='code-block'>s = \"python\"\n__________</pre>",
+    "options": ["print(s[3])", "print(s[1:3])", "print(s[2])", "print(s(2))"],
+    "correct": 2,
+    "exp": "A indexação inicia em 0, logo o 3.º carácter ('t') está no índice 2: s[2]."
+  },
+  {
+    "id": "u4_p3_q11",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 3)",
+    "text": "Qual é o resultado do seguinte código?<br><pre class='code-block'>mat = [[1, 2], [3, 4], [5, 6]]\nprint(len(mat[0]))</pre>",
+    "options": ["3", "5", "6", "2"],
+    "correct": 3,
+    "exp": "mat[0] é a primeira sublista [1, 2], cujo comprimento é 2."
+  },
+  {
+    "id": "u4_p3_q12",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 3)",
+    "text": "Completa o código para imprimir o elemento da linha 2, coluna 1 (valor 3).<br><pre class='code-block'>mat = [[1, 2], [3, 4]]\n__________</pre>",
+    "options": ["print(mat[2][1])", "print(mat[0][1])", "print(mat[1][0])", "print(mat[1])"],
+    "correct": 2,
+    "exp": "A linha 2 (em linguagem natural) corresponde ao índice 1; a coluna 1 corresponde ao índice 0: mat[1][0]."
+  },
+  {
+    "id": "u4_p3_q13",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 3)",
+    "text": "Qual é o resultado do seguinte código?<br><pre class='code-block'>s = \"python\"\nprint(s[1:4])</pre>",
+    "options": ["tho", "yth", "ytho", "pyt"],
+    "correct": 1,
+    "exp": "s[1:4] extrai os caracteres dos índices 1, 2 e 3 ('y', 't', 'h'): \"yth\"."
+  },
+  {
+    "id": "u4_p3_q14",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 3)",
+    "text": "Qual é o resultado do seguinte código?<br><pre class='code-block'>print(\"abc\".upper())</pre>",
+    "options": ["Erro", "ABC", "Abc", "abc"],
+    "correct": 1,
+    "exp": "O método .upper() converte todos os caracteres para maiúsculas: \"ABC\"."
+  },
+  {
+    "id": "u4_p3_q15",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 3)",
+    "text": "Qual é o resultado do seguinte código?<br><pre class='code-block'>mat = [[1, 2], [3, 4]]\nprint(mat[1][0])</pre>",
+    "options": ["2", "1", "3", "4"],
+    "correct": 2,
+    "exp": "mat[1] é [3, 4]; o índice 0 dessa sublista é o número 3."
+  },
+  {
+    "id": "u4_p3_q16",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 3)",
+    "text": "O que representa normalmente uma matriz em Python?",
+    "options": ["Um dicionário", "Um conjunto", "Uma tupla de listas", "Uma lista de listas"],
+    "correct": 3,
+    "exp": "Em Python nativo, uma matriz bidimensional é representada através de uma lista de listas."
+  },
+  {
+    "id": "u4_p3_q17",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 3)",
+    "text": "Qual é o resultado do seguinte código?<br><pre class='code-block'>mat = [[1, 2], [3, 4]]\nprint(len(mat))</pre>",
+    "options": ["Erro", "2", "4", "1"],
+    "correct": 1,
+    "exp": "A matriz mat contém 2 sublistas (2 linhas), logo len(mat) é 2."
+  },
+  {
+    "id": "u4_p3_q18",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 3)",
+    "text": "Qual das seguintes afirmações sobre strings em Python é correta?",
+    "options": ["Não suportam slicing", "São listas de caracteres", "São imutáveis", "São mutáveis"],
+    "correct": 2,
+    "exp": "As strings em Python são sequências estritamente imutáveis; nenhum carácter pode ser alterado in-place."
+  },
+  {
+    "id": "u4_p3_q19",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 3)",
+    "text": "Qual é o resultado do seguinte código?<br><pre class='code-block'>mat = [[1, 2], [3, 4]]\nprint(mat[0])</pre>",
+    "options": ["[[1, 2], [3, 4]]", "2", "[1, 2]", "1"],
+    "correct": 2,
+    "exp": "mat[0] acede à primeira linha completa da matriz, ou seja, [1, 2]."
+  },
+  {
+    "id": "u4_p3_q20",
+    "category": "Unidade 4 - Listas e Matrizes (Parte 3)",
+    "text": "O que acontece no seguinte código?<br><pre class='code-block'>s = \"abc\"\ns[0] = \"x\"</pre>",
+    "options": ["TypeError", "IndexError", "ValueError", "Funciona"],
+    "correct": 0,
+    "exp": "Como strings são imutáveis, tentar atribuir a um índice lança TypeError: 'str' object does not support item assignment."
+  }
+];
+
+  let perguntasEmJogo = [];
+  let paginaAtual = 1;
+  const totalPerguntas = BANCO_PERGUNTAS.length;
+  let tempoSegundos = 0;
+  let cronometro = null;
+  let dataInicio = null;
+  const flags = {};
+  const respostasUtilizador = {};
+
+  function formatarDataMoodle(d) {
+    const dias = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+    const meses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+    return `${dias[d.getDay()]}, ${d.getDate()} de ${meses[d.getMonth()]} de ${d.getFullYear()} às ${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
+  }
+
+  function formatarTempoGasto(segundos) {
+    if (segundos < 60) return `${segundos} segundos`;
+    const mins = Math.floor(segundos / 60);
+    const segs = segundos % 60;
+    return `${mins} minuto${mins > 1 ? 's' : ''} ${segs} segundo${segs !== 1 ? 's' : ''}`;
+  }
+
+  function carregarHistorico() {
+    const historico = JSON.parse(localStorage.getItem("moodle_teste2_u4_attempts") || "[]");
+    const container = document.getElementById("attempts-section");
+    const listDiv = document.getElementById("attempts-list");
+
+    if (historico.length === 0) {
+      container.style.display = "none";
+      return;
+    }
+
+    container.style.display = "block";
+    listDiv.innerHTML = "";
+
+    historico.slice().reverse().forEach((att) => {
+      const card = document.createElement("div");
+      card.className = "attempt-card";
+      card.innerHTML = `
+        <h3>Tentativa ${att.numero}</h3>
+        <div class="attempt-row"><span class="label">Estado</span><span class="val" style="color: #28a745; font-weight: 600;">Terminadas</span></div>
+        <div class="attempt-row"><span class="label">Iniciada</span><span class="val">${att.iniciada}</span></div>
+        <div class="attempt-row"><span class="label">Terminada</span><span class="val">${att.terminada}</span></div>
+        <div class="attempt-row"><span class="label">Tempo gasto</span><span class="val"><b>${att.tempoGasto}</b></span></div>
+        <div class="attempt-row"><span class="label">Nota final</span><span class="val"><b>${att.nota} / ${totalPerguntas} (${att.percentagem}%)</b></span></div>
+      `;
+      listDiv.appendChild(card);
+    });
+  }
+
+  function limparHistoricoTentativas() {
+    if (confirm("Tens a certeza de que desejas apagar todas as tentativas registadas?")) {
+      localStorage.removeItem("moodle_teste2_u4_attempts");
+      carregarHistorico();
+    }
+  }
+
+  function baralharPerguntas(array) {
+    const copia = array.map(q => ({ ...q }));
+    for (let i = copia.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copia[i], copia[j]] = [copia[j], copia[i]];
+    }
+    return copia;
+  }
+
+  function confirmarVoltar() {
+    if (confirm("Tens a certeza de que queres voltar? Todas as respostas inseridas serão perdidas.")) {
+      location.reload();
+    }
+  }
+
+  function iniciarTentativa() {
+    perguntasEmJogo = baralharPerguntas(BANCO_PERGUNTAS);
+    dataInicio = new Date();
+    tempoSegundos = 0;
+
+    document.getElementById("view-intro").style.display = "none";
+    document.getElementById("quiz-form").style.display = "block";
+    document.getElementById("sidebar-container").style.display = "block";
+
+    renderizarPerguntasHTML();
+    renderizarNavegacaoLateral();
+    irParaPagina(1);
+
+    cronometro = setInterval(() => {
+      tempoSegundos++;
+      const m = Math.floor(tempoSegundos / 60);
+      const s = tempoSegundos % 60;
+      document.getElementById("timer").innerText = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+    }, 1000);
+  }
+
+  function renderizarPerguntasHTML() {
+    const viewport = document.getElementById("questions-viewport");
+    viewport.innerHTML = "";
+
+    perguntasEmJogo.forEach((q, idx) => {
+      const num = idx + 1;
+      const qDiv = document.createElement("div");
+      qDiv.className = "q-page";
+      qDiv.id = "page-" + num;
+      qDiv.style.display = (num === 1) ? "block" : "none";
+
+      const letras = ['a', 'b', 'c', 'd'];
+      const opcoesHtml = q.options.map((optText, oIdx) => {
+        const letra = letras[oIdx];
+        return `
+          <label>
+            <input type="radio" name="q_${num}" value="${oIdx}" onchange="registarResposta(${num}, ${oIdx})">
+            ${letra}. ${optText}
+          </label>
+        `;
+      }).join("");
+
+      qDiv.innerHTML = `
+        <div class="question-container">
+          <div class="q-info">
+            <div class="q-num">Pergunta <b>${num}</b></div>
+            <div class="q-status" id="stat-${num}">Por responder</div>
+            <div class="q-grade">Nota: 1,00</div>
+            <a class="q-flag" onclick="toggleFlag(${num})"><span id="flag-icon-${num}">⚐</span> <span id="flag-text-${num}">Marcar pergunta</span></a>
+          </div>
+          <div class="q-main">
+            <div class="q-category-tag">${q.category}</div>
+            <div class="q-text">${q.text}</div>
+            <div class="q-answers">${opcoesHtml}</div>
+            <div class="feedback-box" id="fb-${num}"></div>
+          </div>
+        </div>
+      `;
+      viewport.appendChild(qDiv);
+    });
+  }
+
+  function renderizarNavegacaoLateral() {
+    const grid = document.getElementById("sidebar-nav-grid");
+    grid.innerHTML = "";
+
+    for (let i = 1; i <= totalPerguntas; i++) {
+      const btn = document.createElement("a");
+      btn.className = "nav-item" + (i === 1 ? " current" : "");
+      btn.id = "nav-" + i;
+      btn.innerText = i;
+      btn.onclick = () => irParaPagina(i);
+      grid.appendChild(btn);
+    }
+  }
+
+  function irParaPagina(n) {
+    document.getElementById("view-summary").style.display = "none";
+    document.getElementById("quiz-form").style.display = "block";
+
+    const pAtual = document.getElementById("page-" + paginaAtual);
+    if (pAtual) pAtual.style.display = "none";
+
+    const navAtual = document.getElementById("nav-" + paginaAtual);
+    if (navAtual) navAtual.classList.remove("current");
+
+    paginaAtual = n;
+
+    const pNova = document.getElementById("page-" + paginaAtual);
+    if (pNova) pNova.style.display = "block";
+
+    const navNovo = document.getElementById("nav-" + paginaAtual);
+    if (navNovo) navNovo.classList.add("current");
+
+    const btnPrev = document.getElementById("btn-prev");
+    const btnNext = document.getElementById("btn-next");
+
+    btnPrev.style.display = (paginaAtual === 1) ? "none" : "inline-block";
+
+    if (paginaAtual === totalPerguntas) {
+      btnNext.innerText = "Terminar tentativa...";
+      btnNext.onclick = mostrarResumo;
+    } else {
+      btnNext.innerText = "Página seguinte";
+      btnNext.onclick = () => mudarPagina(1);
+    }
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function mudarPagina(delta) {
+    const proxima = paginaAtual + delta;
+    if (proxima >= 1 && proxima <= totalPerguntas) {
+      irParaPagina(proxima);
+    }
+  }
+
+  function registarResposta(num, optIdx) {
+    respostasUtilizador[num] = optIdx;
+    document.getElementById("stat-" + num).innerText = "Resposta guardada";
+    document.getElementById("nav-" + num).classList.add("answered");
+  }
+
+  function toggleFlag(num) {
+    flags[num] = !flags[num];
+    const navItem = document.getElementById("nav-" + num);
+    const flagText = document.getElementById("flag-text-" + num);
+    const flagIcon = document.getElementById("flag-icon-" + num);
+
+    if (flags[num]) {
+      navItem.classList.add("flagged");
+      flagText.innerText = "Remover marcação";
+      flagIcon.innerText = "⚑";
+    } else {
+      navItem.classList.remove("flagged");
+      flagText.innerText = "Marcar pergunta";
+      flagIcon.innerText = "⚐";
+    }
+  }
+
+  function mostrarResumo() {
+    document.getElementById("quiz-form").style.display = "none";
+    document.getElementById("view-summary").style.display = "block";
+    const tbody = document.getElementById("summary-table-body");
+    tbody.innerHTML = "";
+
+    for (let i = 1; i <= totalPerguntas; i++) {
+      const estado = (respostasUtilizador[i] !== undefined) ? "Resposta guardada" : "Ainda não respondida";
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><a onclick="irParaPagina(${i})" style="color: var(--moodle-link); cursor: pointer; text-decoration: underline;">Pergunta ${i}</a></td>
+        <td style="${estado === 'Resposta guardada' ? 'color: #28a745; font-weight: 500;' : 'color: #6c757d;'}">${estado}</td>
+      `;
+      tbody.appendChild(tr);
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function voltarAoTeste() {
+    irParaPagina(totalPerguntas);
+  }
+
+  function submeterTesteDefinitivo() {
+    if (!confirm("Tem a certeza de que deseja submeter tudo e terminar?")) return;
+    clearInterval(cronometro);
+    const dataFim = new Date();
+
+    document.getElementById("view-summary").style.display = "none";
+    document.getElementById("view-review").style.display = "block";
+    document.getElementById("quiz-form").style.display = "block";
+    document.getElementById("timer-box").style.display = "none";
+    document.getElementById("link-finish").style.display = "none";
+
+    let certas = 0;
+
+    perguntasEmJogo.forEach((q, idx) => {
+      const num = idx + 1;
+      const resp = respostasUtilizador[num];
+      const corretaIdx = q.correct;
+      const fb = document.getElementById("fb-" + num);
+      const nav = document.getElementById("nav-" + num);
+      fb.style.display = "block";
+
+      const letras = ['a', 'b', 'c', 'd'];
+      const letraCorreta = letras[corretaIdx];
+
+      if (resp === corretaIdx) {
+        certas++;
+        nav.classList.add("correct-rev");
+        fb.className = "feedback-box fb-ok";
+        fb.innerHTML = `<b>Correto (+1,00):</b> ${q.exp}`;
+      } else {
+        nav.classList.add("wrong-rev");
+        fb.className = "feedback-box fb-no";
+        fb.innerHTML = `<b>Incorreto (0,00):</b> A opção correta é a <b>${letraCorreta}. ${q.options[corretaIdx]}</b>.<br>${q.exp}`;
+      }
+    });
+
+    const tempoGastoTexto = formatarTempoGasto(tempoSegundos);
+    const percentagem = Math.round((certas / totalPerguntas) * 100);
+
+    document.getElementById("review-score-text").innerText = `Classificação: ${certas},00 / ${totalPerguntas},00 valores (${percentagem}%)`;
+    document.getElementById("review-time-text").innerText = `Tempo gasto na resolução: ${tempoGastoTexto}`;
+
+    const historico = JSON.parse(localStorage.getItem("moodle_teste2_u4_attempts") || "[]");
+    const novaTentativa = {
+      numero: historico.length + 1,
+      iniciada: formatarDataMoodle(dataInicio),
+      terminada: formatarDataMoodle(dataFim),
+      tempoGasto: tempoGastoTexto,
+      nota: certas,
+      percentagem: percentagem
+    };
+    historico.push(novaTentativa);
+    localStorage.setItem("moodle_teste2_u4_attempts", JSON.stringify(historico));
+
+    irParaPagina(1);
+  }
+
+  window.onload = carregarHistorico;
+</script>
+
+</body>
+</html>

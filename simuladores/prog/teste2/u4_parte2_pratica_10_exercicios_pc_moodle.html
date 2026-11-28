@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Avaliação: Teste 2 - Parte Prática (10 Exercícios - Unidade 4)</title>
+<script>
+  (function() {
+    try {
+      if (localStorage.getItem("moodle_sim_dark_mode") === "true") {
+        document.documentElement.classList.add("dark-mode");
+      }
+    } catch (e) {}
+  })();
+</script>
+<style>
+  :root {
+    --moodle-blue: #002bb8;
+    --moodle-blue-hover: #002082;
+    --moodle-link: #0f6cbf;
+    --page-bg: #f2f3f5;
+    --header-bg: #ffffff;
+    --card-bg: #ffffff;
+    --border-color: #dee2e6;
+    --text-color: #1d2125;
+    --text-muted: #5c636a;
+    --qinfo-bg: #f8f9fa;
+    --qinfo-border: #d8dee4;
+    --qbox-bg: #e7f3f5;
+    --qbox-border: #c3dfe4;
+    --btn-sec-bg: #e2e6ea;
+    --btn-sec-hover: #d3d9df;
+    --btn-sec-border: #ced4da;
+    --btn-sec-text: #212529;
+    --nav-item-bg: #ffffff;
+    --nav-item-border: #495057;
+    --nav-current-outline: #000000;
+    --nav-answered-fill: #6c757d;
+    --code-bg: #1e1e1e;
+    --code-text: #d4d4d4;
+    --code-border: #333333;
+    --table-head-bg: #f8f9fa;
+    --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.06);
+  }
+
+  html.dark-mode {
+    --moodle-blue: #2563eb;
+    --moodle-blue-hover: #1d4ed8;
+    --moodle-link: #60a5fa;
+    --page-bg: #0f1218;
+    --header-bg: #161b24;
+    --card-bg: #181e29;
+    --border-color: #2a3342;
+    --text-color: #e2e8f0;
+    --text-muted: #94a3b8;
+    --qinfo-bg: #1f2735;
+    --qinfo-border: #313d50;
+    --qbox-bg: #192633;
+    --qbox-border: #2b4156;
+    --btn-sec-bg: #252e3d;
+    --btn-sec-hover: #303b4e;
+    --btn-sec-border: #374357;
+    --btn-sec-text: #e2e8f0;
+    --nav-item-bg: #1f2735;
+    --nav-item-border: #64748b;
+    --nav-current-outline: #f8fafc;
+    --nav-answered-fill: #475569;
+    --code-bg: #0d1117;
+    --code-text: #e6edf3;
+    --code-border: #30363d;
+    --table-head-bg: #1f2735;
+    --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.35);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: var(--page-bg);
+    color: var(--text-color);
+    margin: 0;
+    padding: 0;
+    line-height: 1.5;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  /* Barra Superior */
+  .moodle-header {
+    background-color: var(--header-bg);
+    padding: 16px 32px 12px 32px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .header-left {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .breadcrumb {
+    font-size: 9.5pt;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+
+  .breadcrumb a {
+    color: var(--moodle-link);
+    text-decoration: none;
+  }
+
+  .breadcrumb a:hover { text-decoration: underline; }
+
+  .page-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .icon-quiz {
+    background: #e83e8c;
+    color: #ffffff;
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: bold;
+    flex-shrink: 0;
+  }
+
+  .page-title h1 {
+    font-size: 18pt;
+    font-weight: 700;
+    margin: 0;
+    color: var(--text-color);
+  }
+
+  .btn-dark-toggle {
+    background-color: var(--btn-sec-bg);
+    border: 1px solid var(--btn-sec-border);
+    color: var(--btn-sec-text);
+    padding: 5px 11px;
+    border-radius: 20px;
+    font-size: 8.5pt;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease, transform 0.1s ease;
+  }
+
+  .btn-dark-toggle:hover { background-color: var(--btn-sec-hover); }
+  .btn-dark-toggle:active { transform: scale(0.97); }
+
+  /* Layout Principal */
+  .main-layout {
+    display: flex;
+    max-width: 1400px;
+    margin: 22px auto;
+    padding: 0 24px;
+    gap: 28px;
+    align-items: flex-start;
+  }
+
+  .content-area {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .sidebar-area {
+    width: 275px;
+    flex-shrink: 0;
+    position: sticky;
+    top: 20px;
+  }
+
+  .btn-voltar {
+    background-color: var(--btn-sec-bg);
+    border: 1px solid var(--btn-sec-border);
+    color: var(--btn-sec-text);
+    padding: 6px 16px;
+    border-radius: 4px;
+    font-size: 9.5pt;
+    cursor: pointer;
+    margin-bottom: 18px;
+    display: inline-block;
+  }
+
+  .btn-voltar:hover { background-color: var(--btn-sec-hover); }
+
+  /* Menu Inicial */
+  .card-intro {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 32px;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow-card);
+  }
+
+  .card-intro h2 {
+    color: var(--moodle-blue);
+    margin-top: 0;
+    border-bottom: 2px solid var(--border-color);
+    padding-bottom: 10px;
+  }
+
+  html.dark-mode .card-intro h2 {
+    color: #60a5fa;
+  }
+
+  .btn-iniciar {
+    background-color: var(--moodle-blue);
+    color: #ffffff;
+    border: none;
+    padding: 12px 28px;
+    font-size: 11pt;
+    font-weight: 600;
+    border-radius: 4px;
+    cursor: pointer;
+    margin-top: 18px;
+    transition: background 0.2s;
+  }
+
+  .btn-iniciar:hover { background-color: var(--moodle-blue-hover); }
+
+  .attempts-section {
+    margin-top: 24px;
+    border-top: 1px solid var(--border-color);
+    padding-top: 20px;
+  }
+
+  .attempts-title {
+    font-size: 13pt;
+    font-weight: 700;
+    color: var(--text-color);
+    margin-bottom: 14px;
+  }
+
+  .attempts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+  }
+
+  .attempt-card {
+    background: var(--qinfo-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 16px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  }
+
+  .attempt-card h3 {
+    font-size: 11pt;
+    margin: 0 0 10px 0;
+    color: var(--text-color);
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .attempt-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 9pt;
+    margin-bottom: 4px;
+  }
+
+  .attempt-row span.label {
+    font-weight: 600;
+    color: var(--text-muted);
+    width: 110px;
+  }
+
+  .attempt-row span.val {
+    color: var(--text-color);
+    flex: 1;
+    text-align: right;
+  }
+
+  .attempt-btn-clear {
+    background-color: transparent;
+    color: #dc3545;
+    border: 1px solid #dc3545;
+    border-radius: 4px;
+    padding: 6px 12px;
+    font-size: 8.5pt;
+    cursor: pointer;
+  }
+
+  .attempt-btn-clear:hover {
+    background-color: #dc3545;
+    color: #ffffff;
+  }
+
+  .attempt-btn-view {
+    background-color: var(--moodle-blue);
+    color: #ffffff;
+    border: none;
+    border-radius: 4px;
+    padding: 5px 10px;
+    font-size: 8.5pt;
+    cursor: pointer;
+    margin-top: 10px;
+    width: 100%;
+    font-weight: 500;
+  }
+
+  .attempt-btn-view:hover { background-color: var(--moodle-blue-hover); }
+
+  /* Folha Branca do Questionário (Moodle Style) */
+  .quiz-sheet {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 24px 28px 28px 28px;
+    box-shadow: var(--shadow-card);
+  }
+
+  .question-container {
+    display: flex;
+    gap: 18px;
+    margin-bottom: 22px;
+    align-items: flex-start;
+  }
+
+  .q-info {
+    width: 124px;
+    flex-shrink: 0;
+    background-color: var(--qinfo-bg);
+    border: 1px solid var(--qinfo-border);
+    border-radius: 3px;
+    padding: 10px 12px;
+    font-size: 8.75pt;
+    color: var(--text-muted);
+    line-height: 1.45;
+  }
+
+  .q-info .q-num {
+    font-size: 9.5pt;
+    color: var(--text-color);
+    margin-bottom: 6px;
+  }
+
+  .q-info .q-num b {
+    font-size: 11.5pt;
+    font-weight: 700;
+  }
+
+  .q-info .q-status {
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  .q-info .q-grade {
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+
+  .q-flag {
+    color: var(--moodle-link);
+    text-decoration: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 5px;
+    font-size: 8.5pt;
+    line-height: 1.3;
+  }
+
+  .q-flag:hover { text-decoration: underline; }
+
+  /* Caixa da Pergunta Moodle (azul-petróleo pálido) */
+  .q-main {
+    flex: 1;
+    min-width: 0;
+    background-color: var(--qbox-bg);
+    border: 1px solid var(--qbox-border);
+    border-radius: 3px;
+    padding: 18px 22px;
+  }
+
+  .q-category-tag {
+    font-size: 8pt;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    display: inline-block;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+
+  .q-title {
+    font-size: 11.5pt;
+    font-weight: 700;
+    color: var(--text-color);
+    margin: 0 0 10px 0;
+  }
+
+  .q-desc {
+    font-size: 10pt;
+    color: var(--text-color);
+    margin-bottom: 14px;
+    white-space: pre-wrap;
+    line-height: 1.55;
+  }
+
+  pre.code-block {
+    background-color: var(--code-bg);
+    color: var(--code-text);
+    border: 1px solid var(--code-border);
+    padding: 12px 16px;
+    border-radius: 4px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 9.5pt;
+    line-height: 1.4;
+    margin: 10px 0 16px 0;
+    white-space: pre-wrap;
+    overflow-x: auto;
+  }
+
+  /* Área Gigante em Branco para Escrever Código (Moodle Essay / Code Box) */
+  .code-editor-wrapper {
+    margin-top: 12px;
+    background: #ffffff;
+    border: 1px solid #b5c5cc;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .code-editor-toolbar {
+    background-color: #f8f9fa;
+    border-bottom: 1px solid #dee2e6;
+    padding: 6px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 8.5pt;
+    color: #495057;
+  }
+
+  .toolbar-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn-mini-tool {
+    background: #ffffff;
+    border: 1px solid #ced4da;
+    color: #212529;
+    border-radius: 3px;
+    padding: 3px 9px;
+    font-size: 8pt;
+    cursor: pointer;
+    font-weight: 500;
+  }
+
+  .btn-mini-tool:hover {
+    background: #e9ecef;
+  }
+
+  textarea.moodle-essay-box {
+    width: 100%;
+    min-height: 380px;
+    border: none;
+    outline: none;
+    resize: vertical;
+    padding: 16px 18px;
+    background-color: #ffffff;
+    color: #1d2125;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 10.5pt;
+    line-height: 1.5;
+    tab-size: 4;
+    -moz-tab-size: 4;
+  }
+
+  textarea.moodle-essay-box:focus {
+    box-shadow: inset 0 0 0 2px rgba(0, 43, 184, 0.2);
+  }
+
+  .editor-footer-bar {
+    background-color: #f8f9fa;
+    border-top: 1px solid #dee2e6;
+    padding: 5px 12px;
+    font-size: 8pt;
+    color: #6c757d;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .page-nav-btns {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 18px;
+  }
+
+  .btn-page {
+    background-color: var(--moodle-blue);
+    color: #ffffff;
+    border: none;
+    border-radius: 4px;
+    padding: 8px 18px;
+    font-size: 10pt;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .btn-page:hover { background-color: var(--moodle-blue-hover); }
+
+  .btn-page-secondary {
+    background-color: var(--btn-sec-bg);
+    border: 1px solid var(--btn-sec-border);
+    color: var(--btn-sec-text);
+    border-radius: 4px;
+    padding: 8px 18px;
+    font-size: 10pt;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .btn-page-secondary:hover { background-color: var(--btn-sec-hover); }
+
+  /* Painel Direito - Navegação do Teste Moodle */
+  .sidebar-card {
+    background-color: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 16px;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+    box-shadow: var(--shadow-card);
+  }
+
+  .sidebar-title {
+    font-size: 11.5pt;
+    font-weight: 600;
+    color: var(--text-color);
+    margin-bottom: 12px;
+  }
+
+  .timer-display {
+    font-family: Consolas, monospace;
+    font-size: 10pt;
+    font-weight: 600;
+    color: var(--text-color);
+    background-color: var(--qinfo-bg);
+    border: 1px solid var(--border-color);
+    padding: 6px 10px;
+    border-radius: 3px;
+    margin-bottom: 14px;
+    text-align: center;
+  }
+
+  .nav-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 28px);
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+
+  .nav-item {
+    position: relative;
+    width: 28px;
+    height: 38px;
+    border: 1px solid var(--nav-item-border);
+    border-radius: 3px;
+    background-color: var(--nav-item-bg);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+    font-size: 8.5pt;
+    font-weight: 600;
+    color: var(--text-color);
+    cursor: pointer;
+    text-decoration: none;
+    padding-top: 2px;
+  }
+
+  .nav-item.current {
+    border: 2px solid var(--nav-current-outline);
+  }
+
+  .nav-item.answered::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 15px;
+    background-color: var(--nav-answered-fill);
+    border-bottom-left-radius: 1px;
+    border-bottom-right-radius: 1px;
+  }
+
+  .nav-item.flagged::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 0;
+    height: 0;
+    border-style: solid;
+    border-width: 0 8px 8px 0;
+    border-color: transparent #dc3545 transparent transparent;
+  }
+
+  .link-finish {
+    display: block;
+    font-size: 9.5pt;
+    color: var(--moodle-link);
+    text-decoration: none;
+    cursor: pointer;
+    margin-top: 10px;
+  }
+
+  .link-finish:hover { text-decoration: underline; }
+
+  .summary-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    margin-bottom: 20px;
+    font-size: 9.5pt;
+  }
+
+  .summary-table th, .summary-table td {
+    border: 1px solid var(--border-color);
+    padding: 8px 12px;
+    text-align: left;
+  }
+
+  .summary-table th { background-color: var(--table-head-bg); }
+
+  /* Painel de Exportação Final para NotebookLM */
+  .export-panel {
+    background-color: var(--qinfo-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+  }
+
+  .export-panel h2 {
+    color: var(--moodle-link);
+    margin-top: 0;
+    font-size: 14pt;
+    margin-bottom: 8px;
+  }
+
+  .export-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 14px 0;
+  }
+
+  .btn-copy-all {
+    background-color: #28a745;
+    color: #ffffff;
+    border: none;
+    border-radius: 4px;
+    padding: 10px 20px;
+    font-size: 10pt;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn-copy-all:hover { background-color: #218838; }
+
+  textarea.export-box {
+    width: 100%;
+    min-height: 360px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 9.5pt;
+    line-height: 1.45;
+    padding: 14px;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    background-color: #ffffff;
+    color: #1d2125;
+    resize: vertical;
+  }
+
+  /* Manter as 2 caixas principais do teste com as cores oficiais claras do Moodle mesmo em modo escuro */
+  html.dark-mode .quiz-sheet,
+  html.dark-mode .sidebar-card {
+    --moodle-blue: #002bb8;
+    --moodle-blue-hover: #002082;
+    --moodle-link: #0f6cbf;
+    --card-bg: #ffffff;
+    --border-color: #dee2e6;
+    --text-color: #1d2125;
+    --text-muted: #5c636a;
+    --qinfo-bg: #f8f9fa;
+    --qinfo-border: #d8dee4;
+    --qbox-bg: #e7f3f5;
+    --qbox-border: #c3dfe4;
+    --btn-sec-bg: #e2e6ea;
+    --btn-sec-hover: #d3d9df;
+    --btn-sec-border: #ced4da;
+    --btn-sec-text: #212529;
+    --nav-item-bg: #ffffff;
+    --nav-item-border: #495057;
+    --nav-current-outline: #000000;
+    --nav-answered-fill: #6c757d;
+    --code-bg: #1e1e1e;
+    --code-text: #d4d4d4;
+    --code-border: #333333;
+    --table-head-bg: #f8f9fa;
+    background-color: #ffffff;
+    color: #1d2125;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+  }
+</style>
+</head>
+<body>
+
+<header class="moodle-header">
+  <div class="header-left">
+    <div class="breadcrumb">
+      <a href="#">FP_Todas_Licenciaturas_Primeiro_Semestre</a> / 
+      <a href="#">Unidade 4</a> / 
+      <span>Ficha Prática Autónoma (10 Exercícios)</span>
+    </div>
+    <div class="page-title">
+      <div class="icon-quiz">✎</div>
+      <h1>Simulador Prático - Teste 2 (Unidade 4: Listas, Matrizes e Strings)</h1>
+    </div>
+  </div>
+  <button type="button" class="btn-dark-toggle" id="btn-dark-mode" onclick="toggleDarkMode()" title="Alternar modo escuro/claro">
+    <span id="dark-mode-icon">🌙</span>
+    <span id="dark-mode-label">Modo Escuro</span>
+  </button>
+</header>
+
+<div class="main-layout">
+  
+  <main class="content-area">
+    <!-- Menu Inicial -->
+    <div id="intro-wrapper">
+      <button class="btn-voltar" onclick="confirmarVoltar()">Voltar</button>
+
+      <div class="card-intro" id="view-intro">
+        <h2>Preparação Prática - Teste 2 (10 Exercícios de Código Python 3)</h2>
+        <p>Este simulador reproduz o ambiente real de resposta aberta do Moodle para treinares a resolução escrita dos <b>10 exercícios práticos</b> da ficha da Unidade 4 (Listas, Matrizes e Strings).</p>
+        <p><b>Instruções e Funcionamento:</b></p>
+        <ul>
+          <li><b>Python 3 Puro:</b> Escreve o teu código na área em branco de cada questão sem bibliotecas externas (como NumPy). A tecla <code>Tab</code> insere automaticamente 4 espaços de indentação.</li>
+          <li><b>Ordem Sequencial:</b> Os 10 exercícios seguem a progressão de dificuldade da ficha (Exercícios 1 a 3: Fácil | Exercícios 4 a 6: Médio | Exercícios 7 a 10: Difícil).</li>
+          <li><b>Exportação Direta para Correção:</b> Ao terminar, todas as tuas respostas são compiladas num bloco formatado pronto a copiar e colar no NotebookLM para correção imediata.</li>
+          <li><b>Histórico Local:</b> O tempo gasto, número de exercícios respondidos e o código submetido ficam guardados no teu histórico.</li>
+        </ul>
+        <button class="btn-iniciar" onclick="iniciarTentativa()">Tentar responder ao questionário agora</button>
+
+        <div class="attempts-section" id="attempts-section" style="display: none;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <div class="attempts-title" style="margin: 0;">Tentativas realizadas</div>
+            <button class="attempt-btn-clear" onclick="limparHistoricoTentativas()">Limpar histórico</button>
+          </div>
+          <div class="attempts-grid" id="attempts-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Folha do Questionário (Moodle Style) -->
+    <div class="quiz-sheet" id="quiz-sheet" style="display: none;">
+      <button class="btn-voltar" onclick="confirmarVoltar()">Voltar</button>
+
+      <!-- Ecrã de Exportação / Conclusão -->
+      <div id="view-review" style="display: none;">
+        <div class="export-panel">
+          <h2>Tentativa Terminada — Respostas Prontas a Copiar</h2>
+          <p id="review-stats-text" style="font-size: 10.5pt; font-weight: 600; margin: 4px 0;"></p>
+          <p id="review-time-text" style="font-size: 9.5pt; color: var(--text-muted); margin-top: 0;"></p>
+          <p style="font-size: 9.5pt; margin-bottom: 8px;">Copia o texto abaixo e cola diretamente no <b>NotebookLM</b> para ele corrigir os teus 10 exercícios:</p>
+          
+          <div class="export-actions">
+            <button type="button" class="btn-copy-all" id="btn-copy-notebook" onclick="copiarTudoNotebook()">📋 Copiar todas as respostas para o NotebookLM</button>
+            <button type="button" class="btn-page-secondary" onclick="reverNoEditor()">Rever perguntas no editor</button>
+            <button type="button" class="btn-page" onclick="location.reload()">Voltar ao início e ver histórico</button>
+          </div>
+
+          <textarea id="export-textarea" class="export-box" readonly></textarea>
+        </div>
+      </div>
+
+      <!-- Formulário das Perguntas -->
+      <form id="quiz-form" style="display: none;">
+        <div id="questions-viewport"></div>
+
+        <div class="page-nav-btns" id="page-nav-controls">
+          <button type="button" class="btn-page-secondary" id="btn-prev" onclick="mudarPagina(-1)" style="display: none;">Página anterior</button>
+          <div style="flex: 1;"></div>
+          <button type="button" class="btn-page" id="btn-next" onclick="mudarPagina(1)">Página seguinte</button>
+        </div>
+      </form>
+
+      <!-- Resumo da Tentativa -->
+      <div id="view-summary" style="display: none;">
+        <h2 style="font-size: 14pt; color: var(--text-color); margin-top: 0;">Resumo da tentativa</h2>
+        <table class="summary-table">
+          <thead>
+            <tr>
+              <th style="width: 35%;">Exercício</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody id="summary-table-body"></tbody>
+        </table>
+        <div style="display: flex; justify-content: space-between; margin-top: 20px;">
+          <button type="button" class="btn-page-secondary" onclick="voltarAoTeste()">Regressar à tentativa</button>
+          <button type="button" class="btn-page" style="background-color: #28a745;" onclick="submeterTesteDefinitivo()">Submeter tudo e terminar</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <aside class="sidebar-area" id="sidebar-container" style="display: none;">
+    <div class="sidebar-card">
+      <div class="sidebar-title">Navegação do teste</div>
+      <div class="timer-display" id="timer-box">
+        Tempo: <span id="timer">00:00</span>
+      </div>
+      <div class="nav-grid" id="sidebar-nav-grid"></div>
+      <a class="link-finish" id="link-finish" onclick="mostrarResumo()">Terminar tentativa...</a>
+    </div>
+  </aside>
+
+</div>
+
+<script>
+  const EXERCICIOS_PRATICOS = [{"id": 1, "cat": "Exercício 1 • Fácil", "title": "Estatísticas de Temperaturas", "desc": "Dada uma lista com 7 temperaturas inteiras registadas ao longo de uma semana (ex.: [18, 22, 15, 25, 21, 19, 24]):\n1. Determina a temperatura máxima e a mínima sem utilizar as funções nativas max() ou min() (utiliza apenas um ciclo for com comparações manuais).\n2. Calcula a média semanal das temperaturas.\n3. Constrói e apresenta uma nova lista contendo apenas as temperaturas estritamente acima da média calculada.", "example": "temperaturas = [18, 22, 15, 25, 21, 19, 24]\n\nSaída esperada:\nMáxima = 25 | Mínima = 15 | Média = 20.57\nAcima da média: [22, 25, 21, 24]", "starter": "temperaturas = [18, 22, 15, 25, 21, 19, 24]\n\n# Escreve aqui o teu código Python 3:\n"}, {"id": 2, "cat": "Exercício 2 • Fácil", "title": "Gestão de Fila de Atendimento", "desc": "Uma lista representa uma fila de utentes num balcão: fila = [\"Rui\", \"Ana\", \"Carlos\", \"Marta\"]. Implementa um programa que execute ordenadamente as seguintes operações:\n1. Adiciona \"Beatriz\" ao fim da fila usando o método append().\n2. Insere \"Duarte\" na segunda posição da fila (índice 1) com o método insert().\n3. Atende o primeiro utente da fila, removendo-o e guardando o seu nome com o método pop().\n4. Cancela a vez de \"Carlos\" recorrendo ao método remove().\n5. Apresenta o nome do utente atendido e o estado final da lista.", "example": "Utente atendido: Rui\nFila final: ['Duarte', 'Ana', 'Marta', 'Beatriz']", "starter": "fila = [\"Rui\", \"Ana\", \"Carlos\", \"Marta\"]\n\n# Escreve aqui o teu código Python 3:\n"}, {"id": 3, "cat": "Exercício 3 • Fácil", "title": "Verificador de Palíndromos com Fatiamento", "desc": "Dada uma palavra guardada numa variável (ex.: palavra = \"Radar\"):\n1. Converte a cadeia de caracteres para minúsculas com o método lower().\n2. Inverte a palavra recorrendo estritamente a fatiamento (slicing) com passo negativo.\n3. Compara a palavra com o seu inverso e imprime \"É um palíndromo!\" ou \"Não é um palíndromo.\".", "example": "palavra = 'Radar' -> Minúsculas: 'radar' | Invertida: 'radar'\nResultado: 'É um palíndromo!'", "starter": "palavra = \"Radar\"\n\n# Escreve aqui o teu código Python 3:\n"}, {"id": 4, "cat": "Exercício 4 • Médio", "title": "Compactador de Consecutivos (Run-Length Encoding)", "desc": "Dada uma lista de números inteiros com repetições contíguas (ex.: [1, 1, 1, 2, 2, 3, 1, 1]):\n1. Cria um programa que agrupe apenas ocorrências consecutivas iguais numa lista de pares [elemento, contagem].\n2. Atenção: Os dois '1' no final formam um grupo próprio e não devem juntar-se aos primeiros.", "example": "dados = [1, 1, 1, 2, 2, 3, 1, 1]\nResultado: [[1, 3], [2, 2], [3, 1], [1, 2]]", "starter": "dados = [1, 1, 1, 2, 2, 3, 1, 1]\n\n# Escreve aqui o teu código Python 3:\n"}, {"id": 5, "cat": "Exercício 5 • Médio", "title": "Grelha de Vendas (Matriz 3x4)", "desc": "Uma matriz 3x4 armazena as vendas de 3 funcionários ao longo de 4 semanas:\nvendas = [[12, 15, 10, 8], [14, 11, 18, 14], [15, 14, 15, 15]]. O programa deve calcular:\n1. O total de vendas efetuado por cada funcionário (soma de cada linha).\n2. O total global de vendas registado em cada semana (soma de cada coluna).\n3. O índice do funcionário com maior total acumulado de vendas.", "example": "Totais funcionários: Func 1 = 45 | Func 2 = 57 | Func 3 = 59\nTotais semanais: Sem 1 = 41 | Sem 2 = 40 | Sem 3 = 43 | Sem 4 = 37\nMelhor desempenho: Funcionário 3 (índice 2) com 59 vendas.", "starter": "vendas = [[12, 15, 10, 8], [14, 11, 18, 14], [15, 14, 15, 15]]\n\n# Escreve aqui o teu código Python 3:\n"}, {"id": 6, "cat": "Exercício 6 • Médio", "title": "Diagonal Secundária e Matriz Simétrica", "desc": "Dada uma matriz quadrada 3x3 de números inteiros (ex.: matriz = [[1, 2, 3], [2, 5, 4], [3, 4, 9]]):\n1. Extrai e imprime os elementos da diagonal secundária (canto superior direito ao inferior esquerdo: posições [0][2], [1][1], [2][0]).\n2. Verifica se a matriz é simétrica (isto é, se matriz[i][j] == matriz[j][i] para todos os índices i, j). Apresenta uma mensagem clara com o resultado.", "example": "Diagonal secundária: [3, 5, 3]\nResultado: 'A matriz é simétrica.'", "starter": "matriz = [[1, 2, 3], [2, 5, 4], [3, 4, 9]]\n\n# Escreve aqui o teu código Python 3:\n"}, {"id": 7, "cat": "Exercício 7 • Difícil", "title": "Verificador de Matriz / Lista Montanha", "desc": "Dada uma lista de inteiros com pelo menos 3 elementos (ex.: [1, 3, 5, 4, 2]):\n1. Avalia se a sequência forma uma montanha estrita: inicia em crescimento contínuo estrito (lista[i] > lista[i-1]) até um pico, e a partir do pico decresce estritamente até ao final.\n2. O pico não pode ser o primeiro nem o último elemento.\n3. Imprime True se for montanha válida e False caso contrário (ex.: se for só crescente ou tiver valores repetidos consecutivos).", "example": "[1, 3, 5, 4, 2] -> True\n[1, 2, 3, 4] -> False (nunca desce)\n[1, 3, 3, 2] -> False (patamar 3 == 3)", "starter": "lista = [1, 3, 5, 4, 2]\n\n# Escreve aqui o teu código Python 3:\n"}, {"id": 8, "cat": "Exercício 8 • Difícil", "title": "Árbitro do Jogo do Galo", "desc": "Uma matriz 3x3 representa o tabuleiro de um Jogo do Galo contendo 'X', 'O' e ' ' (espaço vazio):\n1. Avalia se o Jogador 'X' venceu (3 'X' alinhados em qualquer linha, coluna ou numa das duas diagonais).\n2. Avalia se o Jogador 'O' venceu nas mesmas condições.\n3. Caso ninguém vença e não existam espaços vazios ' ', imprime 'Empate'.\n4. Se ninguém venceu mas ainda existirem casas vazias, imprime 'Jogo Incompleto'.", "example": "tabuleiro = [['X', 'O', 'X'], ['O', 'X', 'O'], ['X', ' ', ' ']]\nResultado: 'Vencedor: Jogador X' (linha diagonal secundária)", "starter": "tabuleiro = [['X', 'O', 'X'], ['O', 'X', 'O'], ['X', ' ', ' ']]\n\n# Escreve aqui o teu código Python 3:\n"}, {"id": 9, "cat": "Exercício 9 • Difícil", "title": "Rotação de Matriz em 90° no Sentido Horário", "desc": "Dada uma matriz quadrada 3x3 de números inteiros:\n1. Constrói e apresenta uma nova matriz rodada em 90 graus no sentido dos ponteiros do relógio.\n2. Regra de mapeamento: A primeira coluna da matriz original, lida de baixo para cima, passa a ser a primeira linha da matriz rodada.", "example": "Original:          Rodada 90°:\n1  2  3            7  4  1\n4  5  6            8  5  2\n7  8  9            9  6  3", "starter": "matriz = [\n    [1, 2, 3],\n    [4, 5, 6],\n    [7, 8, 9]\n]\n\n# Escreve aqui o teu código Python 3:\n"}, {"id": 10, "cat": "Exercício 10 • Difícil", "title": "Simulador de Jogo da Forca (Máscara e Ocorrências Múltiplas)", "desc": "Considera uma palavra_secreta = \"PROGRAMACAO\", uma lista mascara = [\"_\", \"_\", ...] com o mesmo tamanho da palavra, e uma lista letras_tentadas = []. O programa deve pedir via input() uma letra:\n1. Converte a letra inserida para maiúsculas.\n2. Se a letra já constar em letras_tentadas, emite uma mensagem de aviso.\n3. Caso contrário, regista a letra em letras_tentadas e, se pertencer à palavra secreta, substitui o sublinhado '_' pela letra em todas as posições onde ela surge.\n4. Apresenta a máscara atualizada com espaços entre as letras (ex.: '_ R _ _ R _ _ _ _ _ _') e a lista de letras tentadas.", "example": "Letra inserida: 'R'\nMáscara: _ R _ _ R _ _ _ _ _ _\nTentadas: ['R']", "starter": "palavra_secreta = \"PROGRAMACAO\"\nmascara = [\"_\"] * len(palavra_secreta)\nletras_tentadas = []\n\n# Escreve aqui o teu código Python 3:\n"}];
+  const totalPerguntas = EXERCICIOS_PRATICOS.length;
+  const STORAGE_KEY = "moodle_u4_pratico10_attempts";
+
+  let paginaAtual = 1;
+  let tempoSegundos = 0;
+  let cronometro = null;
+  let dataInicio = null;
+  let tentativaSubmetida = false;
+  const flags = {};
+  const respostasCodigo = {};
+
+  function atualizarBotaoDarkMode() {
+    const isDark = document.documentElement.classList.contains("dark-mode");
+    const icon = document.getElementById("dark-mode-icon");
+    const label = document.getElementById("dark-mode-label");
+    if (icon && label) {
+      icon.innerText = isDark ? "☀️" : "🌙";
+      label.innerText = isDark ? "Modo Claro" : "Modo Escuro";
+    }
+  }
+
+  function toggleDarkMode() {
+    const isDark = document.documentElement.classList.toggle("dark-mode");
+    try {
+      localStorage.setItem("moodle_sim_dark_mode", isDark ? "true" : "false");
+    } catch (e) {}
+    atualizarBotaoDarkMode();
+  }
+
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return "";
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
+  function formatarDataMoodle(d) {
+    const dias = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+    const meses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+    return `${dias[d.getDay()]}, ${d.getDate()} de ${meses[d.getMonth()]} de ${d.getFullYear()} às ${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
+  }
+
+  function formatarTempoGasto(segundos) {
+    if (segundos < 60) return `${segundos} segundos`;
+    const mins = Math.floor(segundos / 60);
+    const segs = segundos % 60;
+    return `${mins} minuto${mins > 1 ? 's' : ''} ${segs} segundo${segs !== 1 ? 's' : ''}`;
+  }
+
+  function carregarHistorico() {
+    let historico = [];
+    try {
+      historico = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    } catch (e) {
+      historico = [];
+    }
+    const container = document.getElementById("attempts-section");
+    const listDiv = document.getElementById("attempts-list");
+
+    if (!historico || historico.length === 0) {
+      container.style.display = "none";
+      return;
+    }
+
+    container.style.display = "block";
+    listDiv.innerHTML = "";
+
+    historico.slice().reverse().forEach((att, revIdx) => {
+      const realIdx = historico.length - 1 - revIdx;
+      const card = document.createElement("div");
+      card.className = "attempt-card";
+      card.innerHTML = `
+        <h3>
+          <span>Tentativa ${att.numero}</span>
+          <span style="font-size: 8.5pt; color: #28a745; font-weight: 600;">Terminada</span>
+        </h3>
+        <div class="attempt-row"><span class="label">Iniciada</span><span class="val">${att.iniciada}</span></div>
+        <div class="attempt-row"><span class="label">Terminada</span><span class="val">${att.terminada}</span></div>
+        <div class="attempt-row"><span class="label">Tempo gasto</span><span class="val"><b>${att.tempoGasto}</b></span></div>
+        <div class="attempt-row"><span class="label">Respondidos</span><span class="val"><b>${att.respondidos} / ${totalPerguntas} exercícios</b></span></div>
+        <button type="button" class="attempt-btn-view" onclick="abrirTentativaGuardada(${realIdx})">📋 Ver / Copiar respostas desta tentativa</button>
+      `;
+      listDiv.appendChild(card);
+    });
+  }
+
+  function abrirTentativaGuardada(idx) {
+    let historico = [];
+    try {
+      historico = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    } catch (e) { return; }
+    const att = historico[idx];
+    if (!att) return;
+
+    document.getElementById("intro-wrapper").style.display = "none";
+    document.getElementById("quiz-sheet").style.display = "block";
+    document.getElementById("quiz-form").style.display = "none";
+    document.getElementById("view-summary").style.display = "none";
+    document.getElementById("sidebar-container").style.display = "none";
+    document.getElementById("view-review").style.display = "block";
+
+    document.getElementById("review-stats-text").innerText = `Tentativa ${att.numero} • Exercícios respondidos: ${att.respondidos} / ${totalPerguntas}`;
+    document.getElementById("review-time-text").innerText = `Concluída em ${att.terminada} • Tempo gasto: ${att.tempoGasto}`;
+    document.getElementById("export-textarea").value = att.textoExportado || "";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function limparHistoricoTentativas() {
+    if (confirm("Tens a certeza de que desejas apagar todas as tentativas práticas registadas?")) {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (e) {}
+      carregarHistorico();
+    }
+  }
+
+  function confirmarVoltar() {
+    if (tentativaSubmetida) {
+      location.reload();
+      return;
+    }
+    if (confirm("Tens a certeza de que queres voltar? O código escrito nesta tentativa será perdido.")) {
+      location.reload();
+    }
+  }
+
+  function iniciarTentativa() {
+    dataInicio = new Date();
+    tempoSegundos = 0;
+    tentativaSubmetida = false;
+
+    EXERCICIOS_PRATICOS.forEach((ex, idx) => {
+      respostasCodigo[idx + 1] = "";
+    });
+
+    document.getElementById("intro-wrapper").style.display = "none";
+    document.getElementById("quiz-sheet").style.display = "block";
+    document.getElementById("quiz-form").style.display = "block";
+    document.getElementById("sidebar-container").style.display = "block";
+
+    renderizarPerguntasHTML();
+    renderizarNavegacaoLateral();
+    irParaPagina(1);
+
+    cronometro = setInterval(() => {
+      tempoSegundos++;
+      const m = Math.floor(tempoSegundos / 60);
+      const s = tempoSegundos % 60;
+      document.getElementById("timer").innerText = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+    }, 1000);
+  }
+
+  function renderizarPerguntasHTML() {
+    const viewport = document.getElementById("questions-viewport");
+    viewport.innerHTML = "";
+
+    EXERCICIOS_PRATICOS.forEach((ex, idx) => {
+      const num = idx + 1;
+      const qDiv = document.createElement("div");
+      qDiv.className = "q-page";
+      qDiv.id = "page-" + num;
+      qDiv.style.display = (num === 1) ? "block" : "none";
+
+      qDiv.innerHTML = `
+        <div class="question-container">
+          <div class="q-info">
+            <div class="q-num">Pergunta <b>${num}</b></div>
+            <div class="q-status" id="stat-${num}">Por responder</div>
+            <div class="q-grade">Prática</div>
+            <a class="q-flag" onclick="toggleFlag(${num})"><span id="flag-icon-${num}">⚐</span> <span id="flag-text-${num}">Marcar pergunta</span></a>
+          </div>
+          <div class="q-main">
+            <div class="q-category-tag">${escapeHtml(ex.cat)}</div>
+            <h3 class="q-title">${escapeHtml(ex.title)}</h3>
+            <div class="q-desc">${escapeHtml(ex.desc)}</div>
+            <pre class="code-block">${escapeHtml(ex.example)}</pre>
+
+            <div class="code-editor-wrapper">
+              <div class="code-editor-toolbar">
+                <span><b>Resposta (Python 3):</b></span>
+                <div class="toolbar-actions">
+                  <button type="button" class="btn-mini-tool" onclick="inserirTemplate(${num})">Inserir dados iniciais</button>
+                  <button type="button" class="btn-mini-tool" onclick="limparEditor(${num})">Limpar</button>
+                  <button type="button" class="btn-mini-tool" onclick="copiarRespostaUnica(${num}, this)">Copiar código</button>
+                </div>
+              </div>
+              <textarea
+                id="editor-${num}"
+                class="moodle-essay-box"
+                spellcheck="false"
+                autocapitalize="off"
+                autocomplete="off"
+                autocorrect="off"
+                placeholder="# Escreve aqui a tua solução em Python 3 puro..."
+                oninput="atualizarCodigo(${num})"
+                onkeydown="gerirTab(event, ${num})"
+              ></textarea>
+              <div class="editor-footer-bar">
+                <span>Dica: Usa a tecla <b>Tab</b> para indentar (4 espaços)</span>
+                <span id="lines-count-${num}">0 linhas • 0 caracteres</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      viewport.appendChild(qDiv);
+    });
+  }
+
+  function gerirTab(e, num) {
+    if (e.key === "Tab") {
+      e.preventDefault();
+      const ta = e.target;
+      const start = ta.selectionStart;
+      const end = ta.selectionEnd;
+      ta.value = ta.value.substring(0, start) + "    " + ta.value.substring(end);
+      ta.selectionStart = ta.selectionEnd = start + 4;
+      atualizarCodigo(num);
+    }
+  }
+
+  function inserirTemplate(num) {
+    if (tentativaSubmetida) return;
+    const ta = document.getElementById("editor-" + num);
+    const starter = EXERCICIOS_PRATICOS[num - 1].starter;
+    if (ta.value.trim().length > 0 && !confirm("Substituir o código atual pelos dados iniciais do exercício?")) {
+      return;
+    }
+    ta.value = starter;
+    atualizarCodigo(num);
+    ta.focus();
+  }
+
+  function limparEditor(num) {
+    if (tentativaSubmetida) return;
+    const ta = document.getElementById("editor-" + num);
+    if (ta.value.trim().length > 0 && !confirm("Apagar o código deste exercício?")) {
+      return;
+    }
+    ta.value = "";
+    atualizarCodigo(num);
+    ta.focus();
+  }
+
+  function copiarRespostaUnica(num, btn) {
+    const ta = document.getElementById("editor-" + num);
+    navigator.clipboard.writeText(ta.value).then(() => {
+      const orig = btn.innerText;
+      btn.innerText = "✓ Copiado";
+      setTimeout(() => { btn.innerText = orig; }, 1500);
+    });
+  }
+
+  function atualizarCodigo(num) {
+    const ta = document.getElementById("editor-" + num);
+    const val = ta.value;
+    respostasCodigo[num] = val;
+
+    const linhas = val.length === 0 ? 0 : val.split("\n").length;
+    document.getElementById("lines-count-" + num).innerText = `${linhas} linha${linhas !== 1 ? 's' : ''} • ${val.length} caracteres`;
+
+    const statEl = document.getElementById("stat-" + num);
+    const navEl = document.getElementById("nav-" + num);
+
+    if (val.trim().length > 0) {
+      statEl.innerText = "Resposta guardada";
+      navEl.classList.add("answered");
+    } else {
+      statEl.innerText = "Por responder";
+      navEl.classList.remove("answered");
+    }
+  }
+
+  function renderizarNavegacaoLateral() {
+    const grid = document.getElementById("sidebar-nav-grid");
+    grid.innerHTML = "";
+
+    for (let i = 1; i <= totalPerguntas; i++) {
+      const btn = document.createElement("a");
+      btn.className = "nav-item" + (i === 1 ? " current" : "");
+      btn.id = "nav-" + i;
+      btn.innerText = i;
+      btn.onclick = () => irParaPagina(i);
+      grid.appendChild(btn);
+    }
+  }
+
+  function irParaPagina(n) {
+    document.getElementById("view-summary").style.display = "none";
+    document.getElementById("quiz-form").style.display = "block";
+
+    const pAtual = document.getElementById("page-" + paginaAtual);
+    if (pAtual) pAtual.style.display = "none";
+
+    const navAtual = document.getElementById("nav-" + paginaAtual);
+    if (navAtual) navAtual.classList.remove("current");
+
+    paginaAtual = n;
+
+    const pNova = document.getElementById("page-" + paginaAtual);
+    if (pNova) pNova.style.display = "block";
+
+    const navNovo = document.getElementById("nav-" + paginaAtual);
+    if (navNovo) navNovo.classList.add("current");
+
+    const btnPrev = document.getElementById("btn-prev");
+    const btnNext = document.getElementById("btn-next");
+
+    btnPrev.style.display = (paginaAtual === 1) ? "none" : "inline-block";
+
+    if (paginaAtual === totalPerguntas) {
+      btnNext.innerText = "Terminar tentativa...";
+      btnNext.onclick = mostrarResumo;
+    } else {
+      btnNext.innerText = "Página seguinte";
+      btnNext.onclick = () => mudarPagina(1);
+    }
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function mudarPagina(delta) {
+    const proxima = paginaAtual + delta;
+    if (proxima >= 1 && proxima <= totalPerguntas) {
+      irParaPagina(proxima);
+    }
+  }
+
+  function toggleFlag(num) {
+    flags[num] = !flags[num];
+    const navItem = document.getElementById("nav-" + num);
+    const flagText = document.getElementById("flag-text-" + num);
+    const flagIcon = document.getElementById("flag-icon-" + num);
+
+    if (flags[num]) {
+      navItem.classList.add("flagged");
+      flagText.innerText = "Remover marcação";
+      flagIcon.innerText = "⚑";
+    } else {
+      navItem.classList.remove("flagged");
+      flagText.innerText = "Marcar pergunta";
+      flagIcon.innerText = "⚐";
+    }
+  }
+
+  function mostrarResumo() {
+    document.getElementById("quiz-form").style.display = "none";
+    document.getElementById("view-summary").style.display = "block";
+    const tbody = document.getElementById("summary-table-body");
+    tbody.innerHTML = "";
+
+    for (let i = 1; i <= totalPerguntas; i++) {
+      const temCodigo = (respostasCodigo[i] || "").trim().length > 0;
+      const estado = temCodigo ? "Resposta guardada" : "Ainda não respondida";
+      const exTitle = EXERCICIOS_PRATICOS[i - 1].title;
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><a onclick="irParaPagina(${i})" style="color: var(--moodle-link); cursor: pointer; text-decoration: underline;">Exercício ${i} — ${escapeHtml(exTitle)}</a></td>
+        <td style="${temCodigo ? 'color: #28a745; font-weight: 500;' : 'color: var(--text-muted);'}">${estado}</td>
+      `;
+      tbody.appendChild(tr);
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function voltarAoTeste() {
+    irParaPagina(totalPerguntas);
+  }
+
+  function gerarTextoExportacao() {
+    let linhas = [
+      "Por favor, corrige as minhas resoluções dos 10 exercícios práticos da Ficha de Preparação (Unidade 4 - Python 3 puro). Verifica se a lógica, a sintaxe e as saídas cumprem rigorosamente todos os requisitos de cada enunciado e aponta eventuais erros ou melhorias:",
+      ""
+    ];
+
+    EXERCICIOS_PRATICOS.forEach((ex, idx) => {
+      const num = idx + 1;
+      const resp = (respostasCodigo[num] || "").trim();
+      linhas.push(`==================================================`);
+      linhas.push(`EXERCÍCIO ${num}: ${ex.title}`);
+      linhas.push(`==================================================`);
+      if (resp.length > 0) {
+        linhas.push("```python");
+        linhas.push(resp);
+        linhas.push("```");
+      } else {
+        linhas.push("(Sem resposta / Não realizado)");
+      }
+      linhas.push("");
+    });
+
+    return linhas.join("\n");
+  }
+
+  function submeterTesteDefinitivo() {
+    if (!confirm("Tens a certeza de que queres submeter tudo e terminar?")) return;
+    clearInterval(cronometro);
+    tentativaSubmetida = true;
+    const dataFim = new Date();
+
+    document.querySelectorAll("textarea.moodle-essay-box").forEach(ta => ta.readOnly = true);
+
+    let respondidos = 0;
+    for (let i = 1; i <= totalPerguntas; i++) {
+      if ((respostasCodigo[i] || "").trim().length > 0) respondidos++;
+    }
+
+    const tempoGastoTexto = formatarTempoGasto(tempoSegundos);
+    const textoExportado = gerarTextoExportacao();
+
+    try {
+      const historico = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      historico.push({
+        numero: historico.length + 1,
+        iniciada: formatarDataMoodle(dataInicio),
+        terminada: formatarDataMoodle(dataFim),
+        tempoGasto: tempoGastoTexto,
+        respondidos: respondidos,
+        textoExportado: textoExportado
+      });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(historico));
+    } catch (e) {}
+
+    document.getElementById("view-summary").style.display = "none";
+    document.getElementById("quiz-form").style.display = "none";
+    document.getElementById("timer-box").style.display = "none";
+    document.getElementById("link-finish").style.display = "none";
+    document.getElementById("view-review").style.display = "block";
+
+    document.getElementById("review-stats-text").innerText = `Exercícios respondidos: ${respondidos} / ${totalPerguntas}`;
+    document.getElementById("review-time-text").innerText = `Tempo gasto na resolução: ${tempoGastoTexto}`;
+    document.getElementById("export-textarea").value = textoExportado;
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function reverNoEditor() {
+    document.getElementById("view-review").style.display = "none";
+    document.getElementById("quiz-form").style.display = "block";
+    irParaPagina(1);
+  }
+
+  function copiarTudoNotebook() {
+    const ta = document.getElementById("export-textarea");
+    const btn = document.getElementById("btn-copy-notebook");
+    navigator.clipboard.writeText(ta.value).then(() => {
+      const orig = btn.innerText;
+      btn.innerText = "✓ Respostas copiadas! Cola no NotebookLM";
+      setTimeout(() => { btn.innerText = orig; }, 2500);
+    });
+  }
+
+  window.onload = function() {
+    atualizarBotaoDarkMode();
+    carregarHistorico();
+  };
+</script>
+
+</body>
+</html>

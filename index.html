@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Portal de simuladores de treino para testes e exames da Licenciatura em Tecnologias Digitais e Inteligência Artificial (LTDIA) · ISCTE-Sintra.">
+  <title>Simuladores LTDIA · ISCTE-Sintra</title>
+  <script>
+    (function () {
+      try {
+        var key = 'moodle_sim_dark_mode';
+        var val = localStorage.getItem(key);
+        if (val === null) {
+          localStorage.setItem(key, 'true');
+          document.documentElement.classList.add('dark-mode');
+        } else if (val === 'true') {
+          document.documentElement.classList.add('dark-mode');
+        } else {
+          document.documentElement.classList.remove('dark-mode');
+        }
+      } catch (e) {
+        document.documentElement.classList.add('dark-mode');
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">ISCTE</div>
+        <div>
+          <h1 class="site-title">Simuladores LTDIA · ISCTE-Sintra</h1>
+          <p class="site-subtitle">Portal de treino interativo para testes e exames</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="theme-toggle" class="btn btn-ghost" type="button" aria-label="Alternar tema claro ou escuro">
+          <span class="theme-icon" aria-hidden="true">☀️</span>
+          <span class="theme-label">Modo Claro</span>
+        </button>
+        <a
+          class="btn btn-outline"
+          href="https://github.com/Gabri3lAzevedo/iscte-simuladores-treino"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
+          </svg>
+          <span>GitHub</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section id="error-banner" class="alert-banner hidden" role="alert"></section>
+
+    <section class="summary-section" aria-label="Resumo global de desempenho">
+      <div class="kpi-grid">
+        <article class="kpi-card">
+          <span class="kpi-label">Simuladores Disponíveis</span>
+          <strong id="kpi-total" class="kpi-value">0</strong>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Concluídos (&ge;1 tentativa)</span>
+          <strong id="kpi-completed" class="kpi-value">0</strong>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Total de Tentativas</span>
+          <strong id="kpi-attempts" class="kpi-value">0</strong>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Média Global</span>
+          <strong id="kpi-average" class="kpi-value">—</strong>
+        </article>
+      </div>
+
+      <div id="course-progress-list" class="course-progress-list" aria-label="Progresso por unidade curricular"></div>
+    </section>
+
+    <section class="controls-section" aria-label="Pesquisa e filtros">
+      <div id="uc-pills" class="uc-pills hidden" role="group" aria-label="Filtrar por unidade curricular"></div>
+
+      <div class="controls-bar">
+        <div class="search-wrap">
+          <label for="search-input" class="sr-only">Pesquisar simuladores</label>
+          <input
+            id="search-input"
+            type="search"
+            class="control-input"
+            placeholder="Pesquisar por título, unidades ou autor..."
+            autocomplete="off"
+          >
+        </div>
+
+        <div class="select-group">
+          <label for="filter-teste" class="sr-only">Filtrar por teste</label>
+          <select id="filter-teste" class="control-select">
+            <option value="all">Teste: Todos</option>
+          </select>
+
+          <label for="filter-tipo" class="sr-only">Filtrar por tipo</label>
+          <select id="filter-tipo" class="control-select">
+            <option value="all">Tipo: Todos</option>
+            <option value="Banco Oficial">Banco Oficial</option>
+            <option value="Treino">Treino</option>
+            <option value="Exame">Exame</option>
+          </select>
+
+          <label for="sort-select" class="sr-only">Ordenar simuladores</label>
+          <select id="sort-select" class="control-select">
+            <option value="default">Ordenar: Padrão</option>
+            <option value="best-score">Ordenar: Melhor nota</option>
+            <option value="least-practiced">Ordenar: Menos praticados</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <section aria-label="Lista de simuladores">
+      <div id="simulators-grid" class="simulators-grid"></div>
+
+      <div id="empty-state" class="empty-state hidden">
+        <div class="empty-icon" aria-hidden="true">📚</div>
+        <h2 id="empty-title">Nenhum simulador encontrado</h2>
+        <p id="empty-message">Ainda não existem simuladores registados ou os filtros aplicados não devolveram resultados.</p>
+        <button id="reset-filters-btn" class="btn btn-outline hidden" type="button">Limpar filtros</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>O teu progresso, histórico de tentativas e preferências de tema são guardados localmente no navegador (<code>localStorage</code>) de cada utilizador.</p>
+    </div>
+  </footer>
+
+  <script src="assets/js/app.js"></script>
+</body>
+</html>

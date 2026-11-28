@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Treino 2 – Simulador 1 (46 Perguntas · U5, U6 e U7)</title>
+<script>
+  (function() {
+    try {
+      if (localStorage.getItem("moodle_sim_dark_mode") === "true") {
+        document.documentElement.classList.add("dark-mode");
+      }
+    } catch (e) {}
+  })();
+</script>
+<style>
+  :root {
+    --moodle-blue: #002bb8;
+    --moodle-blue-hover: #002082;
+    --moodle-link: #0f6cbf;
+    --page-bg: #f2f3f5;
+    --header-bg: #ffffff;
+    --card-bg: #ffffff;
+    --border-color: #dee2e6;
+    --text-color: #1d2125;
+    --text-muted: #5c636a;
+    --qinfo-bg: #f8f9fa;
+    --qinfo-border: #d8dee4;
+    --qbox-bg: #e7f3f5;
+    --qbox-border: #c3dfe4;
+    --option-hover: rgba(15, 108, 191, 0.08);
+    --btn-sec-bg: #e2e6ea;
+    --btn-sec-hover: #d3d9df;
+    --btn-sec-border: #ced4da;
+    --btn-sec-text: #212529;
+    --nav-item-bg: #ffffff;
+    --nav-item-border: #495057;
+    --nav-current-outline: #000000;
+    --nav-answered-fill: #6c757d;
+    --code-bg: #1e1e1e;
+    --code-text: #d4d4d4;
+    --code-border: #333333;
+    --table-head-bg: #f8f9fa;
+    --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.06);
+  }
+
+  html.dark-mode {
+    --moodle-blue: #2563eb;
+    --moodle-blue-hover: #1d4ed8;
+    --moodle-link: #60a5fa;
+    --page-bg: #0f1218;
+    --header-bg: #161b24;
+    --card-bg: #181e29;
+    --border-color: #2a3342;
+    --text-color: #e2e8f0;
+    --text-muted: #94a3b8;
+    --qinfo-bg: #1f2735;
+    --qinfo-border: #313d50;
+    --qbox-bg: #192633;
+    --qbox-border: #2b4156;
+    --option-hover: rgba(96, 165, 250, 0.12);
+    --btn-sec-bg: #252e3d;
+    --btn-sec-hover: #303b4e;
+    --btn-sec-border: #374357;
+    --btn-sec-text: #e2e8f0;
+    --nav-item-bg: #1f2735;
+    --nav-item-border: #64748b;
+    --nav-current-outline: #f8fafc;
+    --nav-answered-fill: #475569;
+    --code-bg: #0d1117;
+    --code-text: #e6edf3;
+    --code-border: #30363d;
+    --table-head-bg: #1f2735;
+    --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.35);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: var(--page-bg);
+    color: var(--text-color);
+    margin: 0;
+    padding: 0;
+    line-height: 1.5;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  /* Barra Superior Moodle */
+  .moodle-header {
+    background-color: var(--header-bg);
+    padding: 16px 32px 12px 32px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .header-left {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .breadcrumb {
+    font-size: 9.5pt;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+
+  .breadcrumb a {
+    color: var(--moodle-link);
+    text-decoration: none;
+  }
+
+  .breadcrumb a:hover { text-decoration: underline; }
+
+  .page-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .icon-quiz {
+    background: #e83e8c;
+    color: #ffffff;
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: bold;
+    flex-shrink: 0;
+  }
+
+  .page-title h1 {
+    font-size: 18pt;
+    font-weight: 700;
+    margin: 0;
+    color: var(--text-color);
+  }
+
+  .btn-dark-toggle {
+    background-color: var(--btn-sec-bg);
+    border: 1px solid var(--btn-sec-border);
+    color: var(--btn-sec-text);
+    padding: 5px 11px;
+    border-radius: 20px;
+    font-size: 8.5pt;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease, transform 0.1s ease;
+  }
+
+  .btn-dark-toggle:hover {
+    background-color: var(--btn-sec-hover);
+  }
+
+  .btn-dark-toggle:active {
+    transform: scale(0.97);
+  }
+
+  /* Layout Principal (proporções originais Moodle) */
+  .main-layout {
+    display: flex;
+    max-width: 1400px;
+    margin: 22px auto;
+    padding: 0 24px;
+    gap: 28px;
+    align-items: flex-start;
+  }
+
+  .content-area {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .sidebar-area {
+    width: 275px;
+    flex-shrink: 0;
+    position: sticky;
+    top: 20px;
+  }
+
+  .btn-voltar {
+    background-color: var(--btn-sec-bg);
+    border: 1px solid var(--btn-sec-border);
+    color: var(--btn-sec-text);
+    padding: 6px 16px;
+    border-radius: 4px;
+    font-size: 9.5pt;
+    cursor: pointer;
+    margin-bottom: 18px;
+    display: inline-block;
+  }
+
+  .btn-voltar:hover { background-color: var(--btn-sec-hover); }
+
+  /* Menu Inicial */
+  .card-intro {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 32px;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow-card);
+  }
+
+  .card-intro h2 {
+    color: var(--moodle-blue);
+    margin-top: 0;
+    border-bottom: 2px solid var(--border-color);
+    padding-bottom: 10px;
+  }
+
+  html.dark-mode .card-intro h2 {
+    color: #60a5fa;
+  }
+
+  .btn-iniciar {
+    background-color: var(--moodle-blue);
+    color: #ffffff;
+    border: none;
+    padding: 12px 28px;
+    font-size: 11pt;
+    font-weight: 600;
+    border-radius: 4px;
+    cursor: pointer;
+    margin-top: 14px;
+    transition: background 0.2s;
+  }
+
+  .btn-iniciar:hover { background-color: var(--moodle-blue-hover); }
+
+  .attempts-section {
+    margin-top: 26px;
+    border-top: 1px solid var(--border-color);
+    padding-top: 20px;
+  }
+
+  .attempts-title {
+    font-size: 13pt;
+    font-weight: 700;
+    color: var(--text-color);
+    margin-bottom: 14px;
+  }
+
+  .attempts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 16px;
+  }
+
+  .attempt-card {
+    background: var(--qinfo-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 16px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  }
+
+  .attempt-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px 0;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 6px;
+  }
+
+  .attempt-card-head h3 {
+    font-size: 11pt;
+    margin: 0;
+    color: var(--text-color);
+  }
+
+  .btn-del-attempt {
+    background: transparent;
+    color: #dc3545;
+    border: 1px solid rgba(220, 53, 69, 0.45);
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-size: 8pt;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .btn-del-attempt:hover {
+    background-color: #dc3545;
+    color: #ffffff;
+  }
+
+  .attempt-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 9pt;
+    margin-bottom: 4px;
+  }
+
+  .attempt-row span.label {
+    font-weight: 600;
+    color: var(--text-muted);
+    width: 95px;
+  }
+
+  .attempt-row span.val {
+    color: var(--text-color);
+    flex: 1;
+    text-align: right;
+  }
+
+  .attempt-btn-clear {
+    background-color: transparent;
+    color: #dc3545;
+    border: 1px solid #dc3545;
+    border-radius: 4px;
+    padding: 6px 12px;
+    font-size: 8.5pt;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .attempt-btn-clear:hover {
+    background-color: #dc3545;
+    color: #ffffff;
+  }
+
+  /* Folha Branca do Questionário (Moodle Oficial) */
+  .quiz-sheet {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 24px 28px 28px 28px;
+    box-shadow: var(--shadow-card);
+  }
+
+  .question-container {
+    display: flex;
+    gap: 18px;
+    margin-bottom: 22px;
+    align-items: flex-start;
+  }
+
+  /* Cartão lateral esquerdo da pergunta (estilo exato Moodle) */
+  .q-info {
+    width: 124px;
+    flex-shrink: 0;
+    background-color: var(--qinfo-bg);
+    border: 1px solid var(--qinfo-border);
+    border-radius: 3px;
+    padding: 10px 12px;
+    font-size: 8.75pt;
+    color: var(--text-muted);
+    line-height: 1.45;
+  }
+
+  .q-info .q-num {
+    font-size: 9.5pt;
+    color: var(--text-color);
+    margin-bottom: 6px;
+  }
+
+  .q-info .q-num b {
+    font-size: 11.5pt;
+    font-weight: 700;
+  }
+
+  .q-info .q-status {
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  .q-info .q-grade {
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+
+  .q-flag {
+    color: var(--moodle-link);
+    text-decoration: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 5px;
+    font-size: 8.5pt;
+    line-height: 1.3;
+  }
+
+  .q-flag:hover { text-decoration: underline; }
+
+  /* Caixa da Pergunta Moodle */
+  .q-main {
+    flex: 1;
+    min-width: 0;
+    background-color: var(--qbox-bg);
+    border: 1px solid var(--qbox-border);
+    border-radius: 3px;
+    padding: 18px 22px;
+  }
+
+  .q-category-tag {
+    font-size: 7.75pt;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    display: block;
+    opacity: 0.9;
+  }
+
+  .q-text {
+    font-size: 10.5pt;
+    font-weight: 700;
+    color: var(--text-color);
+    margin-bottom: 14px;
+  }
+
+  pre.code-block {
+    background-color: var(--code-bg);
+    color: var(--code-text);
+    border: 1px solid var(--code-border);
+    padding: 12px 16px;
+    border-radius: 4px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 9.5pt;
+    line-height: 1.45;
+    margin: 12px 0 14px 0;
+    white-space: pre-wrap;
+    overflow-x: auto;
+  }
+
+  .q-answers {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .q-answers label {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 10pt;
+    font-weight: 400;
+    color: var(--text-color);
+    cursor: pointer;
+    padding: 6px 8px;
+    border-radius: 4px;
+    transition: background 0.12s;
+  }
+
+  .q-answers label:hover {
+    background-color: var(--option-hover);
+  }
+
+  .q-answers input[type="radio"] {
+    width: 15px;
+    height: 15px;
+    margin: 3px 0 0 0;
+    cursor: pointer;
+    accent-color: var(--moodle-blue);
+    flex-shrink: 0;
+  }
+
+  .opt-letter {
+    min-width: 18px;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  .q-answers label span:last-child {
+    white-space: pre-wrap;
+  }
+
+  .page-nav-btns {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 18px;
+  }
+
+  .btn-page {
+    background-color: var(--moodle-blue);
+    color: #ffffff;
+    border: none;
+    border-radius: 4px;
+    padding: 8px 18px;
+    font-size: 10pt;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .btn-page:hover { background-color: var(--moodle-blue-hover); }
+
+  .btn-page-secondary {
+    background-color: var(--btn-sec-bg);
+    border: 1px solid var(--btn-sec-border);
+    color: var(--btn-sec-text);
+    border-radius: 4px;
+    padding: 8px 18px;
+    font-size: 10pt;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .btn-page-secondary:hover { background-color: var(--btn-sec-hover); }
+
+  /* Painel Direito - Navegação do Teste Moodle */
+  .sidebar-card {
+    background-color: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 16px;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+    box-shadow: var(--shadow-card);
+  }
+
+  .sidebar-title {
+    font-size: 11.5pt;
+    font-weight: 600;
+    color: var(--text-color);
+    margin-bottom: 12px;
+  }
+
+  .timer-display {
+    font-family: Consolas, monospace;
+    font-size: 10pt;
+    font-weight: 600;
+    color: var(--text-color);
+    background-color: var(--qinfo-bg);
+    border: 1px solid var(--border-color);
+    padding: 6px 10px;
+    border-radius: 3px;
+    margin-bottom: 14px;
+    text-align: center;
+  }
+
+  .nav-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 28px);
+    gap: 6px;
+    margin-bottom: 16px;
+    justify-content: space-between;
+  }
+
+  .nav-item {
+    position: relative;
+    width: 28px;
+    height: 36px;
+    border: 1px solid var(--nav-item-border);
+    border-radius: 3px;
+    background-color: var(--nav-item-bg);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+    font-size: 8.25pt;
+    font-weight: 600;
+    color: var(--text-color);
+    cursor: pointer;
+    text-decoration: none;
+    padding-top: 2px;
+  }
+
+  .nav-item.current {
+    border: 2px solid var(--nav-current-outline);
+  }
+
+  .nav-item.answered::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 14px;
+    background-color: var(--nav-answered-fill);
+    border-bottom-left-radius: 1px;
+    border-bottom-right-radius: 1px;
+  }
+
+  .nav-item.flagged::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 0;
+    height: 0;
+    border-style: solid;
+    border-width: 0 8px 8px 0;
+    border-color: transparent #dc3545 transparent transparent;
+  }
+
+  .nav-item.correct-rev {
+    background-color: #d4edda !important;
+    border-color: #28a745 !important;
+    color: #155724 !important;
+  }
+
+  .nav-item.wrong-rev {
+    background-color: #f8d7da !important;
+    border-color: #dc3545 !important;
+    color: #721c24 !important;
+  }
+
+  .link-finish {
+    display: block;
+    font-size: 9.5pt;
+    color: var(--moodle-link);
+    text-decoration: none;
+    cursor: pointer;
+    margin-top: 10px;
+  }
+
+  .link-finish:hover { text-decoration: underline; }
+
+  .kbd-hint {
+    font-size: 8pt;
+    color: var(--text-muted);
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-color);
+    line-height: 1.65;
+  }
+
+  .kbd-hint kbd {
+    border: 1px solid var(--border-color);
+    border-bottom-width: 2px;
+    border-radius: 3px;
+    padding: 0 4px;
+    font-size: 7.5pt;
+    background: var(--qinfo-bg);
+    color: var(--text-color);
+  }
+
+  .summary-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    margin-bottom: 20px;
+    font-size: 9.5pt;
+  }
+
+  .summary-table th, .summary-table td {
+    border: 1px solid var(--border-color);
+    padding: 8px 12px;
+    text-align: left;
+  }
+
+  .summary-table th { background-color: var(--table-head-bg); }
+
+  .feedback-box {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-radius: 4px;
+    font-size: 9.5pt;
+    display: none;
+  }
+
+  .fb-ok { background-color: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
+  .fb-no { background-color: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
+
+  /* Revisão e estatísticas */
+  .bar {
+    height: 8px;
+    background: var(--border-color);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .bar span {
+    display: block;
+    height: 100%;
+  }
+
+  .tema-row {
+    margin-bottom: 9px;
+    font-size: 9pt;
+  }
+
+  .tema-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 3px;
+  }
+
+  .rev-sec {
+    margin-top: 14px;
+  }
+
+  .rev-sec h3 {
+    font-size: 10.5pt;
+    margin: 0 0 8px 0;
+    color: var(--text-color);
+  }
+
+  .rev-sec ul {
+    padding-left: 18px;
+    margin: 0;
+  }
+
+  .rev-sec li {
+    margin-bottom: 6px;
+    font-size: 9pt;
+  }
+
+  .link-q {
+    display: inline-block;
+    color: #721c24;
+    background: #f8d7da;
+    border: 1px solid #f5c6cb;
+    border-radius: 3px;
+    padding: 2px 7px;
+    font-size: 8.5pt;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    margin: 0 6px 6px 0;
+  }
+
+  .link-q:hover {
+    background: #f1b0b7;
+  }
+
+  /* Modo Escuro Híbrido: manter as 2 caixas principais do teste com as cores claras oficiais do Moodle */
+  html.dark-mode .quiz-sheet,
+  html.dark-mode .sidebar-card {
+    --moodle-blue: #002bb8;
+    --moodle-blue-hover: #002082;
+    --moodle-link: #0f6cbf;
+    --card-bg: #ffffff;
+    --border-color: #dee2e6;
+    --text-color: #1d2125;
+    --text-muted: #5c636a;
+    --qinfo-bg: #f8f9fa;
+    --qinfo-border: #d8dee4;
+    --qbox-bg: #e7f3f5;
+    --qbox-border: #c3dfe4;
+    --option-hover: rgba(15, 108, 191, 0.08);
+    --btn-sec-bg: #e2e6ea;
+    --btn-sec-hover: #d3d9df;
+    --btn-sec-border: #ced4da;
+    --btn-sec-text: #212529;
+    --nav-item-bg: #ffffff;
+    --nav-item-border: #495057;
+    --nav-current-outline: #000000;
+    --nav-answered-fill: #6c757d;
+    --code-bg: #1e1e1e;
+    --code-text: #d4d4d4;
+    --code-border: #333333;
+    --table-head-bg: #f8f9fa;
+    background-color: #ffffff;
+    color: #1d2125;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+  }
+
+  @media (max-width: 900px) {
+    .main-layout {
+      flex-direction: column;
+      padding: 0 14px;
+    }
+    .sidebar-area {
+      width: 100%;
+      position: static;
+    }
+    .question-container {
+      flex-direction: column;
+    }
+    .q-info {
+      width: 100%;
+    }
+    .nav-grid {
+      grid-template-columns: repeat(auto-fill, 30px);
+      justify-content: start;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header class="moodle-header">
+  <div class="header-left">
+    <div class="breadcrumb">
+      <a href="#">FP_Todas_Licenciaturas_Primeiro_Semestre</a> /
+      <a href="#">Teste 3 (Unidades 5, 6 e 7)</a> /
+      <span>Simulador 1 – Treino Extra (46 Perguntas)</span>
+    </div>
+    <div class="page-title">
+      <div class="icon-quiz">✓</div>
+      <h1>Simulador 1 – Treino Teste 3 (46 Perguntas · U5, U6 e U7)</h1>
+    </div>
+  </div>
+  <button type="button" class="btn-dark-toggle" id="btn-dark-mode" onclick="toggleDarkMode()" title="Alternar modo escuro/claro">
+    <span id="dark-mode-icon">🌙</span>
+    <span id="dark-mode-label">Modo Escuro</span>
+  </button>
+</header>
+
+<div class="main-layout">
+
+  <main class="content-area">
+    <!-- Menu Inicial -->
+    <div id="intro-wrapper">
+      <button class="btn-voltar" onclick="confirmarVoltar()">Voltar</button>
+
+      <div class="card-intro" id="view-intro">
+        <h2>Simulador 1 – Treino Calibrado ao Moodle (46 Perguntas · Unidades 5, 6 e 7)</h2>
+        <p>Este simulador contém <b>46 perguntas exclusivas calibradas ao formato oficial do Moodle</b> (sem repetir nenhuma pergunta do banco oficial de 58): <b>16 da Unidade 5</b> (Procedimentos e Funções), <b>15 da Unidade 6</b> (Classes e Objetos) e <b>15 da Unidade 7</b> (Manipulação de Ficheiros).</p>
+        <ul>
+          <li><b>Ordem aleatória:</b> A ordem das 46 perguntas e das 4 alíneas (a, b, c, d) é baralhada automaticamente em cada nova tentativa.</li>
+          <li><b>Ambiente Moodle:</b> Navegação lateral com marcação de perguntas, cronómetro, revisão detalhada com justificações e diagnóstico por unidade e tema.</li>
+          <li><b>Histórico isolado:</b> As tentativas ficam guardadas localmente neste navegador com opção de apagar tentativas individuais ou limpar o histórico completo.</li>
+        </ul>
+        <button class="btn-iniciar" onclick="iniciarTentativa()">Tentar responder ao questionário agora</button>
+
+        <div class="attempts-section" id="attempts-section" style="display: none;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <div class="attempts-title" style="margin: 0;">Tentativas realizadas</div>
+            <button class="attempt-btn-clear" onclick="limparHistoricoTentativas()">Limpar histórico</button>
+          </div>
+          <div class="attempts-grid" id="attempts-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Folha do Questionário (estilo visual Moodle) -->
+    <div class="quiz-sheet" id="quiz-sheet" style="display: none;">
+      <button class="btn-voltar" onclick="confirmarVoltar()">Voltar</button>
+
+      <div id="view-review" style="display: none; background: var(--qinfo-bg); border: 1px solid var(--border-color); border-radius: 4px; padding: 18px 20px; margin-bottom: 20px;">
+        <h2 style="color: var(--moodle-link); margin-top: 0; font-size: 13pt;">Revisão da Avaliação</h2>
+        <p id="review-score-text" style="font-size: 12pt; font-weight: bold; margin-bottom: 4px;"></p>
+        <p id="review-time-text" style="font-size: 10pt; color: var(--text-muted); margin-top: 0;"></p>
+        <div id="review-extra"></div>
+        <button class="btn-page" onclick="location.reload()" style="margin-top: 12px;">Voltar ao início e ver histórico</button>
+      </div>
+
+      <form id="quiz-form" style="display: none;">
+        <div id="questions-viewport"></div>
+
+        <div class="page-nav-btns" id="page-nav-controls">
+          <button type="button" class="btn-page-secondary" id="btn-prev" onclick="mudarPagina(-1)" style="display: none;">Página anterior</button>
+          <div style="flex: 1;"></div>
+          <button type="button" class="btn-page" id="btn-next" onclick="mudarPagina(1)">Página seguinte</button>
+        </div>
+      </form>
+
+      <div id="view-summary" style="display: none;">
+        <h2 style="font-size: 14pt; color: var(--text-color); margin-top: 0;">Resumo da tentativa</h2>
+        <table class="summary-table">
+          <thead>
+            <tr>
+              <th style="width: 25%;">Pergunta</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody id="summary-table-body"></tbody>
+        </table>
+        <div style="display: flex; justify-content: space-between; margin-top: 20px;">
+          <button type="button" class="btn-page-secondary" onclick="voltarAoTeste()">Regressar à tentativa</button>
+          <button type="button" class="btn-page" style="background-color: #28a745;" onclick="submeterTesteDefinitivo()">Submeter tudo e terminar</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <aside class="sidebar-area" id="sidebar-container" style="display: none;">
+    <div class="sidebar-card">
+      <div class="sidebar-title">Navegação do teste</div>
+      <div class="timer-display" id="timer-box">
+        Tempo: <span id="timer">00:00</span>
+      </div>
+      <div class="nav-grid" id="sidebar-nav-grid"></div>
+      <a class="link-finish" id="link-finish" onclick="mostrarResumo()">Terminar tentativa...</a>
+      <div class="kbd-hint">
+        Atalhos: <kbd>←</kbd> <kbd>→</kbd> navegar · <kbd>A</kbd>–<kbd>D</kbd> ou <kbd>1</kbd>–<kbd>4</kbd> responder · <kbd>F</kbd> marcar
+      </div>
+    </div>
+  </aside>
+
+</div>
+
+<script>
+  const BANCO_MESTRE = [{"u": 5, "tema": "Definição e invocação", "q": "Como se designa o processo de dividir um problema complexo em sub-problemas menores através de funções?", "c": "", "opts": ["Modularização (ou decomposição).", "Encapsulamento binário.", "Indexação negativa.", "Concatenação sequencial."], "ans": 0, "exp": "Nos slides da Unidade 5, dividir um problema complexo em partes menores e geríveis através de funções designa-se por modularização ou decomposição."}, {"u": 5, "tema": "Definição e invocação", "q": "Qual erro é lançado se invocarmos uma função antes de a sua definição def aparecer no código (sem usar main())?", "c": "resultado = dobro(4)\n\ndef dobro(n):\n    return n * 2", "opts": ["SyntaxError", "NameError", "TypeError", "ValueError"], "ans": 1, "exp": "Como o Python lê de cima para baixo, chamar dobro(4) antes de def dobro(n): lança NameError: name 'dobro' is not defined."}, {"u": 5, "tema": "Definição e invocação", "q": "Qual é a principal finalidade de estruturar um programa com uma função main() chamada apenas na última linha?", "c": "", "opts": ["Permitir que o programa execute sem precisar de argumentos.", "Impedir que qualquer função devolva None.", "Agrupar as instruções principais e permitir definir funções auxiliares depois de main().", "Converter automaticamente todas as variáveis locais em globais."], "ans": 2, "exp": "Ao colocar a chamada main() apenas no fim do ficheiro, todas as funções auxiliares já foram definidas quando main() começa a correr."}, {"u": 5, "tema": "Definição e invocação", "q": "Qual das seguintes definições de função sem parâmetros está sintaticamente correta em Python?", "c": "", "opts": ["def saudar:", "def saudar():", "function saudar():", "def saudar[]:"], "ans": 1, "exp": "Mesmo quando uma função não tem parâmetros, é obrigatório usar def seguido do nome, parênteses vazios () e dois pontos (:)."}, {"u": 5, "tema": "Retorno (return e None)", "q": "Qual é a saída do código a seguir?", "c": "def calcular(x):\n    return x + 5\n    print(\"Fim\")\n\nprint(calcular(3))", "opts": ["Fim e depois 8", "8 e depois Fim", "8", "None"], "ans": 2, "exp": "Assim que o return é executado, a função termina imediatamente. O print(\"Fim\") após o return é código inalcançável e nunca é executado."}, {"u": 5, "tema": "Retorno (return e None)", "q": "Qual é a saída deste código?", "c": "def triplo(n):\n    return n * 3\n\nprint(triplo(triplo(2)))", "opts": ["6", "12", "18", "27"], "ans": 2, "exp": "Primeiro avalia-se triplo(2) = 6 e depois triplo(6) = 18."}, {"u": 5, "tema": "Retorno (return e None)", "q": "Qual é a saída do código seguinte?", "c": "def classifica(n):\n    if n > 0:\n        return \"P\"\n    elif n < 0:\n        return \"N\"\n    else:\n        return \"Z\"\n\nprint(classifica(0))", "opts": ["P", "N", "Z", "None"], "ans": 2, "exp": "Como n é 0, falha tanto n > 0 como n < 0, entrando no ramo else e devolvendo \"Z\"."}, {"u": 5, "tema": "Retorno (return e None)", "q": "Qual das seguintes formas cria corretamente uma função sem retorno (procedimento) em Python?", "c": "", "opts": ["Omitir o comando return ou usar return None.", "Usar a palavra-chave void em vez de def.", "Terminar a função obrigatoriamente com return 0.", "Colocar break na última linha da função."], "ans": 0, "exp": "Nos slides da Unidade 5, há duas formas de criar funções sem retorno: não utilizar return ou escrever explicitamente return None."}, {"u": 5, "tema": "Parâmetros e valores padrão", "q": "Qual é a saída do código a seguir?", "c": "def saudacao(nome=\"Mundo\"):\n    return \"Olá, \" + nome\n\nprint(saudacao())", "opts": ["Erro (TypeError)", "Olá, ", "Olá, Mundo", "None"], "ans": 2, "exp": "Como nenhum argumento foi passado, o parâmetro opcional nome assume automaticamente o valor padrão \"Mundo\"."}, {"u": 5, "tema": "Parâmetros e valores padrão", "q": "Qual é a saída do código abaixo?", "c": "def multiplica(a, b=2):\n    return a * b\n\nprint(multiplica(5), multiplica(5, 4))", "opts": ["10 20", "10 10", "5 20", "Erro"], "ans": 0, "exp": "multiplica(5) usa o valor padrão b=2 (5 * 2 = 10); multiplica(5, 4) substitui b por 4 (5 * 4 = 20)."}, {"u": 5, "tema": "Passagem por valor vs. referência", "q": "Qual é a saída deste código?", "c": "def duplicar(n):\n    n = n * 2\n\nvalor = 5\nduplicar(valor)\nprint(valor)", "opts": ["10", "5", "None", "Erro"], "ans": 1, "exp": "Inteiros são imutáveis (passagem por valor nos slides): alterar n dentro da função não modifica a variável externa valor, que continua 5."}, {"u": 5, "tema": "Passagem por valor vs. referência", "q": "Qual dos seguintes tipos de dados é passado por valor (imutável) segundo os slides de Fundamentos de Programação?", "c": "", "opts": ["Lista (list)", "Dicionário (dict)", "Inteiro (int)", "Conjunto (set)"], "ans": 2, "exp": "Tipos imutáveis como int, str e tuple são passados por valor; listas e dicionários são mutáveis e passados por referência."}, {"u": 5, "tema": "Passagem por valor vs. referência", "q": "Qual é a saída do código seguinte?", "c": "def remover_ultimo(lista):\n    lista.pop()\n\nnums = [10, 20, 30]\nremover_ultimo(nums)\nprint(nums)", "opts": ["[10, 20, 30]", "[10, 20]", "[20, 30]", "30"], "ans": 1, "exp": "A lista é mutável (passagem por referência). O método .pop() remove o último elemento (30) diretamente da lista original nums."}, {"u": 5, "tema": "Abrangência (Scope) e global", "q": "O que acontece ao tentar imprimir fora de uma função uma variável local criada dentro dela?", "c": "def teste():\n    segredo = 42\n\nteste()\nprint(segredo)", "opts": ["Imprime 42.", "Imprime None.", "Lança NameError.", "Imprime 0."], "ans": 2, "exp": "Variáveis locais só existem dentro da função onde foram definidas. Tentar aceder a segredo fora de teste() gera NameError."}, {"u": 5, "tema": "Abrangência (Scope) e global", "q": "Qual é a saída deste código?", "c": "x = 10\n\ndef altera():\n    global x\n    x = 25\n\naltera()\nprint(x)", "opts": ["10", "25", "None", "NameError"], "ans": 1, "exp": "A palavra-chave global x indica que as atribuições a x dentro da função modificam diretamente a variável global, alterando-a para 25."}, {"u": 5, "tema": "Recursividade", "q": "Numa função recursiva, para que serve o caso base (condição de paragem)?", "c": "", "opts": ["Para tornar a função mais rápida do que um ciclo for.", "Para terminar as chamadas recursivas e evitar recursão infinita.", "Para definir o valor padrão de todos os parâmetros.", "Para converter a função num procedimento sem retorno."], "ans": 1, "exp": "Sem uma condição de paragem (caso base) atingível, a função chama-se indefinidamente até lançar RecursionError."}, {"u": 6, "tema": "Classes, objetos e métodos", "q": "Qual palavra-chave é usada em Python para definir uma classe?", "c": "", "opts": ["def", "object", "class", "struct"], "ans": 2, "exp": "Em Python, define-se uma classe utilizando a palavra-chave class seguida do nome (ex.: class Livro:)."}, {"u": 6, "tema": "Classes, objetos e métodos", "q": "O que representa o parâmetro self nos métodos de uma classe em Python?", "c": "", "opts": ["Uma variável global partilhada por todo o ficheiro.", "A referência à própria instância (objeto) que está a chamar o método.", "O nome da superclasse herdada.", "O número total de objetos criados."], "ans": 1, "exp": "self é o primeiro parâmetro dos métodos de instância e representa o próprio objeto sobre o qual o método foi invocado."}, {"u": 6, "tema": "Classes, objetos e métodos", "q": "Qual é a saída do código a seguir?", "c": "class Livro:\n    def __init__(self, titulo):\n        self.titulo = titulo\n\nl1 = Livro(\"Os Maias\")\nprint(l1.titulo)", "opts": ["Livro", "titulo", "Os Maias", "None"], "ans": 2, "exp": "O construtor __init__ atribui \"Os Maias\" ao atributo de instância self.titulo, pelo que l1.titulo devolve \"Os Maias\"."}, {"u": 6, "tema": "Atributos (instância vs. classe)", "q": "Qual é a saída deste código?", "c": "class Livro:\n    biblioteca = \"Biblioteca Central\"\n    def __init__(self, titulo):\n        self.titulo = titulo\n\nl1 = Livro(\"1984\")\nprint(l1.biblioteca)", "opts": ["1984", "Biblioteca Central", "AttributeError", "None"], "ans": 1, "exp": "biblioteca é um atributo de classe definido fora dos métodos e é acessível tanto pela classe (Livro.biblioteca) como por qualquer instância (l1.biblioteca)."}, {"u": 6, "tema": "Atributos (instância vs. classe)", "q": "Onde são definidos os atributos de classe em Python?", "c": "", "opts": ["Dentro do método __init__ com self.", "Diretamente no corpo da classe, fora de qualquer método.", "Apenas dentro de getters e setters.", "Fora da classe, no início do ficheiro."], "ans": 1, "exp": "Os atributos de classe definem-se no corpo da classe, fora de qualquer método, sendo comuns a todas as instâncias."}, {"u": 6, "tema": "Atributos (instância vs. classe)", "q": "Se alterarmos um atributo de instância (self.titulo) num objeto l1, o que acontece a outro objeto l2 da mesma classe?", "c": "", "opts": ["O atributo de l2 também é alterado automaticamente.", "O atributo de l2 mantém-se inalterado.", "O Python lança TypeError.", "O objeto l2 é eliminado da memória."], "ans": 1, "exp": "Atributos de instância pertencem individualmente a cada objeto; alterar l1.titulo não afeta l2.titulo."}, {"u": 6, "tema": "Métodos especiais (__init__, __str__, __repr__)", "q": "Quando é executado automaticamente o método __init__?", "c": "", "opts": ["Apenas quando chamamos print(objeto).", "No momento em que criamos (instanciamos) um novo objeto da classe.", "Apenas quando um objeto é eliminado.", "Quando definimos a classe, antes de criar qualquer objeto."], "ans": 1, "exp": "O construtor __init__ corre automaticamente sempre que uma nova instância da classe é criada (ex.: Livro(\"Duna\", \"Frank Herbert\"))."}, {"u": 6, "tema": "Métodos especiais (__init__, __str__, __repr__)", "q": "Qual é a saída do código abaixo?", "c": "class Pessoa:\n    def __init__(self, nome):\n        self.nome = nome\n    def __str__(self):\n        return \"Nome: \" + self.nome\n\np = Pessoa(\"Ana\")\nprint(p)", "opts": ["Ana", "Nome: Ana", "Pessoa", "None"], "ans": 1, "exp": "A função print(p) invoca automaticamente o método especial __str__, imprimindo \"Nome: Ana\"."}, {"u": 6, "tema": "Encapsulamento e convenções (_ e __)", "q": "Qual é o objetivo de um método getter (ex.: get_titulo(self))?", "c": "", "opts": ["Apagar o atributo da memória.", "Permitir ler/aceder ao valor de um atributo de forma controlada.", "Criar uma subclasse por herança.", "Alterar o nome da classe."], "ans": 1, "exp": "Getters devolvem o valor do atributo para leitura controlada, enquanto setters permitem modificar esse valor."}, {"u": 6, "tema": "Encapsulamento e convenções (_ e __)", "q": "Qual é o objetivo de um método setter (ex.: set_titulo(self, novo_titulo))?", "c": "", "opts": ["Modificar o valor de um atributo de forma controlada.", "Imprimir todos os métodos da classe.", "Impedir que a classe seja herdada.", "Inicializar a classe sem construtor."], "ans": 0, "exp": "Os setters permitem atualizar atributos internos de forma controlada (podendo até validar o novo valor antes de atribuir)."}, {"u": 6, "tema": "Encapsulamento e convenções (_ e __)", "q": "O que acontece ao tentar aceder diretamente a obj.__segredo fora da classe?", "c": "class Cofre:\n    def __init__(self):\n        self.__segredo = 123\n\nc = Cofre()\nprint(c.__segredo)", "opts": ["Imprime 123.", "Imprime None.", "Lança AttributeError devido ao name mangling.", "Converte o atributo em variável global."], "ans": 2, "exp": "O prefixo __ ativa name mangling (_Cofre__segredo), pelo que aceder diretamente a c.__segredo fora da classe gera AttributeError."}, {"u": 6, "tema": "Herança e super()", "q": "Qual é a sintaxe correta para criar uma subclasse Livro que herda da superclasse Publicacao?", "c": "", "opts": ["class Livro extends Publicacao:", "class Livro(Publicacao):", "class Publicacao(Livro):", "def Livro(Publicacao):"], "ans": 1, "exp": "Em Python, indica-se a superclasse entre parênteses no cabeçalho da subclasse: class Livro(Publicacao):."}, {"u": 6, "tema": "Herança e super()", "q": "Qual é a saída do código a seguir?", "c": "class Publicacao:\n    def __init__(self, titulo):\n        self.titulo = titulo\n\nclass Livro(Publicacao):\n    def __init__(self, titulo, autor):\n        super().__init__(titulo)\n        self.autor = autor\n\nl = Livro(\"1984\", \"Orwell\")\nprint(l.titulo, \"-\", l.autor)", "opts": ["1984 - Orwell", "Orwell - 1984", "AttributeError", "None - Orwell"], "ans": 0, "exp": "super().__init__(titulo) inicializa self.titulo = \"1984\" na superclasse e self.autor = \"Orwell\" na subclasse."}, {"u": 6, "tema": "Herança e super()", "q": "Na terminologia de herança, como se designa a classe da qual outra classe herda atributos e métodos?", "c": "", "opts": ["Instância", "Superclasse", "Atributo privado", "Construtor"], "ans": 1, "exp": "A classe base que fornece atributos e métodos é chamada superclasse, e a classe que os herda é chamada subclasse."}, {"u": 6, "tema": "Polimorfismo", "q": "Qual é a saída do código seguinte?", "c": "class Livro:\n    def mostrar(self):\n        print(\"Livro\")\n\nclass Revista:\n    def mostrar(self):\n        print(\"Revista\")\n\nfor item in [Livro(), Revista()]:\n    item.mostrar()", "opts": ["Livro e depois Livro", "Livro e depois Revista", "TypeError", "None e depois None"], "ans": 1, "exp": "Por polimorfismo, ambas as classes partilham o método mostrar() mas cada objeto executa a sua própria implementação."}, {"u": 7, "tema": "Conceitos e tipos de ficheiros", "q": "Qual dos seguintes exemplos corresponde a um ficheiro de texto?", "c": "", "opts": ["Uma imagem PNG armazenada em bytes.", "Um ficheiro .txt codificado em UTF-8 ou ASCII.", "Um ficheiro de áudio MP3.", "Um programa executável compilado."], "ans": 1, "exp": "Ficheiros de texto (.txt, .csv) guardam caracteres legíveis por humanos usando codificações padrão como ASCII ou UTF-8."}, {"u": 7, "tema": "Conceitos e tipos de ficheiros", "q": "Qual afirmação descreve corretamente um ficheiro binário?", "c": "", "opts": ["Guarda apenas palavras legíveis no Bloco de Notas.", "Armazena dados em blocos de bytes (0s e 1s) e precisa de software específico para ser interpretado.", "Só pode guardar ficheiros CSV.", "Apaga os seus dados quando o programa termina."], "ans": 1, "exp": "Os ficheiros binários armazenam informação em formato binário/bytes (imagens, áudio, etc.) e requerem software específico."}, {"u": 7, "tema": "Abertura e caminhos (open)", "q": "Se chamarmos open(\"notas.txt\") sem indicar o segundo argumento (modo), qual é o modo assumido por defeito?", "c": "", "opts": ["\"w\"", "\"a\"", "\"r\"", "\"x\""], "ans": 2, "exp": "O modo por defeito da função open() é \"r\" (abertura apenas para leitura)."}, {"u": 7, "tema": "Abertura e caminhos (open)", "q": "Quando é suficiente passar apenas o nome do ficheiro (ex.: open(\"exemplo.txt\", \"r\"))?", "c": "", "opts": ["Sempre, independentemente da pasta onde o ficheiro esteja.", "Quando o ficheiro está guardado na pasta de trabalho corrente.", "Apenas quando o ficheiro é binário.", "Apenas quando o ficheiro está vazio."], "ans": 1, "exp": "Basta indicar o nome simples quando o ficheiro está na zona de trabalho corrente; caso contrário, indica-se o caminho até ao ficheiro."}, {"u": 7, "tema": "Modos de abertura (r, w, x, a)", "q": "Para que serve o modo \"+\" (combinado como \"r+\" ou \"w+\") na função open()?", "c": "", "opts": ["Para somar os números dentro do ficheiro.", "Para abrir o ficheiro para leitura e escrita em simultâneo.", "Para apagar o ficheiro do disco.", "Para converter o ficheiro para CSV."], "ans": 1, "exp": "Segundo a tabela dos slides da Unidade 7, \"+\" indica abertura do ficheiro para leitura e escrita."}, {"u": 7, "tema": "Modos de abertura (r, w, x, a)", "q": "O que acontece ao abrir em modo \"r\" um ficheiro que não existe?", "c": "", "opts": ["O Python cria automaticamente um ficheiro vazio.", "O Python lança FileNotFoundError.", "O programa ignora a linha e continua sem erro.", "O ficheiro é aberto em modo \"a\"."], "ans": 1, "exp": "O modo \"r\" exige que o ficheiro já exista; caso contrário, lança a exceção FileNotFoundError."}, {"u": 7, "tema": "Modos de abertura (r, w, x, a)", "q": "O que acontece se executarmos open(\"registo.txt\", \"x\") quando \"registo.txt\" já existe?", "c": "", "opts": ["Apaga o conteúdo anterior e escreve de novo.", "Acrescenta texto no final do ficheiro.", "Falha e lança FileExistsError.", "Abre o ficheiro apenas para leitura."], "ans": 2, "exp": "O modo \"x\" cria o ficheiro exclusivamente para escrita e falha (FileExistsError) se o ficheiro já existir."}, {"u": 7, "tema": "Modos de abertura (r, w, x, a)", "q": "O ficheiro \"t.txt\" contém \"A\". Se executarmos o código abaixo, qual será o conteúdo final do ficheiro?", "c": "with open(\"t.txt\", \"w\") as f:\n    f.write(\"B\")", "opts": ["AB", "A\\nB", "B", "Erro porque o ficheiro já existe"], "ans": 2, "exp": "O modo \"w\" apaga todo o conteúdo anterior (\"A\") e escreve apenas \"B\"."}, {"u": 7, "tema": "Modos de abertura (r, w, x, a)", "q": "O ficheiro \"t.txt\" contém \"A\". Se executarmos o código abaixo, qual será o conteúdo final do ficheiro?", "c": "with open(\"t.txt\", \"a\") as f:\n    f.write(\"B\")", "opts": ["B", "AB", "A", "BA"], "ans": 1, "exp": "O modo \"a\" preserva \"A\" e acrescenta \"B\" imediatamente no fim (sem mudar de linha porque não foi incluído \"\\n\"), resultando em \"AB\"."}, {"u": 7, "tema": "Leitura, escrita e with", "q": "Qual método é utilizado para fechar manualmente um ficheiro aberto com f = open(\"dados.txt\", \"r\")?", "c": "", "opts": ["f.end()", "f.stop()", "f.close()", "f.exit()"], "ans": 2, "exp": "Sem a declaração with, deve chamar-se explicitamente f.close() após terminar a leitura ou escrita."}, {"u": 7, "tema": "Leitura, escrita e with", "q": "Ao escrever duas strings seguidas com f.write(\"Ola\") e f.write(\"Mundo\"), o que fica gravado no ficheiro?", "c": "", "opts": ["Ola e Mundo em duas linhas separadas.", "OlaMundo na mesma linha.", "Ola Mundo separados por espaço.", "Apenas Mundo."], "ans": 1, "exp": "Ao contrário de print(), write() não insere quebra de linha nem espaços automaticamente; é necessário incluir \"\\n\"."}, {"u": 7, "tema": "Leitura, escrita e with", "q": "No comando f.write(\"Linha 1\\n\\tLinha 2\"), para que servem \"\\n\" e \"\\t\" respetivamente?", "c": "", "opts": ["Tabulação e quebra de linha.", "Quebra de linha e tabulação horizontal.", "Fecho de ficheiro e leitura de texto.", "Comentário e separador CSV."], "ans": 1, "exp": "\"\\n\" insere uma mudança de linha e \"\\t\" insere uma tabulação horizontal."}, {"u": 7, "tema": "Leitura, escrita e with", "q": "Ao ler um ficheiro com \"for linha in f:\", que caractere especial costuma vir no final de cada linha lida?", "c": "", "opts": ["\"\\n\" (quebra de linha)", "\",\" (vírgula)", "\"EOF\"", "None"], "ans": 0, "exp": "Cada linha de um ficheiro de texto termina com o caractere de quebra de linha \"\\n\" (que pode ser removido com linha.strip())."}, {"u": 7, "tema": "Ficheiros CSV", "q": "Qual módulo padrão do Python é importado nos slides para ler ficheiros CSV com reader()?", "c": "", "opts": ["import excel", "import csv", "import file", "import table"], "ans": 1, "exp": "Nos slides da Unidade 7 importa-se o módulo embutido csv (import csv) para usar csv.reader(ficheiro)."}, {"u": 7, "tema": "Ficheiros CSV", "q": "Ao iterar sobre leitor_csv = csv.reader(ficheiro) com \"for linha in leitor_csv:\", o que representa cada variável linha?", "c": "", "opts": ["Um número inteiro com o índice da linha.", "Uma lista de strings com os campos dessa linha.", "Um ficheiro binário separado.", "Um dicionário vazio."], "ans": 1, "exp": "csv.reader() devolve cada linha do CSV já dividida numa lista de strings (um elemento por coluna)."}];
+  const DICAS = {"Definição e invocação": "Revê a modularização, a palavra-chave def, a distinção entre parâmetro e argumento, a ordem de definição (NameError) e o papel da função main().", "Parâmetros e valores padrão": "Pratica funções com valores por defeito (ex.: def soma(a, b=10):), lembrando que parâmetros opcionais vêm sempre depois dos obrigatórios.", "Retorno (return e None)": "Diferencia print() de return: return devolve o valor e termina logo a função (código posterior é inalcançável); sem return ou com return None a função devolve None.", "Passagem por valor vs. referência": "Tipos imutáveis (int, float, str, tuple) são passados por valor (não mudam fora); tipos mutáveis (list, dict, set) são passados por referência (métodos in-place alteram o original).", "Abrangência (Scope) e global": "Variáveis criadas dentro de uma função são locais (NameError fora dela). Atribuir a uma variável com o mesmo nome de uma global cria sombra local, salvo se declarares global.", "Recursividade": "Toda a função recursiva exige um caso base (condição de paragem) e uma chamada recursiva convergente; sem caso base atingível lança RecursionError.", "Classes, objetos e métodos": "Fixa a base: class define o molde; chamar NomeClasse(...) cria uma instância (objeto); self é o primeiro parâmetro obrigatório dos métodos de instância.", "Atributos (instância vs. classe)": "Atributos de instância definem-se em __init__ via self e são individuais por objeto; atributos de classe ficam fora de métodos e são partilhados por todas as instâncias.", "Métodos especiais (__init__, __str__, __repr__)": "__init__ inicializa o objeto na criação; __str__ devolve a string legível para print(obj); __repr__ devolve a representação oficial para debugging.", "Encapsulamento e convenções (_ e __)": "Encapsulamento controla o acesso aos atributos com getters (ler) e setters (modificar). _ indica protegido (convenção) e __ ativa name mangling (_Classe__attr).", "Herança e super()": "Na herança (class Sub(Super):), a subclasse herda atributos e métodos da superclasse e usa super().__init__(...) ou super().metodo() para reutilizar a classe base.", "Polimorfismo": "Polimorfismo = mesma interface (mesmo nome de método, como exibir_informacoes()) com implementações próprias em classes diferentes (ex.: Livro e Revista).", "Conceitos e tipos de ficheiros": "Ficheiros guardam dados permanentemente em disco. Ficheiros de texto usam ASCII/UTF-8 e são legíveis por humanos; ficheiros binários guardam bytes e precisam de software específico.", "Abertura e caminhos (open)": "open(nome_ficheiro, modo) assume \"r\" por defeito. Se o ficheiro não estiver na pasta de trabalho corrente, tens de passar o caminho absoluto ou relativo adequado.", "Modos de abertura (r, w, x, a)": "Fixa todos os modos: \"r\" leitura (FileNotFoundError se não existir), \"w\" reescrita (apaga conteúdo anterior), \"x\" criação exclusiva (FileExistsError se existir), \"a\" acrescenta no fim e \"+\" leitura/escrita.", "Leitura, escrita e with": "Revê os 3 passos (open, ciclo for linha a linha até EOF, close), o fecho automático com with, write() (só aceita str e não adiciona \"\\n\" sozinho) e strip() para limpar \"\\n\".", "Ficheiros CSV": "CSV = Comma-Separated Values (ficheiro de texto com dados separados por vírgulas). Padrão dos slides: import csv, with open(..., \"r\"), csv.reader(ficheiro) (devolve listas de strings) e next(leitor_csv) para saltar o cabeçalho."};
+  const UNIDADES = {
+    5: "Unidade 5 – Procedimentos e Funções",
+    6: "Unidade 6 – Classes e Objetos",
+    7: "Unidade 7 – Manipulação de Ficheiros"
+  };
+
+  const totalPerguntas = BANCO_MESTRE.length;
+  const STORAGE_KEY = "moodle_u567_sim1_46_attempts";
+  const STATS_KEY = "moodle_u567_sim1_46_stats";
+  const DARK_KEY = "moodle_sim_dark_mode";
+
+  let perguntasEmJogo = [];
+  let paginaAtual = 1;
+  let tempoSegundos = 0;
+  let cronometro = null;
+  let dataInicio = null;
+  let revisao = false;
+  const flags = {};
+  const respostasUtilizador = {};
+
+  function fmt(n, casas = 2) {
+    return n.toFixed(casas).replace(".", ",");
+  }
+
+  function lerJSON(k, def) {
+    try {
+      const v = JSON.parse(localStorage.getItem(k) || "null");
+      return v !== null ? v : def;
+    } catch (e) {
+      return def;
+    }
+  }
+
+  function atualizarBotaoDarkMode() {
+    const isDark = document.documentElement.classList.contains("dark-mode");
+    const icon = document.getElementById("dark-mode-icon");
+    const label = document.getElementById("dark-mode-label");
+    if (icon && label) {
+      icon.innerText = isDark ? "☀️" : "🌙";
+      label.innerText = isDark ? "Modo Claro" : "Modo Escuro";
+    }
+  }
+
+  function toggleDarkMode() {
+    const isDark = document.documentElement.classList.toggle("dark-mode");
+    try { localStorage.setItem(DARK_KEY, isDark ? "true" : "false"); } catch (e) {}
+    atualizarBotaoDarkMode();
+  }
+
+  function escapeHtml(s) {
+    if (s === null || s === undefined) return "";
+    return String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
+  function formatarDataMoodle(d) {
+    const dias = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
+    const meses = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+    return `${dias[d.getDay()]}, ${d.getDate()} de ${meses[d.getMonth()]} de ${d.getFullYear()} às ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  }
+
+  function formatarTempoGasto(s) {
+    if (s < 60) return `${s} segundo${s !== 1 ? "s" : ""}`;
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${m} minuto${m !== 1 ? "s" : ""} ${r} segundo${r !== 1 ? "s" : ""}`;
+  }
+
+  function barra(p) {
+    const cor = p >= 75 ? "#28a745" : p >= 50 ? "#e0a800" : "#dc3545";
+    return `<div class="bar"><span style="width:${p}%;background:${cor}"></span></div>`;
+  }
+
+  function linhaTema(nome, c, t) {
+    const p = Math.round((c / t) * 100);
+    return `<div class="tema-row"><div class="tema-head"><span>${escapeHtml(nome)}</span><b>${c}/${t} (${p}%)</b></div>${barra(p)}</div>`;
+  }
+
+  function carregarHistorico() {
+    const hist = lerJSON(STORAGE_KEY, []);
+    const c = document.getElementById("attempts-section");
+    const l = document.getElementById("attempts-list");
+    if (!hist.length) {
+      c.style.display = "none";
+      return;
+    }
+    c.style.display = "block";
+    l.innerHTML = "";
+
+    hist.slice().reverse().forEach(att => {
+      const card = document.createElement("div");
+      card.className = "attempt-card";
+      const nota20 = (att.certas / att.total) * 20;
+      const pct = Math.round((att.certas / att.total) * 100);
+      card.innerHTML = `
+        <div class="attempt-card-head">
+          <h3>Tentativa ${att.numero}</h3>
+          <button type="button" class="btn-del-attempt" onclick="apagarTentativa(${att.id})" title="Apagar esta tentativa">Apagar</button>
+        </div>
+        <div class="attempt-row"><span class="label">Estado</span><span class="val" style="color:#28a745;font-weight:600;">Terminada</span></div>
+        <div class="attempt-row"><span class="label">Iniciada</span><span class="val">${escapeHtml(att.iniciada)}</span></div>
+        <div class="attempt-row"><span class="label">Terminada</span><span class="val">${escapeHtml(att.terminada)}</span></div>
+        <div class="attempt-row"><span class="label">Tempo gasto</span><span class="val"><b>${escapeHtml(att.tempoGasto)}</b></span></div>
+        <div class="attempt-row"><span class="label">Nota</span><span class="val"><b>${att.certas},00 / ${att.total},00 (${fmt(nota20, 1)}/20 · ${pct}%)</b></span></div>
+      `;
+      l.appendChild(card);
+    });
+  }
+
+  function apagarTentativa(id) {
+    if (!confirm("Tens a certeza de que desejas apagar esta tentativa?")) return;
+    try {
+      const hist = lerJSON(STORAGE_KEY, []).filter(a => a.id !== id);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(hist));
+      if (!hist.length) localStorage.removeItem(STATS_KEY);
+    } catch (e) {}
+    carregarHistorico();
+  }
+
+  function limparHistoricoTentativas() {
+    if (confirm("Tens a certeza de que desejas apagar todas as tentativas registadas?")) {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(STATS_KEY);
+      } catch (e) {}
+      carregarHistorico();
+    }
+  }
+
+  function baralhar(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function prepararPerguntas() {
+    return baralhar(BANCO_MESTRE).map(q => {
+      let pares = q.opts.map((t, i) => ({ t, ok: i === q.ans }));
+      if (q.opts.length > 2) pares = baralhar(pares);
+      return { ...q, opts: pares.map(p => p.t), ans: pares.findIndex(p => p.ok) };
+    });
+  }
+
+  function confirmarVoltar() {
+    if (document.getElementById("intro-wrapper").style.display !== "none") return;
+    if (revisao || confirm("Tens a certeza de que queres voltar? Todas as respostas inseridas serão perdidas.")) {
+      location.reload();
+    }
+  }
+
+  function iniciarTentativa() {
+    perguntasEmJogo = prepararPerguntas();
+    dataInicio = new Date();
+    tempoSegundos = 0;
+    revisao = false;
+
+    document.getElementById("intro-wrapper").style.display = "none";
+    document.getElementById("quiz-sheet").style.display = "block";
+    document.getElementById("quiz-form").style.display = "block";
+    document.getElementById("sidebar-container").style.display = "block";
+
+    renderizarPerguntasHTML();
+    renderizarNavegacaoLateral();
+    irParaPagina(1);
+
+    cronometro = setInterval(() => {
+      tempoSegundos++;
+      const m = String(Math.floor(tempoSegundos / 60)).padStart(2, "0");
+      const s = String(tempoSegundos % 60).padStart(2, "0");
+      document.getElementById("timer").innerText = `${m}:${s}`;
+    }, 1000);
+  }
+
+  function renderizarPerguntasHTML() {
+    const vp = document.getElementById("questions-viewport");
+    vp.innerHTML = "";
+    const letras = ["a", "b", "c", "d"];
+
+    perguntasEmJogo.forEach((q, idx) => {
+      const num = idx + 1;
+      const d = document.createElement("div");
+      d.className = "q-page";
+      d.id = "page-" + num;
+      d.style.display = num === 1 ? "block" : "none";
+
+      const ops = q.opts.map((t, o) => `
+        <label>
+          <input type="radio" name="q_${num}" value="${o}" onchange="registarResposta(${num}, ${o})">
+          <span class="opt-letter">${letras[o]}.</span>
+          <span>${escapeHtml(t)}</span>
+        </label>
+      `).join("");
+
+      const txt = escapeHtml(q.q) + (q.c ? `<pre class="code-block">${escapeHtml(q.c)}</pre>` : "");
+
+      d.innerHTML = `
+        <div class="question-container">
+          <div class="q-info">
+            <div class="q-num">Pergunta <b>${num}</b></div>
+            <div class="q-status" id="stat-${num}">Por responder</div>
+            <div class="q-grade">Nota: 1,00</div>
+            <a class="q-flag" onclick="toggleFlag(${num})">
+              <span id="flag-icon-${num}">⚐</span>
+              <span id="flag-text-${num}">Marcar pergunta</span>
+            </a>
+          </div>
+          <div class="q-main">
+            <div class="q-category-tag">${escapeHtml(UNIDADES[q.u])} · ${escapeHtml(q.tema)}</div>
+            <div class="q-text">${txt}</div>
+            <div class="q-answers">${ops}</div>
+            <div class="feedback-box" id="fb-${num}"></div>
+          </div>
+        </div>
+      `;
+      vp.appendChild(d);
+    });
+  }
+
+  function renderizarNavegacaoLateral() {
+    const g = document.getElementById("sidebar-nav-grid");
+    g.innerHTML = "";
+    for (let i = 1; i <= totalPerguntas; i++) {
+      const b = document.createElement("a");
+      b.className = "nav-item" + (i === 1 ? " current" : "");
+      b.id = "nav-" + i;
+      b.innerText = i;
+      b.onclick = () => irParaPagina(i);
+      g.appendChild(b);
+    }
+  }
+
+  function irParaPagina(n) {
+    document.getElementById("view-summary").style.display = "none";
+    document.getElementById("quiz-form").style.display = "block";
+
+    const pa = document.getElementById("page-" + paginaAtual);
+    if (pa) pa.style.display = "none";
+    const na = document.getElementById("nav-" + paginaAtual);
+    if (na) na.classList.remove("current");
+
+    paginaAtual = n;
+    const pn = document.getElementById("page-" + n);
+    if (pn) pn.style.display = "block";
+    const nn = document.getElementById("nav-" + n);
+    if (nn) nn.classList.add("current");
+
+    const prev = document.getElementById("btn-prev");
+    const next = document.getElementById("btn-next");
+    prev.style.display = n === 1 ? "none" : "inline-block";
+
+    if (revisao) {
+      next.style.display = n === totalPerguntas ? "none" : "inline-block";
+      next.innerText = "Página seguinte";
+      next.onclick = () => mudarPagina(1);
+    } else if (n === totalPerguntas) {
+      next.style.display = "inline-block";
+      next.innerText = "Terminar tentativa...";
+      next.onclick = mostrarResumo;
+    } else {
+      next.style.display = "inline-block";
+      next.innerText = "Página seguinte";
+      next.onclick = () => mudarPagina(1);
+    }
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function mudarPagina(d) {
+    const p = paginaAtual + d;
+    if (p >= 1 && p <= totalPerguntas) irParaPagina(p);
+  }
+
+  function registarResposta(num, o) {
+    respostasUtilizador[num] = o;
+    document.getElementById("stat-" + num).innerText = "Resposta guardada";
+    document.getElementById("nav-" + num).classList.add("answered");
+  }
+
+  function toggleFlag(num) {
+    flags[num] = !flags[num];
+    document.getElementById("nav-" + num).classList.toggle("flagged", flags[num]);
+    document.getElementById("flag-text-" + num).innerText = flags[num] ? "Remover marcação" : "Marcar pergunta";
+    document.getElementById("flag-icon-" + num).innerText = flags[num] ? "⚑" : "⚐";
+  }
+
+  function mostrarResumo() {
+    document.getElementById("quiz-form").style.display = "none";
+    document.getElementById("view-summary").style.display = "block";
+    const tb = document.getElementById("summary-table-body");
+    tb.innerHTML = "";
+    for (let i = 1; i <= totalPerguntas; i++) {
+      const ok = respostasUtilizador[i] !== undefined;
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><a onclick="irParaPagina(${i})" style="color:var(--moodle-link);cursor:pointer;text-decoration:underline;">Pergunta ${i}</a></td>
+        <td style="${ok ? "color:#28a745;font-weight:500;" : "color:var(--text-muted);"}">${ok ? "Resposta guardada" : "Ainda não respondida"}</td>
+      `;
+      tb.appendChild(tr);
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function voltarAoTeste() {
+    irParaPagina(paginaAtual);
+  }
+
+  function submeterTesteDefinitivo() {
+    if (!confirm("Tem a certeza de que deseja submeter tudo e terminar?")) return;
+    clearInterval(cronometro);
+    const dataFim = new Date();
+    revisao = true;
+
+    document.querySelectorAll('#quiz-form input[type="radio"]').forEach(el => el.disabled = true);
+    document.getElementById("view-summary").style.display = "none";
+    document.getElementById("view-review").style.display = "block";
+    document.getElementById("quiz-form").style.display = "block";
+    document.getElementById("timer-box").style.display = "none";
+    document.getElementById("link-finish").style.display = "none";
+
+    const letras = ["a", "b", "c", "d"];
+    const temas = {};
+    const unid = {};
+    const erradas = [];
+    let certas = 0;
+    let brancos = 0;
+
+    perguntasEmJogo.forEach((q, idx) => {
+      const num = idx + 1;
+      const resp = respostasUtilizador[num];
+      const fb = document.getElementById("fb-" + num);
+      const nav = document.getElementById("nav-" + num);
+      const stat = document.getElementById("stat-" + num);
+
+      const t = temas[q.tema] = temas[q.tema] || { u: q.u, c: 0, t: 0 };
+      const un = unid[q.u] = unid[q.u] || { c: 0, t: 0 };
+      t.t++;
+      un.t++;
+      fb.style.display = "block";
+
+      if (resp === q.ans) {
+        certas++;
+        t.c++;
+        un.c++;
+        stat.innerText = "Correta";
+        nav.classList.add("correct-rev");
+        fb.className = "feedback-box fb-ok";
+        fb.innerHTML = `<b>Correto (+1,00):</b> ${escapeHtml(q.exp)}`;
+      } else {
+        if (resp === undefined) brancos++;
+        erradas.push(num);
+        stat.innerText = resp === undefined ? "Sem resposta" : "Incorreta";
+        nav.classList.add("wrong-rev");
+        fb.className = "feedback-box fb-no";
+        fb.innerHTML = `<b>${resp === undefined ? "Sem resposta" : "Incorreto"} (0,00):</b> A opção correta é <b>${letras[q.ans]}. ${escapeHtml(q.opts[q.ans])}</b>.<br>${escapeHtml(q.exp)}`;
+      }
+    });
+
+    const nota20 = (certas / totalPerguntas) * 20;
+    const pct = Math.round((certas / totalPerguntas) * 100);
+    const tempoTxt = formatarTempoGasto(tempoSegundos);
+
+    document.getElementById("review-score-text").innerText =
+      `Nota final: ${certas},00 / ${totalPerguntas},00 valores (${fmt(nota20, 1)} / 20 · ${pct}%)`;
+    document.getElementById("review-time-text").innerText =
+      `Tempo gasto na resolução: ${tempoTxt}`;
+
+    const listaTemas = Object.keys(temas)
+      .map(k => ({ k, ...temas[k], p: temas[k].c / temas[k].t }))
+      .sort((a, b) => a.p - b.p);
+    const fracos = listaTemas.filter(x => x.p < 0.85).slice(0, 4);
+
+    let extraHtml = `<div class="rev-sec"><h3>Desempenho por Unidade</h3>` +
+      [5, 6, 7].filter(u => unid[u]).map(u => linhaTema(UNIDADES[u], unid[u].c, unid[u].t)).join("") +
+      `</div>`;
+
+    if (erradas.length) {
+      extraHtml += `<div class="rev-sec"><h3>Perguntas a rever (${erradas.length})</h3><div>` +
+        erradas.map(n => `<a class="link-q" onclick="irParaPagina(${n})">P${n}</a>`).join("") +
+        `</div></div>`;
+    }
+
+    if (fracos.length) {
+      extraHtml += `<div class="rev-sec"><h3>Pontos a reforçar</h3><ul>` +
+        fracos.map(x => `<li><b>${escapeHtml(x.k)} (U${x.u})</b> — ${x.c}/${x.t}: ${escapeHtml(DICAS[x.k])}</li>`).join("") +
+        `</ul></div>`;
+    } else if (brancos === 0) {
+      extraHtml += `<div class="rev-sec"><p style="margin:0;color:#155724;font-weight:600;">Domínio total deste bloco de 46 perguntas. Pronto para o próximo treino ou para o simulador de exame de 15 perguntas.</p></div>`;
+    }
+
+    document.getElementById("review-extra").innerHTML = extraHtml;
+
+    try {
+      const hist = lerJSON(STORAGE_KEY, []);
+      const proximoNum = hist.length ? Math.max(...hist.map(a => a.numero)) + 1 : 1;
+      hist.push({
+        id: Date.now(),
+        numero: proximoNum,
+        iniciada: formatarDataMoodle(dataInicio),
+        terminada: formatarDataMoodle(dataFim),
+        tempoGasto: tempoTxt,
+        certas,
+        total: totalPerguntas
+      });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(hist));
+
+      const st = lerJSON(STATS_KEY, {});
+      Object.keys(temas).forEach(k => {
+        const s = st[k] = st[k] || { u: temas[k].u, c: 0, t: 0 };
+        s.c += temas[k].c;
+        s.t += temas[k].t;
+      });
+      localStorage.setItem(STATS_KEY, JSON.stringify(st));
+    } catch (e) {}
+
+    irParaPagina(1);
+  }
+
+  // Atalhos de teclado (PC)
+  document.addEventListener("keydown", function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (document.getElementById("quiz-form").style.display === "none" || !perguntasEmJogo.length) return;
+    const k = e.key.toLowerCase();
+    if (k === "arrowright") {
+      mudarPagina(1);
+    } else if (k === "arrowleft") {
+      mudarPagina(-1);
+    } else if (k === "f") {
+      toggleFlag(paginaAtual);
+    } else if (!revisao && ["a", "b", "c", "d", "1", "2", "3", "4"].includes(k)) {
+      const o = "abcd".includes(k) ? "abcd".indexOf(k) : parseInt(k, 10) - 1;
+      const r = document.querySelector(`input[name="q_${paginaAtual}"][value="${o}"]`);
+      if (r) {
+        r.checked = true;
+        registarResposta(paginaAtual, o);
+      }
+    }
+  });
+
+  window.onload = function () {
+    atualizarBotaoDarkMode();
+    carregarHistorico();
+  };
+</script>
+</body>
+</html>
