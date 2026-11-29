@@ -96,6 +96,18 @@
     "suportaDarkMode": true
   },
   {
+    "id": "prog-teste3-u5-6-7-simuladordesafio-treino-50-15perg-teste3",
+    "titulo": "Simulador Desafio+ – Teste 3 (15 de 50 · U5, U6 e U7)",
+    "teste": "Teste 3",
+    "unidades": "U5, U6 e U7",
+    "tipo": "Treino",
+    "autor": "Gabriel",
+    "numPerguntas": 15,
+    "caminho": "simuladores/prog/teste3/U5-6-7_simuladorDesafio_treino(50-15perg)_teste3.html",
+    "storageKey": "moodle_u567_desafio50_attempts",
+    "suportaDarkMode": true
+  },
+  {
     "id": "prog-teste3-u5-6-7-simuladorfinal-treino-150-15perg-teste3-v2",
     "titulo": "Simulador Final – Teste 3 (15 de 150 · U5, U6 e U7)",
     "teste": "Teste 3",
