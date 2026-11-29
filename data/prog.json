@@ -108,18 +108,6 @@
     "suportaDarkMode": true
   },
   {
-    "id": "prog-teste3-u5-6-7-simuladorfinal-treino-150-15perg-teste3",
-    "titulo": "Exame Final – Unidades 5, 6 e 7 (15 de 150) · Moodle ISCTE",
-    "teste": "Teste 3",
-    "unidades": "U5, U6 e U7",
-    "tipo": "Exame",
-    "autor": "Gabriel",
-    "numPerguntas": 15,
-    "caminho": "simuladores/prog/teste3/U5-6-7_simuladorFinal_treino(150-15perg)_teste3.html",
-    "storageKey": "moodle_u567_exame15_attempts",
-    "suportaDarkMode": true
-  },
-  {
     "id": "prog-teste3-u5-6-7-simulador-master-teste3-moodle",
     "titulo": "Treino 1 – Banco Oficial Moodle (58 Perguntas · U5, U6 e U7)",
     "teste": "Teste 3",
