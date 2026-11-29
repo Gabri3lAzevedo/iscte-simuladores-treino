@@ -26,118 +26,207 @@
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
-  <header class="site-header">
-    <div class="container header-inner">
-      <div class="brand">
-        <div class="brand-badge" aria-hidden="true">ISCTE</div>
-        <div>
-          <h1 class="site-title">Simuladores LTDIA · ISCTE-Sintra</h1>
-          <p class="site-subtitle">Portal de treino interativo para testes e exames</p>
+  <div class="app-shell">
+    <!-- Overlay mobile para fechar a sidebar -->
+    <div id="sidebar-overlay" class="sidebar-overlay hidden" aria-hidden="true"></div>
+
+    <!-- Barra Lateral Fixa -->
+    <aside id="sidebar" class="sidebar" aria-label="Navegação principal">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-badge" aria-hidden="true">ISCTE</div>
+          <div class="brand-text">
+            <h1 class="site-title">Simuladores LTDIA</h1>
+            <p class="site-subtitle">ISCTE-Sintra</p>
+          </div>
         </div>
+        <button id="sidebar-close" class="icon-btn mobile-only" type="button" aria-label="Fechar menu lateral">✕</button>
       </div>
 
-      <div class="header-actions">
-        <button id="theme-toggle" class="btn btn-ghost" type="button" aria-label="Alternar tema claro ou escuro">
+      <nav class="sidebar-nav">
+        <div class="nav-group">
+          <span class="nav-group-label">Atalhos</span>
+          <button type="button" class="nav-item" data-view="favorites">
+            <span class="nav-item-left">
+              <span class="nav-icon" aria-hidden="true">★</span>
+              <span>Fixados</span>
+            </span>
+            <span id="nav-count-favorites" class="nav-count">0</span>
+          </button>
+          <button type="button" class="nav-item" data-view="all">
+            <span class="nav-item-left">
+              <span class="nav-icon" aria-hidden="true">📚</span>
+              <span>Todas as Cadeiras</span>
+            </span>
+            <span id="nav-count-all" class="nav-count">0</span>
+          </button>
+        </div>
+
+        <div id="sidebar-courses" class="sidebar-courses"></div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="theme-toggle" class="btn btn-ghost btn-full" type="button" aria-label="Alternar tema claro ou escuro">
           <span class="theme-icon" aria-hidden="true">☀️</span>
           <span class="theme-label">Modo Claro</span>
         </button>
+
+        <div class="sidebar-data-actions">
+          <button id="export-btn" class="btn btn-outline btn-sm" type="button" title="Exportar progresso para JSON">
+            <span aria-hidden="true">⬇</span>
+            <span>Exportar</span>
+          </button>
+          <button id="import-btn" class="btn btn-outline btn-sm" type="button" title="Importar progresso de JSON">
+            <span aria-hidden="true">⬆</span>
+            <span>Importar</span>
+          </button>
+          <input id="import-file-input" type="file" accept=".json,application/json" class="hidden">
+        </div>
+
         <a
-          class="btn btn-outline"
+          class="sidebar-github-link"
           href="https://github.com/Gabri3lAzevedo/iscte-simuladores-treino"
           target="_blank"
           rel="noopener noreferrer"
         >
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
             <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
           </svg>
-          <span>GitHub</span>
+          <span>Repositório GitHub</span>
         </a>
       </div>
-    </div>
-  </header>
+    </aside>
 
-  <main class="container main-content">
-    <section id="error-banner" class="alert-banner hidden" role="alert"></section>
+    <!-- Área Principal -->
+    <div class="main-wrapper">
+      <!-- Barra Superior Mobile -->
+      <header class="mobile-topbar">
+        <button id="sidebar-open" class="icon-btn" type="button" aria-label="Abrir menu lateral">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+        <span class="mobile-topbar-title">Simuladores LTDIA · ISCTE-Sintra</span>
+      </header>
 
-    <section class="summary-section" aria-label="Resumo global de desempenho">
-      <div class="kpi-grid">
-        <article class="kpi-card">
-          <span class="kpi-label">Simuladores Disponíveis</span>
-          <strong id="kpi-total" class="kpi-value">0</strong>
-        </article>
-        <article class="kpi-card">
-          <span class="kpi-label">Concluídos (&ge;1 tentativa)</span>
-          <strong id="kpi-completed" class="kpi-value">0</strong>
-        </article>
-        <article class="kpi-card">
-          <span class="kpi-label">Total de Tentativas</span>
-          <strong id="kpi-attempts" class="kpi-value">0</strong>
-        </article>
-        <article class="kpi-card">
-          <span class="kpi-label">Média Global</span>
-          <strong id="kpi-average" class="kpi-value">—</strong>
-        </article>
-      </div>
+      <main class="main-content">
+        <section id="error-banner" class="alert-banner hidden" role="alert"></section>
 
-      <div id="course-progress-list" class="course-progress-list" aria-label="Progresso por unidade curricular"></div>
-    </section>
-
-    <section class="controls-section" aria-label="Pesquisa e filtros">
-      <div id="uc-pills" class="uc-pills hidden" role="group" aria-label="Filtrar por unidade curricular"></div>
-
-      <div class="controls-bar">
-        <div class="search-wrap">
-          <label for="search-input" class="sr-only">Pesquisar simuladores</label>
-          <input
-            id="search-input"
-            type="search"
-            class="control-input"
-            placeholder="Pesquisar por título, unidades ou autor..."
-            autocomplete="off"
-          >
+        <!-- Cabeçalho de Contexto -->
+        <div class="view-header">
+          <div>
+            <h2 id="view-title" class="view-title">Simuladores</h2>
+            <p id="view-subtitle" class="view-subtitle"></p>
+          </div>
         </div>
 
-        <div class="select-group">
-          <label for="filter-teste" class="sr-only">Filtrar por teste</label>
-          <select id="filter-teste" class="control-select">
-            <option value="all">Teste: Todos</option>
-          </select>
+        <!-- Atalho Continuar Último Simulador -->
+        <section id="continue-banner" class="continue-banner hidden" aria-label="Continuar último simulador">
+          <div class="continue-info">
+            <span class="continue-eyebrow">Continuar último simulador</span>
+            <strong id="continue-title" class="continue-title"></strong>
+            <div id="continue-meta" class="continue-meta"></div>
+          </div>
+          <div class="continue-actions">
+            <a id="continue-link" class="btn btn-primary btn-sm" href="#" target="_blank" rel="noopener">
+              Continuar &rarr;
+            </a>
+            <button id="continue-dismiss" class="icon-btn icon-btn-subtle" type="button" aria-label="Ocultar atalho">×</button>
+          </div>
+        </section>
 
-          <label for="filter-tipo" class="sr-only">Filtrar por tipo</label>
-          <select id="filter-tipo" class="control-select">
-            <option value="all">Tipo: Todos</option>
-            <option value="Banco Oficial">Banco Oficial</option>
-            <option value="Treino">Treino</option>
-            <option value="Exame">Exame</option>
-          </select>
+        <!-- KPIs Compactos (4C) -->
+        <section class="kpi-grid" aria-label="Resumo de desempenho">
+          <article class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">Concluídos</span>
+              <strong id="kpi-completed" class="kpi-value">0 / 0</strong>
+            </div>
+            <div class="progress-track progress-track-xs">
+              <div id="kpi-completed-bar" class="progress-fill perf-neutral" style="width: 0%;"></div>
+            </div>
+          </article>
 
-          <label for="sort-select" class="sr-only">Ordenar simuladores</label>
-          <select id="sort-select" class="control-select">
-            <option value="default">Ordenar: Padrão</option>
-            <option value="best-score">Ordenar: Melhor nota</option>
-            <option value="least-practiced">Ordenar: Menos praticados</option>
-          </select>
+          <article class="kpi-card">
+            <span class="kpi-label">Tentativas</span>
+            <strong id="kpi-attempts" class="kpi-value">0</strong>
+          </article>
+
+          <article class="kpi-card">
+            <span class="kpi-label">Média</span>
+            <strong id="kpi-average" class="kpi-value">—</strong>
+          </article>
+
+          <article class="kpi-card">
+            <span class="kpi-label">Fixados</span>
+            <strong id="kpi-favorites" class="kpi-value">0 ★</strong>
+          </article>
+        </section>
+
+        <!-- Barra de Controlos + Toggle Grelha/Lista (3C) -->
+        <section class="controls-bar" aria-label="Pesquisa, filtros e vista">
+          <div class="search-wrap">
+            <label for="search-input" class="sr-only">Pesquisar simuladores</label>
+            <input
+              id="search-input"
+              type="search"
+              class="control-input"
+              placeholder="Pesquisar por título, unidades ou autor..."
+              autocomplete="off"
+            >
+          </div>
+
+          <div class="controls-right">
+            <label for="filter-tipo" class="sr-only">Filtrar por tipo</label>
+            <select id="filter-tipo" class="control-select">
+              <option value="all">Tipo: Todos</option>
+              <option value="Banco Oficial">Banco Oficial</option>
+              <option value="Treino">Treino</option>
+              <option value="Prática">Prática</option>
+              <option value="Exame">Exame</option>
+            </select>
+
+            <label for="sort-select" class="sr-only">Ordenar simuladores</label>
+            <select id="sort-select" class="control-select">
+              <option value="default">Ordenar: Padrão (Estudo)</option>
+              <option value="best-score">Ordenar: Melhor nota</option>
+              <option value="least-practiced">Ordenar: Menos praticados</option>
+              <option value="num-questions">Ordenar: N.º de perguntas</option>
+            </select>
+
+            <div class="view-toggle" role="group" aria-label="Modo de visualização">
+              <button type="button" class="view-toggle-btn active" data-mode="grid" aria-pressed="true" title="Vista em Grelha">
+                Grelha
+              </button>
+              <button type="button" class="view-toggle-btn" data-mode="list" aria-pressed="false" title="Vista em Lista">
+                Lista
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Lista Agrupada em Acordeões por Teste -->
+        <section id="simulators-container" class="simulators-sections" aria-label="Simuladores agrupados por teste"></section>
+
+        <!-- Estado Vazio -->
+        <div id="empty-state" class="empty-state hidden">
+          <div class="empty-icon" aria-hidden="true">📚</div>
+          <h3 id="empty-title">Nenhum simulador encontrado</h3>
+          <p id="empty-message">Ainda não existem simuladores registados ou os filtros aplicados não devolveram resultados.</p>
+          <button id="reset-filters-btn" class="btn btn-outline btn-sm hidden" type="button">Limpar filtros</button>
         </div>
-      </div>
-    </section>
+      </main>
 
-    <section aria-label="Lista de simuladores">
-      <div id="simulators-grid" class="simulators-grid"></div>
-
-      <div id="empty-state" class="empty-state hidden">
-        <div class="empty-icon" aria-hidden="true">📚</div>
-        <h2 id="empty-title">Nenhum simulador encontrado</h2>
-        <p id="empty-message">Ainda não existem simuladores registados ou os filtros aplicados não devolveram resultados.</p>
-        <button id="reset-filters-btn" class="btn btn-outline hidden" type="button">Limpar filtros</button>
-      </div>
-    </section>
-  </main>
-
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <p>O teu progresso, histórico de tentativas e preferências de tema são guardados localmente no navegador (<code>localStorage</code>) de cada utilizador.</p>
+      <footer class="site-footer">
+        <p>O teu progresso, favoritos e preferência de tema são guardados localmente no navegador (<code>localStorage</code>) de cada utilizador.</p>
+      </footer>
     </div>
-  </footer>
+  </div>
+
+  <!-- Toast de Feedback -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="assets/js/app.js"></script>
 </body>

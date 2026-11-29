@@ -2,13 +2,26 @@
   'use strict';
 
   const THEME_STORAGE_KEY = 'moodle_sim_dark_mode';
+  const ACTIVE_VIEW_KEY = 'portal_active_view';
+  const FAVORITES_KEY = 'portal_favorites';
+  const LAST_OPENED_KEY = 'portal_last_opened';
+  const VIEW_MODE_KEY = 'portal_view_mode';
+
+  const STUDY_TYPE_ORDER = {
+    'Banco Oficial': 1,
+    'Treino': 2,
+    'Prática': 3,
+    'Exame': 4,
+  };
 
   const state = {
     courses: [],
     simulators: [],
+    activeView: 'all', // 'all' | 'favorites' | courseId
+    viewMode: 'grid', // 'grid' | 'list'
+    favorites: new Set(),
+    continueDismissed: false,
     filters: {
-      uc: 'all',
-      teste: 'all',
       tipo: 'all',
       search: '',
       sort: 'default',
@@ -16,24 +29,43 @@
   };
 
   const els = {
+    sidebar: document.getElementById('sidebar'),
+    sidebarOverlay: document.getElementById('sidebar-overlay'),
+    sidebarOpen: document.getElementById('sidebar-open'),
+    sidebarClose: document.getElementById('sidebar-close'),
+    sidebarCourses: document.getElementById('sidebar-courses'),
+    navCountFavorites: document.getElementById('nav-count-favorites'),
+    navCountAll: document.getElementById('nav-count-all'),
     themeToggle: document.getElementById('theme-toggle'),
+    exportBtn: document.getElementById('export-btn'),
+    importBtn: document.getElementById('import-btn'),
+    importFileInput: document.getElementById('import-file-input'),
     errorBanner: document.getElementById('error-banner'),
-    kpiTotal: document.getElementById('kpi-total'),
+    viewTitle: document.getElementById('view-title'),
+    viewSubtitle: document.getElementById('view-subtitle'),
+    continueBanner: document.getElementById('continue-banner'),
+    continueTitle: document.getElementById('continue-title'),
+    continueMeta: document.getElementById('continue-meta'),
+    continueLink: document.getElementById('continue-link'),
+    continueDismiss: document.getElementById('continue-dismiss'),
     kpiCompleted: document.getElementById('kpi-completed'),
+    kpiCompletedBar: document.getElementById('kpi-completed-bar'),
     kpiAttempts: document.getElementById('kpi-attempts'),
     kpiAverage: document.getElementById('kpi-average'),
-    courseProgressList: document.getElementById('course-progress-list'),
-    ucPills: document.getElementById('uc-pills'),
+    kpiFavorites: document.getElementById('kpi-favorites'),
     searchInput: document.getElementById('search-input'),
-    filterTeste: document.getElementById('filter-teste'),
     filterTipo: document.getElementById('filter-tipo'),
     sortSelect: document.getElementById('sort-select'),
-    simulatorsGrid: document.getElementById('simulators-grid'),
+    viewToggleBtns: document.querySelectorAll('.view-toggle-btn'),
+    simulatorsContainer: document.getElementById('simulators-container'),
     emptyState: document.getElementById('empty-state'),
     emptyTitle: document.getElementById('empty-title'),
     emptyMessage: document.getElementById('empty-message'),
     resetFiltersBtn: document.getElementById('reset-filters-btn'),
+    toast: document.getElementById('toast'),
   };
+
+  let toastTimer = null;
 
   function escapeHtml(value) {
     if (value === null || value === undefined) return '';
@@ -57,8 +89,24 @@
     try {
       localStorage.setItem(key, value);
     } catch (e) {
-      // Ignorar falhas de armazenamento (ex.: modo privado restrito)
+      // Ignorar falhas de armazenamento
     }
+  }
+
+  function showToast(message) {
+    els.toast.textContent = message;
+    els.toast.classList.remove('hidden');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      els.toast.classList.add('hidden');
+    }, 3200);
+  }
+
+  function cleanTitle(rawTitle) {
+    let text = String(rawTitle || '').trim();
+    text = text.replace(/^Avalia[cç][aã]o\s*:\s*(?:Teste\s*\d+\s*[-–—:]\s*)?/i, '');
+    text = text.replace(/^Simulador\s*[-–—:]\s*/i, '');
+    return text.trim() || String(rawTitle || '');
   }
 
   function normalizeAttempt(raw, fallbackTotal) {
@@ -96,34 +144,19 @@
 
   function getSimulatorStats(sim) {
     if (!sim.storageKey) {
-      return {
-        attemptsCount: 0,
-        bestPct: null,
-        lastPct: null,
-        avgPct: null,
-      };
+      return { attemptsCount: 0, bestPct: null, lastPct: null, avgPct: null };
     }
 
     const rawStr = safeLocalStorageGet(sim.storageKey);
     if (!rawStr) {
-      return {
-        attemptsCount: 0,
-        bestPct: null,
-        lastPct: null,
-        avgPct: null,
-      };
+      return { attemptsCount: 0, bestPct: null, lastPct: null, avgPct: null };
     }
 
     let parsed = null;
     try {
       parsed = JSON.parse(rawStr);
     } catch (e) {
-      return {
-        attemptsCount: 0,
-        bestPct: null,
-        lastPct: null,
-        avgPct: null,
-      };
+      return { attemptsCount: 0, bestPct: null, lastPct: null, avgPct: null };
     }
 
     let rawList = [];
@@ -144,32 +177,70 @@
     }
 
     if (validAttempts.length === 0) {
-      return {
-        attemptsCount: 0,
-        bestPct: null,
-        lastPct: null,
-        avgPct: null,
-      };
+      return { attemptsCount: 0, bestPct: null, lastPct: null, avgPct: null };
     }
 
     let bestPct = validAttempts[0].pct;
     let sumPct = 0;
-
     for (let i = 0; i < validAttempts.length; i++) {
       const p = validAttempts[i].pct;
       if (p > bestPct) bestPct = p;
       sumPct += p;
     }
 
-    const lastPct = validAttempts[validAttempts.length - 1].pct;
-    const avgPct = Math.round(sumPct / validAttempts.length);
-
     return {
       attemptsCount: validAttempts.length,
       bestPct,
-      lastPct,
-      avgPct,
+      lastPct: validAttempts[validAttempts.length - 1].pct,
+      avgPct: Math.round(sumPct / validAttempts.length),
     };
+  }
+
+  function loadFavorites() {
+    const raw = safeLocalStorageGet(FAVORITES_KEY);
+    if (!raw) return new Set();
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? new Set(parsed.map(String)) : new Set();
+    } catch (e) {
+      return new Set();
+    }
+  }
+
+  function saveFavorites() {
+    safeLocalStorageSet(FAVORITES_KEY, JSON.stringify(Array.from(state.favorites)));
+  }
+
+  function toggleFavorite(simId) {
+    const id = String(simId);
+    if (state.favorites.has(id)) {
+      state.favorites.delete(id);
+    } else {
+      state.favorites.add(id);
+    }
+    saveFavorites();
+    renderAll();
+  }
+
+  function recordLastOpened(sim) {
+    const payload = {
+      id: sim.id,
+      courseId: sim.courseId,
+      timestamp: Date.now(),
+    };
+    safeLocalStorageSet(LAST_OPENED_KEY, JSON.stringify(payload));
+    state.continueDismissed = false;
+  }
+
+  function loadLastOpened() {
+    const raw = safeLocalStorageGet(LAST_OPENED_KEY);
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed && parsed.id ? parsed : null;
+    } catch (e) {
+      return null;
+    }
   }
 
   function formatGrade20(pct) {
@@ -186,6 +257,7 @@
     const normalized = String(tipo || '').toLowerCase();
     if (normalized.includes('oficial')) return 'badge-tipo-oficial';
     if (normalized.includes('exame')) return 'badge-tipo-exame';
+    if (normalized.includes('prática') || normalized.includes('pratica')) return 'badge-tipo-pratica';
     return 'badge-tipo-treino';
   }
 
@@ -209,240 +281,522 @@
     updateThemeButton();
   }
 
+  function setViewMode(mode) {
+    state.viewMode = mode === 'list' ? 'list' : 'grid';
+    safeLocalStorageSet(VIEW_MODE_KEY, state.viewMode);
+
+    for (let i = 0; i < els.viewToggleBtns.length; i++) {
+      const btn = els.viewToggleBtns[i];
+      const isActive = btn.getAttribute('data-mode') === state.viewMode;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+    }
+  }
+
+  function openMobileSidebar() {
+    els.sidebar.classList.add('open');
+    els.sidebarOverlay.classList.remove('hidden');
+  }
+
+  function closeMobileSidebar() {
+    els.sidebar.classList.remove('open');
+    els.sidebarOverlay.classList.add('hidden');
+  }
+
+  function setActiveView(viewId) {
+    state.activeView = viewId;
+    safeLocalStorageSet(ACTIVE_VIEW_KEY, viewId);
+    closeMobileSidebar();
+    renderAll();
+  }
+
   function showErrorBanner(messageHtml) {
     els.errorBanner.innerHTML = messageHtml;
     els.errorBanner.classList.remove('hidden');
   }
 
-  function populateDynamicFilters() {
-    // Pills de UC (apenas visíveis quando há mais de 1 UC)
-    if (state.courses.length > 1) {
-      let pillsHtml = '<button type="button" class="uc-pill active" data-uc="all">Todas as UCs</button>';
-      for (let i = 0; i < state.courses.length; i++) {
-        const c = state.courses[i];
-        pillsHtml += `<button type="button" class="uc-pill" data-uc="${escapeHtml(c.id)}">${escapeHtml(c.sigla)}</button>`;
-      }
-      els.ucPills.innerHTML = pillsHtml;
-      els.ucPills.classList.remove('hidden');
-    } else {
-      els.ucPills.innerHTML = '';
-      els.ucPills.classList.add('hidden');
+  function renderSidebar(enrichedSims) {
+    els.navCountFavorites.textContent = String(
+      enrichedSims.filter(function (s) {
+        return state.favorites.has(String(s.id));
+      }).length
+    );
+    els.navCountAll.textContent = String(enrichedSims.length);
+
+    // Atualizar estado ativo nos atalhos fixos
+    const staticBtns = document.querySelectorAll('.sidebar-nav > .nav-group .nav-item');
+    for (let i = 0; i < staticBtns.length; i++) {
+      const btn = staticBtns[i];
+      btn.classList.toggle('active', btn.getAttribute('data-view') === state.activeView);
     }
 
-    // Opções de Teste
-    const testesSet = new Set();
-    for (let i = 0; i < state.simulators.length; i++) {
-      if (state.simulators[i].teste) {
-        testesSet.add(state.simulators[i].teste);
-      }
+    // Agrupar cadeiras por semestre
+    const bySemestre = new Map();
+    for (let i = 0; i < state.courses.length; i++) {
+      const c = state.courses[i];
+      const sem = c.semestre || 'Unidades Curriculares';
+      if (!bySemestre.has(sem)) bySemestre.set(sem, []);
+      bySemestre.get(sem).push(c);
     }
 
-    const sortedTestes = Array.from(testesSet).sort();
-    let testeOptions = '<option value="all">Teste: Todos</option>';
-    for (let i = 0; i < sortedTestes.length; i++) {
-      const t = sortedTestes[i];
-      testeOptions += `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`;
-    }
-    els.filterTeste.innerHTML = testeOptions;
+    let html = '';
+    bySemestre.forEach(function (coursesInSem, semLabel) {
+      html += `<div class="nav-group"><span class="nav-group-label">${escapeHtml(semLabel)}</span>`;
+      for (let i = 0; i < coursesInSem.length; i++) {
+        const c = coursesInSem[i];
+        const courseSims = enrichedSims.filter(function (s) {
+          return s.courseId === c.id;
+        });
+        const completed = courseSims.filter(function (s) {
+          return s.stats.attemptsCount > 0;
+        }).length;
+        const isActive = state.activeView === c.id;
+        const dotColor = escapeHtml(c.cor || '#2563eb');
+
+        html += `
+          <button type="button" class="nav-item ${isActive ? 'active' : ''}" data-view="${escapeHtml(c.id)}">
+            <span class="nav-item-left">
+              <span class="course-dot" style="background-color: ${dotColor};"></span>
+              <span class="nav-item-text">${escapeHtml(c.sigla)} · ${escapeHtml(c.nome)}</span>
+            </span>
+            <span class="nav-count">${completed}/${courseSims.length}</span>
+          </button>
+        `;
+      }
+      html += '</div>';
+    });
+
+    els.sidebarCourses.innerHTML = html;
   }
 
-  function renderSummary(enrichedSims) {
-    const totalSims = enrichedSims.length;
-    let completedCount = 0;
-    let totalAttempts = 0;
-    let bestPctSum = 0;
-
-    for (let i = 0; i < enrichedSims.length; i++) {
-      const st = enrichedSims[i].stats;
-      if (st.attemptsCount > 0) {
-        completedCount++;
-        totalAttempts += st.attemptsCount;
-        bestPctSum += st.bestPct;
-      }
-    }
-
-    els.kpiTotal.textContent = String(totalSims);
-    els.kpiCompleted.textContent = String(completedCount);
-    els.kpiAttempts.textContent = String(totalAttempts);
-
-    if (completedCount > 0) {
-      const globalAvgPct = Math.round(bestPctSum / completedCount);
-      els.kpiAverage.textContent = `${globalAvgPct}% (${formatGrade20(globalAvgPct)}/20)`;
-    } else {
-      els.kpiAverage.textContent = '—';
-    }
-
-    // Progresso por cadeira
-    if (state.courses.length === 0) {
-      els.courseProgressList.innerHTML = '';
+  function renderViewHeader() {
+    if (state.activeView === 'favorites') {
+      els.viewTitle.textContent = 'Simuladores Fixados';
+      els.viewSubtitle.textContent = 'Os teus simuladores marcados com estrela para acesso rápido.';
       return;
     }
 
-    let progressHtml = '';
-    for (let i = 0; i < state.courses.length; i++) {
-      const course = state.courses[i];
-      const courseSims = enrichedSims.filter(function (s) {
-        return s.courseId === course.id;
-      });
-      const courseCompleted = courseSims.filter(function (s) {
-        return s.stats.attemptsCount > 0;
-      }).length;
-      const pct = courseSims.length > 0 ? Math.round((courseCompleted / courseSims.length) * 100) : 0;
-      const dotColor = escapeHtml(course.cor || '#2563eb');
-
-      progressHtml += `
-        <article class="course-progress-card">
-          <div class="course-progress-header">
-            <span class="course-progress-title">
-              <span class="course-dot" style="background-color: ${dotColor};"></span>
-              <span>${escapeHtml(course.sigla)} — ${escapeHtml(course.nome)}</span>
-            </span>
-            <span class="course-progress-meta">${courseCompleted}/${courseSims.length} concluídos (${pct}%)</span>
-          </div>
-          <div class="progress-track">
-            <div class="progress-fill perf-neutral" style="width: ${pct}%; background-color: ${dotColor};"></div>
-          </div>
-        </article>
-      `;
+    if (state.activeView === 'all') {
+      els.viewTitle.textContent = 'Todas as Cadeiras';
+      els.viewSubtitle.textContent = 'Visão global de todos os simuladores disponíveis.';
+      return;
     }
 
-    els.courseProgressList.innerHTML = progressHtml;
+    const course = state.courses.find(function (c) {
+      return c.id === state.activeView;
+    });
+
+    if (course) {
+      els.viewTitle.textContent = `${course.sigla} · ${course.nome}`;
+      els.viewSubtitle.textContent = course.semestre || 'Unidade Curricular';
+    } else {
+      els.viewTitle.textContent = 'Simuladores';
+      els.viewSubtitle.textContent = '';
+    }
   }
 
-  function applyFiltersAndSort(enrichedSims) {
+  function renderContinueBanner(enrichedSims) {
+    if (state.continueDismissed) {
+      els.continueBanner.classList.add('hidden');
+      return;
+    }
+
+    const last = loadLastOpened();
+    if (!last) {
+      els.continueBanner.classList.add('hidden');
+      return;
+    }
+
+    const sim = enrichedSims.find(function (s) {
+      return s.id === last.id;
+    });
+
+    if (!sim) {
+      els.continueBanner.classList.add('hidden');
+      return;
+    }
+
+    const st = sim.stats;
+    const scoreText =
+      st.attemptsCount > 0
+        ? `Melhor nota: ${st.bestPct}% (${formatGrade20(st.bestPct)}/20)`
+        : 'Por iniciar';
+
+    els.continueTitle.textContent = cleanTitle(sim.titulo);
+    els.continueMeta.textContent = `${sim.courseSigla}${sim.teste ? ' · ' + sim.teste : ''} · ${scoreText}`;
+    els.continueLink.href = encodeURI(sim.caminho || '#');
+    els.continueLink.onclick = function () {
+      recordLastOpened(sim);
+    };
+    els.continueBanner.classList.remove('hidden');
+  }
+
+  function getContextSimulators(enrichedSims) {
+    if (state.activeView === 'favorites') {
+      return enrichedSims.filter(function (s) {
+        return state.favorites.has(String(s.id));
+      });
+    }
+    if (state.activeView === 'all') {
+      return enrichedSims;
+    }
+    return enrichedSims.filter(function (s) {
+      return s.courseId === state.activeView;
+    });
+  }
+
+  function renderKpis(contextSims) {
+    const total = contextSims.length;
+    let completed = 0;
+    let attempts = 0;
+    let bestPctSum = 0;
+    let favCount = 0;
+
+    for (let i = 0; i < contextSims.length; i++) {
+      const sim = contextSims[i];
+      if (state.favorites.has(String(sim.id))) favCount++;
+      if (sim.stats.attemptsCount > 0) {
+        completed++;
+        attempts += sim.stats.attemptsCount;
+        bestPctSum += sim.stats.bestPct;
+      }
+    }
+
+    const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+    els.kpiCompleted.textContent = `${completed} / ${total}`;
+    els.kpiCompletedBar.style.width = `${pct}%`;
+    els.kpiAttempts.textContent = String(attempts);
+    els.kpiFavorites.textContent = `${favCount} ★`;
+
+    if (completed > 0) {
+      const avg = Math.round(bestPctSum / completed);
+      els.kpiAverage.textContent = `${avg}% (${formatGrade20(avg)}/20)`;
+    } else {
+      els.kpiAverage.textContent = '—';
+    }
+  }
+
+  function applyFilters(contextSims) {
     const query = state.filters.search.trim().toLowerCase();
 
-    const filtered = enrichedSims.filter(function (sim) {
-      if (state.filters.uc !== 'all' && sim.courseId !== state.filters.uc) {
-        return false;
-      }
-      if (state.filters.teste !== 'all' && sim.teste !== state.filters.teste) {
-        return false;
-      }
+    return contextSims.filter(function (sim) {
       if (state.filters.tipo !== 'all' && sim.tipo !== state.filters.tipo) {
         return false;
       }
       if (query) {
-        const haystack = [sim.titulo, sim.unidades, sim.autor, sim.courseSigla, sim.teste]
+        const haystack = [sim.titulo, cleanTitle(sim.titulo), sim.unidades, sim.autor, sim.courseSigla, sim.teste]
           .filter(Boolean)
           .join(' ')
           .toLowerCase();
-        if (!haystack.includes(query)) {
-          return false;
-        }
+        if (!haystack.includes(query)) return false;
       }
       return true;
     });
+  }
+
+  function sortSimsWithinGroup(sims) {
+    const list = sims.slice();
 
     if (state.filters.sort === 'best-score') {
-      filtered.sort(function (a, b) {
-        const scoreA = a.stats.bestPct !== null ? a.stats.bestPct : -1;
-        const scoreB = b.stats.bestPct !== null ? b.stats.bestPct : -1;
-        return scoreB - scoreA;
+      list.sort(function (a, b) {
+        const sa = a.stats.bestPct !== null ? a.stats.bestPct : -1;
+        const sb = b.stats.bestPct !== null ? b.stats.bestPct : -1;
+        return sb - sa;
       });
     } else if (state.filters.sort === 'least-practiced') {
-      filtered.sort(function (a, b) {
+      list.sort(function (a, b) {
         return a.stats.attemptsCount - b.stats.attemptsCount;
+      });
+    } else if (state.filters.sort === 'num-questions') {
+      list.sort(function (a, b) {
+        return (b.numPerguntas || 0) - (a.numPerguntas || 0);
+      });
+    } else {
+      // Padrão (Estudo): Banco Oficial -> Treino -> Prática -> Exame
+      list.sort(function (a, b) {
+        const oa = STUDY_TYPE_ORDER[a.tipo] || 99;
+        const ob = STUDY_TYPE_ORDER[b.tipo] || 99;
+        if (oa !== ob) return oa - ob;
+        return cleanTitle(a.titulo).localeCompare(cleanTitle(b.titulo), 'pt');
       });
     }
 
-    return filtered;
+    return list;
+  }
+
+  function getTestSortWeight(testeName) {
+    const lower = String(testeName || '').toLowerCase();
+    if (lower.includes('exame') || lower.includes('recurso')) {
+      return 10000;
+    }
+    const match = lower.match(/teste\s*(\d+)/);
+    if (match) {
+      return parseInt(match[1], 10);
+    }
+    return 0;
+  }
+
+  function groupSimulators(sims) {
+    const useCoursePrefix = state.activeView === 'all' || state.activeView === 'favorites';
+    const groupsMap = new Map();
+
+    for (let i = 0; i < sims.length; i++) {
+      const sim = sims[i];
+      const testeLabel = sim.teste || 'Geral';
+      const groupKey = useCoursePrefix ? `${sim.courseSigla} · ${testeLabel}` : testeLabel;
+
+      if (!groupsMap.has(groupKey)) {
+        groupsMap.set(groupKey, {
+          key: groupKey,
+          testeLabel,
+          courseSigla: sim.courseSigla,
+          sims: [],
+        });
+      }
+      groupsMap.get(groupKey).sims.push(sim);
+    }
+
+    const groups = Array.from(groupsMap.values());
+    groups.sort(function (a, b) {
+      const wa = getTestSortWeight(a.testeLabel);
+      const wb = getTestSortWeight(b.testeLabel);
+      if (wa !== wb) return wb - wa;
+      return a.key.localeCompare(b.key, 'pt');
+    });
+
+    return groups;
+  }
+
+  function buildCardHtml(sim) {
+    const st = sim.stats;
+    const isFav = state.favorites.has(String(sim.id));
+    const isExam = String(sim.tipo || '').toLowerCase() === 'exame';
+    const courseColor = escapeHtml(sim.courseColor || '#2563eb');
+    const tipoClass = getTipoBadgeClass(sim.tipo);
+    const safeHref = encodeURI(sim.caminho || '#');
+    const displayTitle = cleanTitle(sim.titulo);
+    const numPerguntasText =
+      typeof sim.numPerguntas === 'number' && sim.numPerguntas > 0
+        ? `${sim.numPerguntas} perguntas`
+        : 'N.º de perguntas N/D';
+
+    let statsHtml = '';
+    if (st.attemptsCount > 0) {
+      const perfClass = getPerformanceClass(st.bestPct);
+      statsHtml = `
+        <div class="sim-stats">
+          <div class="sim-stats-row">
+            <span>Melhor: <strong>${st.bestPct}% (${formatGrade20(st.bestPct)}/20)</strong></span>
+            <span>${st.attemptsCount} ${st.attemptsCount === 1 ? 'tentativa' : 'tentativas'}</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill ${perfClass}" style="width: ${st.bestPct}%;"></div>
+          </div>
+        </div>
+      `;
+    } else {
+      statsHtml = `
+        <div class="sim-stats">
+          <span class="sim-unstarted">Por iniciar</span>
+        </div>
+      `;
+    }
+
+    return `
+      <article class="sim-card ${isExam ? 'is-exam' : ''}">
+        <div class="sim-card-top">
+          <div class="sim-badges">
+            ${state.activeView === 'all' || state.activeView === 'favorites' ? `<span class="badge badge-uc" style="background-color: ${courseColor};">${escapeHtml(sim.courseSigla)}</span>` : ''}
+            ${sim.tipo ? `<span class="badge ${tipoClass}">${escapeHtml(sim.tipo)}</span>` : ''}
+          </div>
+          <button
+            type="button"
+            class="star-btn ${isFav ? 'is-fav' : ''}"
+            data-fav-id="${escapeHtml(sim.id)}"
+            aria-label="${isFav ? 'Remover dos fixados' : 'Fixar simulador'}"
+            title="${isFav ? 'Remover dos fixados' : 'Fixar simulador'}"
+          >${isFav ? '★' : '☆'}</button>
+        </div>
+
+        <h3 class="sim-title">${escapeHtml(displayTitle)}</h3>
+
+        <div class="sim-meta">
+          <span>❓ ${escapeHtml(numPerguntasText)}</span>
+          ${sim.unidades ? `<span>📘 ${escapeHtml(sim.unidades)}</span>` : ''}
+          ${sim.autor ? `<span>✍️ ${escapeHtml(sim.autor)}</span>` : ''}
+        </div>
+
+        ${statsHtml}
+
+        <a
+          class="btn btn-primary btn-full sim-open-link"
+          data-sim-id="${escapeHtml(sim.id)}"
+          href="${escapeHtml(safeHref)}"
+          target="_blank"
+          rel="noopener"
+        >Abrir Simulador</a>
+      </article>
+    `;
+  }
+
+  function buildListRowHtml(sim) {
+    const st = sim.stats;
+    const isFav = state.favorites.has(String(sim.id));
+    const isExam = String(sim.tipo || '').toLowerCase() === 'exame';
+    const courseColor = escapeHtml(sim.courseColor || '#2563eb');
+    const tipoClass = getTipoBadgeClass(sim.tipo);
+    const safeHref = encodeURI(sim.caminho || '#');
+    const displayTitle = cleanTitle(sim.titulo);
+    const numPerguntasText =
+      typeof sim.numPerguntas === 'number' && sim.numPerguntas > 0
+        ? `${sim.numPerguntas} perguntas`
+        : 'N.º N/D';
+
+    let progressHtml = '';
+    if (st.attemptsCount > 0) {
+      const perfClass = getPerformanceClass(st.bestPct);
+      progressHtml = `
+        <div class="sim-row-progress">
+          <div class="sim-stats-row">
+            <strong>${st.bestPct}% (${formatGrade20(st.bestPct)}/20)</strong>
+            <span>${st.attemptsCount}x</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill ${perfClass}" style="width: ${st.bestPct}%;"></div>
+          </div>
+        </div>
+      `;
+    } else {
+      progressHtml = `
+        <div class="sim-row-progress">
+          <span class="sim-unstarted">Por iniciar</span>
+        </div>
+      `;
+    }
+
+    return `
+      <article class="sim-row ${isExam ? 'is-exam' : ''}">
+        <button
+          type="button"
+          class="star-btn ${isFav ? 'is-fav' : ''}"
+          data-fav-id="${escapeHtml(sim.id)}"
+          aria-label="${isFav ? 'Remover dos fixados' : 'Fixar simulador'}"
+          title="${isFav ? 'Remover dos fixados' : 'Fixar simulador'}"
+        >${isFav ? '★' : '☆'}</button>
+
+        <div class="sim-row-main">
+          <div class="sim-row-header">
+            ${state.activeView === 'all' || state.activeView === 'favorites' ? `<span class="badge badge-uc" style="background-color: ${courseColor};">${escapeHtml(sim.courseSigla)}</span>` : ''}
+            ${sim.tipo ? `<span class="badge ${tipoClass}">${escapeHtml(sim.tipo)}</span>` : ''}
+            <h3 class="sim-row-title">${escapeHtml(displayTitle)}</h3>
+          </div>
+          <div class="sim-meta">
+            <span>❓ ${escapeHtml(numPerguntasText)}</span>
+            ${sim.unidades ? `<span>📘 ${escapeHtml(sim.unidades)}</span>` : ''}
+            ${sim.autor ? `<span>✍️ ${escapeHtml(sim.autor)}</span>` : ''}
+          </div>
+        </div>
+
+        ${progressHtml}
+
+        <div class="sim-row-actions">
+          <a
+            class="btn btn-primary btn-sm sim-open-link"
+            data-sim-id="${escapeHtml(sim.id)}"
+            href="${escapeHtml(safeHref)}"
+            target="_blank"
+            rel="noopener"
+          >Abrir</a>
+        </div>
+      </article>
+    `;
   }
 
   function hasActiveFilters() {
-    return (
-      state.filters.uc !== 'all' ||
-      state.filters.teste !== 'all' ||
-      state.filters.tipo !== 'all' ||
-      state.filters.search.trim() !== ''
-    );
+    return state.filters.tipo !== 'all' || state.filters.search.trim() !== '';
   }
 
-  function renderCards(filteredSims, totalSimsCount) {
+  function renderSimulators(filteredSims, contextSimsCount) {
     if (filteredSims.length === 0) {
-      els.simulatorsGrid.innerHTML = '';
+      els.simulatorsContainer.innerHTML = '';
       els.emptyState.classList.remove('hidden');
 
-      if (totalSimsCount === 0) {
+      if (state.activeView === 'favorites' && contextSimsCount === 0) {
+        els.emptyTitle.textContent = 'Sem simuladores fixados';
+        els.emptyMessage.textContent = 'Clica na estrela (☆) de qualquer simulador para o fixar aqui.';
+        els.resetFiltersBtn.classList.add('hidden');
+      } else if (contextSimsCount === 0) {
         els.emptyTitle.textContent = 'Ainda não existem simuladores disponíveis';
         els.emptyMessage.textContent =
-          'Adiciona ficheiros HTML na pasta simuladores/ e executa o script scan_simulators.py para os listar aqui.';
+          'Adiciona ficheiros HTML na pasta simuladores/ e executa scripts/scan_simulators.py para os listar aqui.';
         els.resetFiltersBtn.classList.add('hidden');
       } else {
         els.emptyTitle.textContent = 'Nenhum simulador encontrado';
-        els.emptyMessage.textContent = 'Nenhum simulador corresponde aos filtros ou termos de pesquisa aplicados.';
+        els.emptyMessage.textContent = 'Nenhum simulador corresponde aos filtros aplicados.';
         els.resetFiltersBtn.classList.toggle('hidden', !hasActiveFilters());
       }
       return;
     }
 
     els.emptyState.classList.add('hidden');
+    const groups = groupSimulators(filteredSims);
+    const expandAll = hasActiveFilters();
+    let html = '';
 
-    let cardsHtml = '';
-    for (let i = 0; i < filteredSims.length; i++) {
-      const sim = filteredSims[i];
-      const st = sim.stats;
-      const courseColor = escapeHtml(sim.courseColor || '#2563eb');
-      const tipoClass = getTipoBadgeClass(sim.tipo);
-      const safeHref = encodeURI(sim.caminho || '#');
-      const numPerguntasText =
-        typeof sim.numPerguntas === 'number' && sim.numPerguntas > 0
-          ? `${sim.numPerguntas} perguntas`
-          : 'N.º de perguntas N/D';
+    for (let g = 0; g < groups.length; g++) {
+      const group = groups[g];
+      const sortedSims = sortSimsWithinGroup(group.sims);
+      const completedCount = sortedSims.filter(function (s) {
+        return s.stats.attemptsCount > 0;
+      }).length;
+      const pct = sortedSims.length > 0 ? Math.round((completedCount / sortedSims.length) * 100) : 0;
 
-      let statsBlockHtml = '';
-      if (st.attemptsCount > 0) {
-        const perfClass = getPerformanceClass(st.bestPct);
-        statsBlockHtml = `
-          <div class="sim-stats">
-            <div class="sim-stats-row">
-              <span>Tentativas: <strong>${st.attemptsCount}</strong></span>
-              <span>Melhor: <strong>${st.bestPct}% (${formatGrade20(st.bestPct)}/20)</strong></span>
-            </div>
-            <div class="progress-track">
-              <div class="progress-fill ${perfClass}" style="width: ${st.bestPct}%;"></div>
-            </div>
-            <div class="sim-stats-row">
-              <span>Última nota: <strong>${st.lastPct}% (${formatGrade20(st.lastPct)}/20)</strong></span>
-            </div>
-          </div>
-        `;
+      // Agregar unidades únicas no cabeçalho do grupo
+      const unitsSet = new Set();
+      for (let i = 0; i < sortedSims.length; i++) {
+        if (sortedSims[i].unidades) unitsSet.add(sortedSims[i].unidades);
+      }
+      const unitsText = unitsSet.size > 0 ? Array.from(unitsSet).join(' · ') : '';
+      const isOpen = expandAll || g === 0;
+
+      let itemsHtml = '';
+      if (state.viewMode === 'list') {
+        itemsHtml = '<div class="simulators-list">';
+        for (let i = 0; i < sortedSims.length; i++) {
+          itemsHtml += buildListRowHtml(sortedSims[i]);
+        }
+        itemsHtml += '</div>';
       } else {
-        statsBlockHtml = `
-          <div class="sim-stats">
-            <span class="sim-unstarted">Por iniciar · Sem tentativas registadas</span>
-          </div>
-        `;
+        itemsHtml = '<div class="simulators-grid">';
+        for (let i = 0; i < sortedSims.length; i++) {
+          itemsHtml += buildCardHtml(sortedSims[i]);
+        }
+        itemsHtml += '</div>';
       }
 
-      cardsHtml += `
-        <article class="sim-card">
-          <div class="sim-badges">
-            <span class="badge badge-uc" style="background-color: ${courseColor};">${escapeHtml(sim.courseSigla)}</span>
-            ${sim.teste ? `<span class="badge badge-teste">${escapeHtml(sim.teste)}</span>` : ''}
-            ${sim.tipo ? `<span class="badge ${tipoClass}">${escapeHtml(sim.tipo)}</span>` : ''}
+      html += `
+        <details class="test-accordion" ${isOpen ? 'open' : ''}>
+          <summary class="test-accordion-summary">
+            <div class="test-summary-left">
+              <span class="test-chevron" aria-hidden="true">▶</span>
+              <h3 class="test-summary-title">${escapeHtml(group.key)}</h3>
+              ${unitsText ? `<span class="test-summary-units">${escapeHtml(unitsText)}</span>` : ''}
+            </div>
+            <div class="test-summary-right">
+              <span class="test-summary-count">${completedCount}/${sortedSims.length} concluídos</span>
+              <div class="progress-track test-summary-progress">
+                <div class="progress-fill ${getPerformanceClass(pct)}" style="width: ${pct}%;"></div>
+              </div>
+            </div>
+          </summary>
+          <div class="test-accordion-body">
+            ${itemsHtml}
           </div>
-
-          <h2 class="sim-title">${escapeHtml(sim.titulo)}</h2>
-
-          <div class="sim-meta">
-            ${sim.unidades ? `<span>📘 ${escapeHtml(sim.unidades)}</span>` : ''}
-            <span>❓ ${escapeHtml(numPerguntasText)}</span>
-            ${sim.autor ? `<span>✍️ ${escapeHtml(sim.autor)}</span>` : ''}
-          </div>
-
-          ${statsBlockHtml}
-
-          <div class="sim-actions">
-            <a class="btn btn-primary" href="${escapeHtml(safeHref)}" target="_blank" rel="noopener">
-              Abrir Simulador
-            </a>
-          </div>
-        </article>
+        </details>
       `;
     }
 
-    els.simulatorsGrid.innerHTML = cardsHtml;
+    els.simulatorsContainer.innerHTML = html;
   }
 
   function renderAll() {
@@ -452,21 +806,128 @@
       });
     });
 
-    renderSummary(enrichedSims);
-    const filtered = applyFiltersAndSort(enrichedSims);
-    renderCards(filtered, enrichedSims.length);
+    renderSidebar(enrichedSims);
+    renderViewHeader();
+    renderContinueBanner(enrichedSims);
+
+    const contextSims = getContextSimulators(enrichedSims);
+    renderKpis(contextSims);
+
+    const filteredSims = applyFilters(contextSims);
+    renderSimulators(filteredSims, contextSims.length);
+  }
+
+  function exportProgress() {
+    const catalogKeys = new Set();
+    for (let i = 0; i < state.simulators.length; i++) {
+      const sk = state.simulators[i].storageKey;
+      if (sk) {
+        catalogKeys.add(sk);
+        catalogKeys.add(`${sk}_stats`);
+      }
+    }
+
+    const exportedData = {};
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key) continue;
+        if (catalogKeys.has(key) || key.startsWith('moodle_') || key.startsWith('portal_')) {
+          exportedData[key] = localStorage.getItem(key);
+        }
+      }
+    } catch (e) {
+      showToast('Erro ao aceder ao localStorage para exportar.');
+      return;
+    }
+
+    const payload = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      data: exportedData,
+    };
+
+    const dateStr = new Date().toISOString().slice(0, 10);
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `progresso-iscte-simuladores-${dateStr}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    showToast('Progresso exportado com sucesso.');
+  }
+
+  function handleImportFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      let parsed = null;
+      try {
+        parsed = JSON.parse(String(e.target.result || ''));
+      } catch (err) {
+        showToast('Ficheiro JSON inválido.');
+        return;
+      }
+
+      if (!parsed || typeof parsed !== 'object' || !parsed.data || typeof parsed.data !== 'object' || Array.isArray(parsed.data)) {
+        showToast('Formato inválido: o ficheiro deve conter um objeto "data".');
+        return;
+      }
+
+      const confirmed = window.confirm('Isto vai importar e atualizar o teu progresso local. Continuar?');
+      if (!confirmed) return;
+
+      const entries = Object.entries(parsed.data);
+      for (let i = 0; i < entries.length; i++) {
+        const k = entries[i][0];
+        const v = entries[i][1];
+        if (typeof v === 'string') {
+          safeLocalStorageSet(k, v);
+        }
+      }
+
+      // Sincronizar tema e estado em memória
+      const themeVal = safeLocalStorageGet(THEME_STORAGE_KEY);
+      if (themeVal !== null) {
+        document.documentElement.classList.toggle('dark-mode', themeVal === 'true');
+        updateThemeButton();
+      }
+
+      state.favorites = loadFavorites();
+      const savedMode = safeLocalStorageGet(VIEW_MODE_KEY);
+      if (savedMode) setViewMode(savedMode);
+
+      renderAll();
+      showToast(`Progresso importado (${entries.length} chaves atualizadas).`);
+    };
+    reader.readAsText(file);
   }
 
   function bindEvents() {
     els.themeToggle.addEventListener('click', toggleTheme);
+    els.sidebarOpen.addEventListener('click', openMobileSidebar);
+    els.sidebarClose.addEventListener('click', closeMobileSidebar);
+    els.sidebarOverlay.addEventListener('click', closeMobileSidebar);
+
+    // Delegação na sidebar para atalhos e UCs
+    els.sidebar.addEventListener('click', function (e) {
+      const navBtn = e.target.closest('.nav-item[data-view]');
+      if (!navBtn) return;
+      const viewId = navBtn.getAttribute('data-view');
+      if (viewId) setActiveView(viewId);
+    });
+
+    els.continueDismiss.addEventListener('click', function () {
+      state.continueDismissed = true;
+      els.continueBanner.classList.add('hidden');
+    });
 
     els.searchInput.addEventListener('input', function (e) {
       state.filters.search = e.target.value;
-      renderAll();
-    });
-
-    els.filterTeste.addEventListener('change', function (e) {
-      state.filters.teste = e.target.value;
       renderAll();
     });
 
@@ -480,42 +941,66 @@
       renderAll();
     });
 
-    els.ucPills.addEventListener('click', function (e) {
-      const btn = e.target.closest('.uc-pill');
-      if (!btn) return;
-      state.filters.uc = btn.getAttribute('data-uc') || 'all';
-      const pills = els.ucPills.querySelectorAll('.uc-pill');
-      for (let i = 0; i < pills.length; i++) {
-        pills[i].classList.toggle('active', pills[i] === btn);
+    for (let i = 0; i < els.viewToggleBtns.length; i++) {
+      els.viewToggleBtns[i].addEventListener('click', function (e) {
+        const mode = e.currentTarget.getAttribute('data-mode');
+        setViewMode(mode);
+        renderAll();
+      });
+    }
+
+    // Delegação no container de simuladores (estrelas + registo de último aberto)
+    els.simulatorsContainer.addEventListener('click', function (e) {
+      const starBtn = e.target.closest('.star-btn[data-fav-id]');
+      if (starBtn) {
+        e.preventDefault();
+        toggleFavorite(starBtn.getAttribute('data-fav-id'));
+        return;
       }
-      renderAll();
+
+      const openLink = e.target.closest('.sim-open-link[data-sim-id]');
+      if (openLink) {
+        const simId = openLink.getAttribute('data-sim-id');
+        const sim = state.simulators.find(function (s) {
+          return s.id === simId;
+        });
+        if (sim) {
+          recordLastOpened(sim);
+          // Atualizar banner em segundo plano sem impedir a abertura
+          setTimeout(renderAll, 50);
+        }
+      }
     });
 
     els.resetFiltersBtn.addEventListener('click', function () {
-      state.filters.uc = 'all';
-      state.filters.teste = 'all';
       state.filters.tipo = 'all';
       state.filters.search = '';
       state.filters.sort = 'default';
-
       els.searchInput.value = '';
-      els.filterTeste.value = 'all';
       els.filterTipo.value = 'all';
       els.sortSelect.value = 'default';
-
-      const pills = els.ucPills.querySelectorAll('.uc-pill');
-      for (let i = 0; i < pills.length; i++) {
-        pills[i].classList.toggle('active', pills[i].getAttribute('data-uc') === 'all');
-      }
-
       renderAll();
+    });
+
+    els.exportBtn.addEventListener('click', exportProgress);
+
+    els.importBtn.addEventListener('click', function () {
+      els.importFileInput.value = '';
+      els.importFileInput.click();
+    });
+
+    els.importFileInput.addEventListener('change', function (e) {
+      const file = e.target.files && e.target.files[0];
+      handleImportFile(file);
     });
 
     window.addEventListener('storage', function (e) {
       if (e.key === THEME_STORAGE_KEY) {
-        const shouldBeDark = e.newValue === 'true';
-        document.documentElement.classList.toggle('dark-mode', shouldBeDark);
+        document.documentElement.classList.toggle('dark-mode', e.newValue === 'true');
         updateThemeButton();
+      }
+      if (e.key === FAVORITES_KEY) {
+        state.favorites = loadFavorites();
       }
       renderAll();
     });
@@ -525,8 +1010,26 @@
     });
   }
 
+  function resolveInitialView(courses) {
+    const savedView = safeLocalStorageGet(ACTIVE_VIEW_KEY);
+    if (savedView === 'favorites' || savedView === 'all') {
+      if (courses.length === 1 && savedView === 'all') {
+        return courses[0].id;
+      }
+      return savedView;
+    }
+
+    if (savedView && courses.some(function (c) { return c.id === savedView; })) {
+      return savedView;
+    }
+
+    return courses.length === 1 ? courses[0].id : 'all';
+  }
+
   async function init() {
     updateThemeButton();
+    state.favorites = loadFavorites();
+    setViewMode(safeLocalStorageGet(VIEW_MODE_KEY) || 'grid');
     bindEvents();
 
     if (window.location.protocol === 'file:') {
@@ -550,6 +1053,7 @@
       }
 
       state.courses = courses;
+      state.activeView = resolveInitialView(courses);
 
       const courseSimArrays = await Promise.all(
         courses.map(async function (course) {
@@ -572,7 +1076,6 @@
       );
 
       state.simulators = courseSimArrays.flat();
-      populateDynamicFilters();
       renderAll();
     } catch (err) {
       showErrorBanner(

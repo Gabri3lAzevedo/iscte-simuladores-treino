@@ -30,7 +30,37 @@ def infer_tipo(filename: str, titulo: str) -> str:
         return "Exame"
     if "master" in texto or "oficial" in texto or "banco" in texto:
         return "Banco Oficial"
+    if "pratica" in texto or "prática" in texto:
+        return "Prática"
     return "Treino"
+
+
+def extract_unidades(filename: str, titulo: str) -> str:
+    """Tenta extrair unidades (ex.: 'U5, U6 e U7' ou 'U4') do título ou nome do ficheiro."""
+    for source in (titulo, filename):
+        # Padrão com várias unidades: "Unidades 5, 6 e 7" ou "U5, U6 e U7"
+        multi = re.search(
+            r"\b(?:unidades?|u)\s*(\d+(?:\s*[,e&+\-]\s*(?:u)?\d+)+)",
+            source,
+            re.IGNORECASE,
+        )
+        if multi:
+            nums = re.findall(r"\d+", multi.group(0))
+            if len(nums) > 1:
+                prefix = ", ".join(f"U{n}" for n in nums[:-1])
+                return f"{prefix} e U{nums[-1]}"
+
+        # Padrão unidade única: "Unidade 4" ou "u4_" / "U4"
+        single = re.search(r"\b(?:unidade\s*|u)(\d+)\b", source, re.IGNORECASE)
+        if single:
+            return f"U{single.group(1)}"
+
+        # Padrão em snake_case no nome do ficheiro: "u4_..."
+        snake = re.search(r"(?:^|[_\-])u(\d+)(?:[_\-]|$)", source, re.IGNORECASE)
+        if snake:
+            return f"U{snake.group(1)}"
+
+    return ""
 
 
 def make_slug(text: str) -> str:
@@ -65,7 +95,7 @@ def extract_metadata(html_path: Path, uc: str, teste_folder: str) -> dict:
     if not storage_key:
         storage_key = f"sim_{make_slug(uc)}_{make_slug(html_path.stem)}"
 
-    # numPerguntas
+    # numPerguntas: QTD_EXAME -> totalPerguntas -> <title> -> contagem de ans/correct
     num_perguntas = 0
     qtd_match = re.search(r"QTD_EXAME\s*=\s*(\d+)", content)
     if qtd_match:
@@ -75,21 +105,26 @@ def extract_metadata(html_path: Path, uc: str, teste_folder: str) -> dict:
         if total_match:
             num_perguntas = int(total_match.group(1))
         else:
-            ans_matches = re.findall(r'(?:"ans"|"correct")\s*:', content)
-            num_perguntas = len(ans_matches)
+            title_num_match = re.search(r"(\d+)\s*(?:exerc[ií]cios?|perguntas?)", titulo, re.IGNORECASE)
+            if title_num_match:
+                num_perguntas = int(title_num_match.group(1))
+            else:
+                ans_matches = re.findall(r'(?:"ans"|"correct")\s*:', content)
+                num_perguntas = len(ans_matches)
 
     suporta_dark_mode = "moodle_sim_dark_mode" in content
     teste = format_teste(teste_folder)
     tipo = infer_tipo(html_path.stem, titulo)
+    unidades = extract_unidades(html_path.stem, titulo)
     rel_path = html_path.relative_to(ROOT_DIR).as_posix()
 
     return {
         "id": f"{make_slug(uc)}-{make_slug(teste_folder)}-{make_slug(html_path.stem)}",
         "titulo": titulo,
         "teste": teste,
-        "unidades": "",
+        "unidades": unidades,
         "tipo": tipo,
-        "autor": "",
+        "autor": "Gabriel",
         "numPerguntas": num_perguntas,
         "caminho": rel_path,
         "storageKey": storage_key,
@@ -151,24 +186,32 @@ def scan_uc(uc_dir: Path) -> None:
 
         if rel_path in existing_by_path:
             prev = dict(existing_by_path[rel_path])
-            # Preserva campos editados manualmente; atualiza técnicos se faltarem
             prev["id"] = ensure_unique_id(prev.get("id") or scanned["id"], used_ids)
+
             if not prev.get("titulo"):
                 prev["titulo"] = scanned["titulo"]
             if not prev.get("teste"):
                 prev["teste"] = scanned["teste"]
-            if "unidades" not in prev:
+            if not prev.get("unidades"):
                 prev["unidades"] = scanned["unidades"]
+
             if not prev.get("tipo"):
                 prev["tipo"] = scanned["tipo"]
-            if "autor" not in prev:
+            elif prev.get("tipo") == "Treino" and scanned["tipo"] == "Prática":
+                prev["tipo"] = "Prática"
+
+            if not prev.get("autor"):
                 prev["autor"] = scanned["autor"]
+
             if not prev.get("numPerguntas"):
                 prev["numPerguntas"] = scanned["numPerguntas"]
+
             if not prev.get("storageKey"):
                 prev["storageKey"] = scanned["storageKey"]
+
             if "suportaDarkMode" not in prev:
                 prev["suportaDarkMode"] = scanned["suportaDarkMode"]
+
             merged.append(prev)
             kept += 1
         else:
