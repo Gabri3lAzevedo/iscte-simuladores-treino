@@ -14,5 +14,29 @@
     "semestre": "1.º Semestre",
     "cor": "#16a34a",
     "ficheiro": "data/fad.json"
+  },
+  {
+    "id": "mat",
+    "sigla": "MAT",
+    "nome": "Matemática Aplicada",
+    "semestre": "1.º Semestre",
+    "cor": "#7c3aed",
+    "ficheiro": "data/mat.json"
+  },
+  {
+    "id": "tot",
+    "sigla": "TOT",
+    "nome": "Trabalho, Organizações e Tecnologia",
+    "semestre": "1.º Semestre",
+    "cor": "#d97706",
+    "ficheiro": "data/tot.json"
+  },
+  {
+    "id": "aptt",
+    "sigla": "APTT",
+    "nome": "Apresentações em Público com Técnicas Teatrais",
+    "semestre": "1.º Semestre",
+    "cor": "#db2777",
+    "ficheiro": "data/aptt.json"
   }
 ]

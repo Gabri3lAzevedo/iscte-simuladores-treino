@@ -2,10 +2,11 @@
   'use strict';
 
   const THEME_STORAGE_KEY = 'moodle_sim_dark_mode';
-  const ACTIVE_VIEW_KEY = 'portal_active_view';
   const FAVORITES_KEY = 'portal_favorites';
   const LAST_OPENED_KEY = 'portal_last_opened';
-  const VIEW_MODE_KEY = 'portal_view_mode';
+  const SIDEBAR_COLLAPSED_KEY = 'portal_sidebar_collapsed';
+  const SESSION_COURSE_KEY = 'portal_session_course';
+  const SESSION_SECTION_KEY = 'portal_session_section';
 
   const AVATAR_COLORS = ['#2563eb', '#7c3aed', '#db2777', '#dc2626', '#d97706', '#16a34a', '#0891b2', '#475569'];
   const AVATAR_EMOJIS = ['🎓', '💻', '🚀', '🧠', '⚡', '🦊', '🐼', '👾', '🎯', '🔥', '📚', '🦉'];
@@ -17,26 +18,36 @@
     'Exame': 4,
   };
 
+  const SECTION_LABELS = {
+    powerpoint: 'PowerPoint',
+    resumos: 'Resumos',
+    testes: 'Testes de Treino',
+    exame: 'Exame Final de Treino',
+  };
+
   const state = {
+    screen: 'auth', // 'auth' | 'hub' | 'course' | 'admin'
+    adminReturnScreen: 'hub',
     user: null,
     profile: null,
     publicProfiles: [],
     selectedLoginProfile: null,
     courses: [],
     simulators: [],
-    activeView: 'all', // 'all' | 'favorites' | 'admin' | courseId
-    viewMode: 'grid',
+    activeCourseId: null,
+    activeSection: 'testes', // 'powerpoint' | 'resumos' | 'testes' | 'exame'
     favorites: new Set(),
     continueDismissed: false,
     filters: {
       tipo: 'all',
       search: '',
       sort: 'default',
+      onlyFavorites: false,
     },
     admin: {
       loaded: false,
       loading: false,
-      tab: 'students', // 'students' | 'simulators' | 'activity'
+      tab: 'students', // 'students' | 'simulators' | 'activity' | 'publish'
       search: '',
       profiles: [],
       attempts: [],
@@ -54,7 +65,7 @@
   };
 
   const els = {
-    // Auth Gate
+    // Ecrã 1 · Auth Gate
     authGate: document.getElementById('auth-gate'),
     gateProfilesView: document.getElementById('gate-profiles-view'),
     gateLoginView: document.getElementById('gate-login-view'),
@@ -72,7 +83,9 @@
     signupForm: document.getElementById('signup-form'),
     signupAvatarPreview: document.getElementById('signup-avatar-preview'),
     signupColorPalette: document.getElementById('signup-color-palette'),
+    signupColorCustom: document.getElementById('signup-color-custom'),
     signupEmojiPalette: document.getElementById('signup-emoji-palette'),
+    signupEmojiCustom: document.getElementById('signup-emoji-custom'),
     signupPhotoBtn: document.getElementById('signup-photo-btn'),
     signupPhotoClear: document.getElementById('signup-photo-clear'),
     signupPhotoInput: document.getElementById('signup-photo-input'),
@@ -84,32 +97,48 @@
     signupSubmitBtn: document.getElementById('signup-submit-btn'),
     signupBackBtn: document.getElementById('signup-back-btn'),
 
-    // App Shell
+    // Ecrã 2 · Hub de Cadeiras
+    hubScreen: document.getElementById('hub-screen'),
+    hubThemeToggle: document.getElementById('hub-theme-toggle'),
+    hubAdminBtn: document.getElementById('hub-admin-btn'),
+    hubUserAvatar: document.getElementById('hub-user-avatar'),
+    hubUserName: document.getElementById('hub-user-name'),
+    hubEditProfileBtn: document.getElementById('hub-edit-profile-btn'),
+    hubLogoutBtn: document.getElementById('hub-logout-btn'),
+    hubError: document.getElementById('hub-error'),
+    coursesGrid: document.getElementById('courses-grid'),
+
+    // Ecrã 3 · Página da Cadeira + Sidebar
     appShell: document.getElementById('app-shell'),
     sidebar: document.getElementById('sidebar'),
     sidebarOverlay: document.getElementById('sidebar-overlay'),
+    sidebarToggle: document.getElementById('sidebar-toggle'),
     sidebarOpen: document.getElementById('sidebar-open'),
     sidebarClose: document.getElementById('sidebar-close'),
-    sidebarCourses: document.getElementById('sidebar-courses'),
     sidebarUserAvatar: document.getElementById('sidebar-user-avatar'),
     sidebarUserName: document.getElementById('sidebar-user-name'),
-    sidebarUserHandle: document.getElementById('sidebar-user-handle'),
     sidebarAdminBadge: document.getElementById('sidebar-admin-badge'),
+    sidebarUserHandle: document.getElementById('sidebar-user-handle'),
     editProfileBtn: document.getElementById('edit-profile-btn'),
     logoutBtn: document.getElementById('logout-btn'),
-    navCountFavorites: document.getElementById('nav-count-favorites'),
-    navCountAll: document.getElementById('nav-count-all'),
-    navAdminBtn: document.getElementById('nav-admin-btn'),
+    sidebarCourse: document.getElementById('sidebar-course'),
+    sidebarCourseSigla: document.getElementById('sidebar-course-sigla'),
+    sidebarCourseName: document.getElementById('sidebar-course-name'),
+    changeCourseBtn: document.getElementById('change-course-btn'),
+    sectionNavBtns: document.querySelectorAll('.sidebar-nav .nav-item[data-section]'),
+    navCountTestes: document.getElementById('nav-count-testes'),
+    navCountExame: document.getElementById('nav-count-exame'),
     themeToggle: document.getElementById('theme-toggle'),
     exportBtn: document.getElementById('export-btn'),
     importBtn: document.getElementById('import-btn'),
     importFileInput: document.getElementById('import-file-input'),
-    errorBanner: document.getElementById('error-banner'),
+    navAdminBtn: document.getElementById('nav-admin-btn'),
 
-    // Student Workspace
-    studentWorkspace: document.getElementById('student-workspace'),
+    // Área Principal da Cadeira
+    errorBanner: document.getElementById('error-banner'),
     viewTitle: document.getElementById('view-title'),
     viewSubtitle: document.getElementById('view-subtitle'),
+    studentWorkspace: document.getElementById('student-workspace'),
     continueBanner: document.getElementById('continue-banner'),
     continueTitle: document.getElementById('continue-title'),
     continueMeta: document.getElementById('continue-meta'),
@@ -123,15 +152,20 @@
     searchInput: document.getElementById('search-input'),
     filterTipo: document.getElementById('filter-tipo'),
     sortSelect: document.getElementById('sort-select'),
-    viewToggleBtns: document.querySelectorAll('.view-toggle-btn'),
+    favoritesToggle: document.getElementById('favorites-toggle'),
     simulatorsContainer: document.getElementById('simulators-container'),
     emptyState: document.getElementById('empty-state'),
     emptyTitle: document.getElementById('empty-title'),
     emptyMessage: document.getElementById('empty-message'),
     resetFiltersBtn: document.getElementById('reset-filters-btn'),
+    soonState: document.getElementById('soon-state'),
+    soonTitle: document.getElementById('soon-title'),
+    soonMessage: document.getElementById('soon-message'),
+    soonGoTests: document.getElementById('soon-go-tests'),
 
-    // Admin Workspace
+    // Ecrã 4 · Moderação
     adminWorkspace: document.getElementById('admin-workspace'),
+    adminBackBtn: document.getElementById('admin-back-btn'),
     adminRefreshBtn: document.getElementById('admin-refresh-btn'),
     adminKpiUsers: document.getElementById('admin-kpi-users'),
     adminKpiAttempts: document.getElementById('admin-kpi-attempts'),
@@ -141,14 +175,16 @@
     adminSearchInput: document.getElementById('admin-search-input'),
     adminContent: document.getElementById('admin-content'),
 
-    // Modals
+    // Modais e Toast
     editProfileModal: document.getElementById('edit-profile-modal'),
     editProfileClose: document.getElementById('edit-profile-close'),
     editProfileCancel: document.getElementById('edit-profile-cancel'),
     editProfileForm: document.getElementById('edit-profile-form'),
     editAvatarPreview: document.getElementById('edit-avatar-preview'),
     editColorPalette: document.getElementById('edit-color-palette'),
+    editColorCustom: document.getElementById('edit-color-custom'),
     editEmojiPalette: document.getElementById('edit-emoji-palette'),
+    editEmojiCustom: document.getElementById('edit-emoji-custom'),
     editPhotoBtn: document.getElementById('edit-photo-btn'),
     editPhotoClear: document.getElementById('edit-photo-clear'),
     editPhotoInput: document.getElementById('edit-photo-input'),
@@ -168,6 +204,8 @@
 
   let toastTimer = null;
 
+  /* ==================== UTILITÁRIOS ==================== */
+
   function escapeHtml(value) {
     if (value === null || value === undefined) return '';
     return String(value)
@@ -178,12 +216,24 @@
       .replace(/'/g, '&#39;');
   }
 
-  function safeLocalStorageGet(key) {
+  function safeGet(key) {
     try { return localStorage.getItem(key); } catch (e) { return null; }
   }
 
-  function safeLocalStorageSet(key, value) {
-    try { localStorage.setItem(key, value); } catch (e) {}
+  function safeSet(key, val) {
+    try { localStorage.setItem(key, val); } catch (e) {}
+  }
+
+  function sessionGet(key) {
+    try { return sessionStorage.getItem(key); } catch (e) { return null; }
+  }
+
+  function sessionSet(key, val) {
+    try { sessionStorage.setItem(key, val); } catch (e) {}
+  }
+
+  function sessionRemove(key) {
+    try { sessionStorage.removeItem(key); } catch (e) {}
   }
 
   function showToast(message) {
@@ -200,6 +250,17 @@
     text = text.replace(/^Avalia[cç][aã]o\s*:\s*(?:Teste\s*\d+\s*[-–—:]\s*)?/i, '');
     text = text.replace(/^Simulador\s*[-–—:]\s*/i, '');
     return text.trim() || String(rawTitle || '');
+  }
+
+  function extractFirstGrapheme(str) {
+    const trimmed = String(str || '').trim();
+    if (!trimmed) return '';
+    if (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function') {
+      const seg = new Intl.Segmenter('pt', { granularity: 'grapheme' });
+      const first = seg.segment(trimmed)[Symbol.iterator]().next();
+      return first && !first.done ? first.value.segment : '';
+    }
+    return Array.from(trimmed)[0] || '';
   }
 
   function formatGrade20(pct) {
@@ -251,6 +312,14 @@
     return 'badge-tipo-treino';
   }
 
+  function isExamSim(sim) {
+    return String(sim && sim.tipo ? sim.tipo : '').toLowerCase() === 'exame';
+  }
+
+  function getSimulatorUrl(sim) {
+    return `simulador.html?id=${encodeURIComponent(sim.id)}`;
+  }
+
   function renderAvatarInto(container, profileLike) {
     container.innerHTML = '';
     container.style.backgroundColor = (profileLike && profileLike.avatar_bg) || '#2563eb';
@@ -273,9 +342,56 @@
     return `<div class="${cls}" style="background-color:${bg};">${escapeHtml((profileLike && profileLike.avatar_emoji) || '🎓')}</div>`;
   }
 
-  /* ==================== AVATAR BUILDER (SIGNUP + EDIT) ==================== */
+  function showErrorBanner(messageHtml) {
+    els.errorBanner.innerHTML = messageHtml;
+    els.errorBanner.classList.remove('hidden');
+  }
 
-  function setupAvatarBuilder(prefix, targetObj, previewEl, colorEl, emojiEl, photoBtn, photoClear, photoInput) {
+  /* ==================== GESTÃO DE ECRÃS ==================== */
+
+  function setScreen(nextScreen) {
+    state.screen = nextScreen;
+    els.authGate.classList.toggle('hidden', nextScreen !== 'auth');
+    els.hubScreen.classList.toggle('hidden', nextScreen !== 'hub');
+    els.appShell.classList.toggle('hidden', nextScreen !== 'course');
+    els.adminWorkspace.classList.toggle('hidden', nextScreen !== 'admin');
+    window.scrollTo({ top: 0 });
+  }
+
+  /* ==================== TEMA + SIDEBAR RECOLHÍVEL ==================== */
+
+  function toggleTheme() {
+    const isDark = document.documentElement.classList.toggle('dark-mode');
+    safeSet(THEME_STORAGE_KEY, isDark ? 'true' : 'false');
+    if (state.user) {
+      window.PortalSync.syncUserStateToCloud(state.user.id, { dark_mode: isDark });
+    }
+  }
+
+  function applySidebarCollapsed(collapsed) {
+    els.appShell.classList.toggle('sidebar-collapsed', collapsed);
+    els.sidebarToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+  }
+
+  function toggleSidebarCollapse() {
+    const next = !els.appShell.classList.contains('sidebar-collapsed');
+    applySidebarCollapsed(next);
+    safeSet(SIDEBAR_COLLAPSED_KEY, next ? 'true' : 'false');
+  }
+
+  function openMobileSidebar() {
+    els.sidebar.classList.add('open');
+    els.sidebarOverlay.classList.remove('hidden');
+  }
+
+  function closeMobileSidebar() {
+    els.sidebar.classList.remove('open');
+    els.sidebarOverlay.classList.add('hidden');
+  }
+
+  /* ==================== AVATAR BUILDER (COR + EMOJI LIVRES + FOTO) ==================== */
+
+  function setupAvatarBuilder(targetObj, previewEl, colorPaletteEl, colorCustomEl, emojiPaletteEl, emojiCustomEl, photoBtn, photoClear, photoInput) {
     function refreshPreview() {
       renderAvatarInto(previewEl, {
         avatar_bg: targetObj.bg,
@@ -285,23 +401,33 @@
       });
       photoClear.classList.toggle('hidden', !targetObj.img);
 
-      colorEl.querySelectorAll('.color-swatch').forEach(function (btn) {
-        btn.classList.toggle('active', btn.getAttribute('data-color') === targetObj.bg);
+      if (/^#[0-9a-f]{6}$/i.test(targetObj.bg || '')) {
+        colorCustomEl.value = targetObj.bg;
+      }
+
+      colorPaletteEl.querySelectorAll('.color-swatch').forEach(function (btn) {
+        btn.classList.toggle('active', !targetObj.img && btn.getAttribute('data-color').toLowerCase() === String(targetObj.bg || '').toLowerCase());
       });
-      emojiEl.querySelectorAll('.emoji-btn').forEach(function (btn) {
+
+      const isPresetEmoji = AVATAR_EMOJIS.includes(targetObj.emoji);
+      emojiPaletteEl.querySelectorAll('.emoji-btn').forEach(function (btn) {
         btn.classList.toggle('active', !targetObj.img && btn.getAttribute('data-emoji') === targetObj.emoji);
       });
+
+      if (document.activeElement !== emojiCustomEl) {
+        emojiCustomEl.value = !targetObj.img && !isPresetEmoji ? (targetObj.emoji || '') : '';
+      }
     }
 
-    colorEl.innerHTML = AVATAR_COLORS.map(function (hex) {
+    colorPaletteEl.innerHTML = AVATAR_COLORS.map(function (hex) {
       return `<button type="button" class="color-swatch" data-color="${hex}" style="background-color:${hex};" aria-label="Cor ${hex}"></button>`;
     }).join('');
 
-    emojiEl.innerHTML = AVATAR_EMOJIS.map(function (em) {
+    emojiPaletteEl.innerHTML = AVATAR_EMOJIS.map(function (em) {
       return `<button type="button" class="emoji-btn" data-emoji="${em}">${em}</button>`;
     }).join('');
 
-    colorEl.addEventListener('click', function (e) {
+    colorPaletteEl.addEventListener('click', function (e) {
       const btn = e.target.closest('.color-swatch');
       if (!btn) return;
       targetObj.bg = btn.getAttribute('data-color');
@@ -309,12 +435,28 @@
       refreshPreview();
     });
 
-    emojiEl.addEventListener('click', function (e) {
+    colorCustomEl.addEventListener('input', function (e) {
+      targetObj.bg = e.target.value;
+      targetObj.img = null;
+      refreshPreview();
+    });
+
+    emojiPaletteEl.addEventListener('click', function (e) {
       const btn = e.target.closest('.emoji-btn');
       if (!btn) return;
       targetObj.emoji = btn.getAttribute('data-emoji');
       targetObj.img = null;
+      emojiCustomEl.value = '';
       refreshPreview();
+    });
+
+    emojiCustomEl.addEventListener('input', function (e) {
+      const grapheme = extractFirstGrapheme(e.target.value);
+      if (grapheme) {
+        targetObj.emoji = grapheme;
+        targetObj.img = null;
+        refreshPreview();
+      }
     });
 
     photoBtn.addEventListener('click', function () {
@@ -344,7 +486,7 @@
   let refreshSignupAvatar = function () {};
   let refreshEditAvatar = function () {};
 
-  /* ==================== AUTH GATE (ESTILO NETFLIX) ==================== */
+  /* ==================== ECRÃ 1 · AUTH GATE ==================== */
 
   function showGateView(which) {
     els.gateProfilesView.classList.toggle('hidden', which !== 'profiles');
@@ -400,9 +542,7 @@
     els.loginUsername.value = profile.username;
     els.loginPassword.value = '';
     showGateView('login');
-    setTimeout(function () {
-      els.loginPassword.focus();
-    }, 30);
+    setTimeout(function () { els.loginPassword.focus(); }, 30);
   }
 
   function openSignupForm() {
@@ -413,46 +553,59 @@
     els.signupUsernameHint.textContent = 'Identificador: —';
     refreshSignupAvatar();
     showGateView('signup');
-    setTimeout(function () {
-      els.signupName.focus();
-    }, 30);
+    setTimeout(function () { els.signupName.focus(); }, 30);
   }
 
-  async function enterAuthenticatedApp(session) {
+  function renderUserIdentity() {
+    if (!state.profile) return;
+    const isAdmin = state.profile.role === 'admin';
+
+    // Hub chip
+    renderAvatarInto(els.hubUserAvatar, state.profile);
+    els.hubUserName.textContent = state.profile.display_name;
+    els.hubAdminBtn.classList.toggle('hidden', !isAdmin);
+
+    // Sidebar user card
+    renderAvatarInto(els.sidebarUserAvatar, state.profile);
+    els.sidebarUserName.textContent = state.profile.display_name;
+    els.sidebarUserHandle.textContent = `@${state.profile.username}`;
+    els.sidebarAdminBadge.classList.toggle('hidden', !isAdmin);
+    els.navAdminBtn.classList.toggle('hidden', !isAdmin);
+  }
+
+  async function enterAuthenticatedApp(session, options) {
+    const opts = options || {};
     state.user = session.user;
     state.profile = await window.PortalDB.getMyProfile(session.user.id);
 
     await window.PortalSync.hydrateSessionData(session.user.id, state.simulators);
 
-    // Atualizar estado local hidratado
-    const themeVal = safeLocalStorageGet(THEME_STORAGE_KEY);
-    if (themeVal !== null) {
-      document.documentElement.classList.toggle('dark-mode', themeVal === 'true');
-      updateThemeButton();
+    // Sincronizar tema hidratado (mantendo escuro por omissão)
+    const themeVal = safeGet(THEME_STORAGE_KEY);
+    if (themeVal === 'false') {
+      document.documentElement.classList.remove('dark-mode');
+    } else {
+      document.documentElement.classList.add('dark-mode');
+      if (themeVal === null) safeSet(THEME_STORAGE_KEY, 'true');
     }
+
     state.favorites = loadFavorites();
-    setViewMode(safeLocalStorageGet(VIEW_MODE_KEY) || 'grid', false);
-
-    // Preencher cartão de utilizador na sidebar
-    renderSidebarUser();
-
-    // Resolver vista inicial
-    state.activeView = resolveInitialView(state.courses);
     state.admin.loaded = false;
+    renderUserIdentity();
 
-    els.authGate.classList.add('hidden');
-    els.appShell.classList.remove('hidden');
-    renderAll();
-  }
+    // Se regressou de um simulador na mesma sessão do separador, reabrir diretamente essa cadeira
+    const savedCourseId = opts.freshLogin ? null : sessionGet(SESSION_COURSE_KEY);
+    const savedCourseHasSims =
+      savedCourseId &&
+      state.courses.some(function (c) { return c.id === savedCourseId; }) &&
+      state.simulators.some(function (s) { return s.courseId === savedCourseId; });
 
-  function renderSidebarUser() {
-    if (!state.profile) return;
-    renderAvatarInto(els.sidebarUserAvatar, state.profile);
-    els.sidebarUserName.textContent = state.profile.display_name;
-    els.sidebarUserHandle.textContent = `@${state.profile.username}`;
-    const isAdmin = state.profile.role === 'admin';
-    els.sidebarAdminBadge.classList.toggle('hidden', !isAdmin);
-    els.navAdminBtn.classList.toggle('hidden', !isAdmin);
+    if (savedCourseHasSims) {
+      const savedSec = sessionGet(SESSION_SECTION_KEY);
+      openCourse(savedCourseId, savedSec || null);
+    } else {
+      openHub();
+    }
   }
 
   async function handleLogout() {
@@ -461,20 +614,24 @@
     } catch (e) {}
 
     window.PortalSync.clearUserLocalData(state.simulators);
+    sessionRemove(SESSION_COURSE_KEY);
+    sessionRemove(SESSION_SECTION_KEY);
+
     state.user = null;
     state.profile = null;
+    state.activeCourseId = null;
     state.favorites = new Set();
     state.admin.loaded = false;
     state.admin.profiles = [];
     state.admin.attempts = [];
 
-    els.appShell.classList.add('hidden');
-    els.authGate.classList.remove('hidden');
+    closeMobileSidebar();
+    setScreen('auth');
     showGateView('profiles');
     await renderNetflixProfiles();
   }
 
-  /* ==================== ESTATÍSTICAS LOCAIS / PORTAL ==================== */
+  /* ==================== ESTATÍSTICAS E FAVORITOS ==================== */
 
   function getSimulatorStats(sim) {
     if (!sim.storageKey) {
@@ -509,7 +666,7 @@
   }
 
   function loadFavorites() {
-    const raw = safeLocalStorageGet(FAVORITES_KEY);
+    const raw = safeGet(FAVORITES_KEY);
     if (!raw) return new Set();
     try {
       const parsed = JSON.parse(raw);
@@ -521,9 +678,9 @@
 
   function saveFavorites() {
     const arr = Array.from(state.favorites);
-    safeLocalStorageSet(FAVORITES_KEY, JSON.stringify(arr));
+    safeSet(FAVORITES_KEY, JSON.stringify(arr));
     if (state.user) {
-      window.PortalSync.syncUserStateToCloud(state.user.id, { favorites: arr });
+      window.PortalSync.syncUserStateToCloud(state.user.id, { favorites: arr, view_mode: 'list' });
     }
   }
 
@@ -532,20 +689,20 @@
     if (state.favorites.has(id)) state.favorites.delete(id);
     else state.favorites.add(id);
     saveFavorites();
-    renderAll();
+    renderCurrentScreen();
   }
 
   function recordLastOpened(sim) {
     const payload = { id: sim.id, courseId: sim.courseId, timestamp: Date.now() };
-    safeLocalStorageSet(LAST_OPENED_KEY, JSON.stringify(payload));
+    safeSet(LAST_OPENED_KEY, JSON.stringify(payload));
     state.continueDismissed = false;
     if (state.user) {
-      window.PortalSync.syncUserStateToCloud(state.user.id, { last_opened: payload });
+      window.PortalSync.syncUserStateToCloud(state.user.id, { last_opened: payload, view_mode: 'list' });
     }
   }
 
   function loadLastOpened() {
-    const raw = safeLocalStorageGet(LAST_OPENED_KEY);
+    const raw = safeGet(LAST_OPENED_KEY);
     if (!raw) return null;
     try {
       const parsed = JSON.parse(raw);
@@ -555,147 +712,142 @@
     }
   }
 
-  function getSimulatorUrl(sim) {
-    return `simulador.html?id=${encodeURIComponent(sim.id)}`;
+  function getEnrichedSimulators() {
+    return state.simulators.map(function (sim) {
+      return Object.assign({}, sim, { stats: getSimulatorStats(sim) });
+    });
   }
 
-  function updateThemeButton() {
-    const isDark = document.documentElement.classList.contains('dark-mode');
-    const icon = els.themeToggle.querySelector('.theme-icon');
-    const label = els.themeToggle.querySelector('.theme-label');
-    if (isDark) {
-      icon.textContent = '☀️';
-      label.textContent = 'Modo Claro';
-    } else {
-      icon.textContent = '🌙';
-      label.textContent = 'Modo Escuro';
-    }
-  }
+  /* ==================== ECRÃ 2 · HUB DE CADEIRAS ==================== */
 
-  function toggleTheme() {
-    const isDark = document.documentElement.classList.toggle('dark-mode');
-    safeLocalStorageSet(THEME_STORAGE_KEY, isDark ? 'true' : 'false');
-    updateThemeButton();
-    if (state.user) {
-      window.PortalSync.syncUserStateToCloud(state.user.id, { dark_mode: isDark });
-    }
-  }
-
-  function setViewMode(mode, shouldSync) {
-    state.viewMode = mode === 'list' ? 'list' : 'grid';
-    safeLocalStorageSet(VIEW_MODE_KEY, state.viewMode);
-    for (let i = 0; i < els.viewToggleBtns.length; i++) {
-      const btn = els.viewToggleBtns[i];
-      const isActive = btn.getAttribute('data-mode') === state.viewMode;
-      btn.classList.toggle('active', isActive);
-      btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-    }
-    if (shouldSync !== false && state.user) {
-      window.PortalSync.syncUserStateToCloud(state.user.id, { view_mode: state.viewMode });
-    }
-  }
-
-  function openMobileSidebar() {
-    els.sidebar.classList.add('open');
-    els.sidebarOverlay.classList.remove('hidden');
-  }
-
-  function closeMobileSidebar() {
-    els.sidebar.classList.remove('open');
-    els.sidebarOverlay.classList.add('hidden');
-  }
-
-  function setActiveView(viewId) {
-    if (viewId === 'admin' && (!state.profile || state.profile.role !== 'admin')) {
-      return;
-    }
-    state.activeView = viewId;
-    if (viewId !== 'admin') {
-      safeLocalStorageSet(ACTIVE_VIEW_KEY, viewId);
-    }
+  function openHub() {
+    state.activeCourseId = null;
+    sessionRemove(SESSION_COURSE_KEY);
+    sessionRemove(SESSION_SECTION_KEY);
     closeMobileSidebar();
-    renderAll();
-
-    if (viewId === 'admin' && !state.admin.loaded) {
-      loadAdminData();
-    }
+    setScreen('hub');
+    renderHub();
   }
 
-  function showErrorBanner(messageHtml) {
-    els.errorBanner.innerHTML = messageHtml;
-    els.errorBanner.classList.remove('hidden');
-  }
+  function renderHub() {
+    const enriched = getEnrichedSimulators();
 
-  /* ==================== RENDERIZAÇÃO DO PORTAL ==================== */
-
-  function renderSidebar(enrichedSims) {
-    els.navCountFavorites.textContent = String(
-      enrichedSims.filter(function (s) { return state.favorites.has(String(s.id)); }).length
-    );
-    els.navCountAll.textContent = String(enrichedSims.length);
-
-    const staticBtns = document.querySelectorAll('.sidebar-nav > .nav-group .nav-item');
-    for (let i = 0; i < staticBtns.length; i++) {
-      const btn = staticBtns[i];
-      btn.classList.toggle('active', btn.getAttribute('data-view') === state.activeView);
-    }
-
-    const bySemestre = new Map();
-    for (let i = 0; i < state.courses.length; i++) {
-      const c = state.courses[i];
-      const sem = c.semestre || 'Unidades Curriculares';
-      if (!bySemestre.has(sem)) bySemestre.set(sem, []);
-      bySemestre.get(sem).push(c);
+    if (state.courses.length === 0) {
+      els.coursesGrid.innerHTML = '<div class="empty-state"><p>Nenhuma cadeira configurada em data/courses.json.</p></div>';
+      return;
     }
 
     let html = '';
-    bySemestre.forEach(function (coursesInSem, semLabel) {
-      html += `<div class="nav-group"><span class="nav-group-label">${escapeHtml(semLabel)}</span>`;
-      for (let i = 0; i < coursesInSem.length; i++) {
-        const c = coursesInSem[i];
-        const courseSims = enrichedSims.filter(function (s) { return s.courseId === c.id; });
-        const completed = courseSims.filter(function (s) { return s.stats.attemptsCount > 0; }).length;
-        const isActive = state.activeView === c.id;
-        const dotColor = escapeHtml(c.cor || '#2563eb');
+    for (let i = 0; i < state.courses.length; i++) {
+      const c = state.courses[i];
+      const sims = enriched.filter(function (s) { return s.courseId === c.id; });
+      const total = sims.length;
+      const color = escapeHtml(c.cor || '#2563eb');
 
+      if (total === 0) {
         html += `
-          <button type="button" class="nav-item ${isActive ? 'active' : ''}" data-view="${escapeHtml(c.id)}">
-            <span class="nav-item-left">
-              <span class="course-dot" style="background-color: ${dotColor};"></span>
-              <span class="nav-item-text">${escapeHtml(c.sigla)} · ${escapeHtml(c.nome)}</span>
+          <button type="button" class="course-tile is-empty" disabled style="--course-color:${color};">
+            <span class="course-tile-box">
+              <span class="course-tile-sigla">${escapeHtml(c.sigla)}</span>
+              <span class="course-tile-tag">Sem simuladores</span>
             </span>
-            <span class="nav-count">${completed}/${courseSims.length}</span>
+            <span class="course-tile-name">${escapeHtml(c.nome)}</span>
+          </button>
+        `;
+      } else {
+        const completed = sims.filter(function (s) { return s.stats.attemptsCount > 0; }).length;
+        const pct = Math.round((completed / total) * 100);
+        html += `
+          <button type="button" class="course-tile" data-course-id="${escapeHtml(c.id)}" style="--course-color:${color};">
+            <span class="course-tile-box">
+              <span class="course-tile-sigla">${escapeHtml(c.sigla)}</span>
+              <span class="course-tile-progress">
+                <span class="progress-track progress-track-xs"><span class="progress-fill" style="width:${pct}%;"></span></span>
+                <span class="course-tile-count">${completed}/${total} concluídos</span>
+              </span>
+            </span>
+            <span class="course-tile-name">${escapeHtml(c.nome)}</span>
           </button>
         `;
       }
-      html += '</div>';
-    });
+    }
 
-    els.sidebarCourses.innerHTML = html;
+    els.coursesGrid.innerHTML = html;
   }
 
-  function renderViewHeader() {
-    if (state.activeView === 'favorites') {
-      els.viewTitle.textContent = 'Simuladores Fixados';
-      els.viewSubtitle.textContent = 'Os teus simuladores marcados com estrela para acesso rápido.';
+  /* ==================== ECRÃ 3 · PÁGINA DA CADEIRA ==================== */
+
+  function openCourse(courseId, preferredSection) {
+    const course = state.courses.find(function (c) { return c.id === courseId; });
+    if (!course) {
+      openHub();
       return;
     }
-    if (state.activeView === 'all') {
-      els.viewTitle.textContent = 'Todas as Cadeiras';
-      els.viewSubtitle.textContent = 'Visão global de todos os simuladores disponíveis.';
+
+    const courseSims = state.simulators.filter(function (s) { return s.courseId === courseId; });
+    if (courseSims.length === 0) {
+      openHub();
       return;
     }
-    const course = state.courses.find(function (c) { return c.id === state.activeView; });
-    if (course) {
-      els.viewTitle.textContent = `${course.sigla} · ${course.nome}`;
-      els.viewSubtitle.textContent = course.semestre || 'Unidade Curricular';
+
+    state.activeCourseId = courseId;
+    state.continueDismissed = false;
+    resetFiltersState();
+
+    // Regra inteligente: abrir em Testes de Treino se tiver >=1, senão Exame Final de Treino
+    if (preferredSection && SECTION_LABELS[preferredSection]) {
+      state.activeSection = preferredSection;
     } else {
-      els.viewTitle.textContent = 'Simuladores';
-      els.viewSubtitle.textContent = '';
+      const hasTestes = courseSims.some(function (s) { return !isExamSim(s); });
+      const hasExame = courseSims.some(function (s) { return isExamSim(s); });
+      state.activeSection = hasTestes ? 'testes' : (hasExame ? 'exame' : 'testes');
+    }
+
+    sessionSet(SESSION_COURSE_KEY, state.activeCourseId);
+    sessionSet(SESSION_SECTION_KEY, state.activeSection);
+
+    setScreen('course');
+    renderCourseView();
+  }
+
+  function setCourseSection(section) {
+    if (!SECTION_LABELS[section]) return;
+    state.activeSection = section;
+    sessionSet(SESSION_SECTION_KEY, section);
+    resetFiltersState();
+    closeMobileSidebar();
+    renderCourseView();
+  }
+
+  function resetFiltersState() {
+    state.filters.tipo = 'all';
+    state.filters.search = '';
+    state.filters.sort = 'default';
+    state.filters.onlyFavorites = false;
+    els.searchInput.value = '';
+    els.filterTipo.value = 'all';
+    els.sortSelect.value = 'default';
+    els.favoritesToggle.classList.remove('active');
+    els.favoritesToggle.setAttribute('aria-pressed', 'false');
+  }
+
+  function renderCourseSidebar(course, testesCount, exameCount) {
+    els.sidebarCourse.style.setProperty('--course-color', course.cor || '#2563eb');
+    els.sidebarCourseSigla.textContent = course.sigla;
+    els.sidebarCourseName.textContent = course.nome;
+    els.navCountTestes.textContent = String(testesCount);
+    els.navCountExame.textContent = String(exameCount);
+
+    for (let i = 0; i < els.sectionNavBtns.length; i++) {
+      const btn = els.sectionNavBtns[i];
+      const isActive = btn.getAttribute('data-section') === state.activeSection;
+      btn.classList.toggle('active', isActive);
+      if (isActive) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
     }
   }
 
-  function renderContinueBanner(enrichedSims) {
+  function renderContinueBannerForCourse(courseSims) {
     if (state.continueDismissed) {
       els.continueBanner.classList.add('hidden');
       return;
@@ -705,7 +857,7 @@
       els.continueBanner.classList.add('hidden');
       return;
     }
-    const sim = enrichedSims.find(function (s) { return s.id === last.id; });
+    const sim = courseSims.find(function (s) { return s.id === last.id; });
     if (!sim) {
       els.continueBanner.classList.add('hidden');
       return;
@@ -718,31 +870,21 @@
         : 'Por iniciar';
 
     els.continueTitle.textContent = cleanTitle(sim.titulo);
-    els.continueMeta.textContent = `${sim.courseSigla}${sim.teste ? ' · ' + sim.teste : ''} · ${scoreText}`;
+    els.continueMeta.textContent = `${sim.teste || sim.courseSigla} · ${scoreText}`;
     els.continueLink.href = getSimulatorUrl(sim);
-    els.continueLink.onclick = function () {
-      recordLastOpened(sim);
-    };
+    els.continueLink.onclick = function () { recordLastOpened(sim); };
     els.continueBanner.classList.remove('hidden');
   }
 
-  function getContextSimulators(enrichedSims) {
-    if (state.activeView === 'favorites') {
-      return enrichedSims.filter(function (s) { return state.favorites.has(String(s.id)); });
-    }
-    if (state.activeView === 'all') return enrichedSims;
-    return enrichedSims.filter(function (s) { return s.courseId === state.activeView; });
-  }
-
-  function renderKpis(contextSims) {
-    const total = contextSims.length;
+  function renderKpis(sectionSims) {
+    const total = sectionSims.length;
     let completed = 0;
     let attempts = 0;
     let bestPctSum = 0;
     let favCount = 0;
 
-    for (let i = 0; i < contextSims.length; i++) {
-      const sim = contextSims[i];
+    for (let i = 0; i < sectionSims.length; i++) {
+      const sim = sectionSims[i];
       if (state.favorites.has(String(sim.id))) favCount++;
       if (sim.stats.attemptsCount > 0) {
         completed++;
@@ -756,21 +898,27 @@
     els.kpiCompletedBar.style.width = `${pct}%`;
     els.kpiAttempts.textContent = String(attempts);
     els.kpiFavorites.textContent = `${favCount} ★`;
-    els.kpiAverage.textContent = completed > 0
-      ? `${Math.round(bestPctSum / completed)}% (${formatGrade20(Math.round(bestPctSum / completed))}/20)`
-      : '—';
+    if (completed > 0) {
+      const avg = Math.round(bestPctSum / completed);
+      els.kpiAverage.textContent = `${avg}% (${formatGrade20(avg)}/20)`;
+    } else {
+      els.kpiAverage.textContent = '—';
+    }
   }
 
-  function applyFilters(contextSims) {
+  function applyFilters(sectionSims) {
     const query = state.filters.search.trim().toLowerCase();
-    return contextSims.filter(function (sim) {
-      if (state.filters.tipo !== 'all' && sim.tipo !== state.filters.tipo) return false;
+    return sectionSims.filter(function (sim) {
+      if (state.filters.onlyFavorites && !state.favorites.has(String(sim.id))) return false;
+      if (state.activeSection === 'testes' && state.filters.tipo !== 'all' && sim.tipo !== state.filters.tipo) {
+        return false;
+      }
       if (query) {
-        const haystack = [sim.titulo, cleanTitle(sim.titulo), sim.unidades, sim.autor, sim.courseSigla, sim.teste]
+        const hay = [sim.titulo, cleanTitle(sim.titulo), sim.unidades, sim.autor, sim.teste]
           .filter(Boolean)
           .join(' ')
           .toLowerCase();
-        if (!haystack.includes(query)) return false;
+        if (!hay.includes(query)) return false;
       }
       return true;
     });
@@ -800,94 +948,32 @@
   function getTestSortWeight(testeName) {
     const lower = String(testeName || '').toLowerCase();
     if (lower.includes('exame') || lower.includes('recurso')) return 10000;
-    const match = lower.match(/teste\s*(\d+)/);
-    return match ? parseInt(match[1], 10) : 0;
+    const m = lower.match(/teste\s*(\d+)/);
+    return m ? parseInt(m[1], 10) : 0;
   }
 
-  function groupSimulators(sims) {
-    const useCoursePrefix = state.activeView === 'all' || state.activeView === 'favorites';
-    const groupsMap = new Map();
-
+  function groupByTeste(sims) {
+    const map = new Map();
     for (let i = 0; i < sims.length; i++) {
       const sim = sims[i];
-      const testeLabel = sim.teste || 'Geral';
-      const groupKey = useCoursePrefix ? `${sim.courseSigla} · ${testeLabel}` : testeLabel;
-      if (!groupsMap.has(groupKey)) {
-        groupsMap.set(groupKey, { key: groupKey, testeLabel, courseSigla: sim.courseSigla, sims: [] });
-      }
-      groupsMap.get(groupKey).sims.push(sim);
+      const key = sim.teste || 'Geral';
+      if (!map.has(key)) map.set(key, { key, sims: [] });
+      map.get(key).sims.push(sim);
     }
-
-    const groups = Array.from(groupsMap.values());
+    const groups = Array.from(map.values());
     groups.sort(function (a, b) {
-      const wa = getTestSortWeight(a.testeLabel);
-      const wb = getTestSortWeight(b.testeLabel);
+      const wa = getTestSortWeight(a.key);
+      const wb = getTestSortWeight(b.key);
       if (wa !== wb) return wb - wa;
       return a.key.localeCompare(b.key, 'pt');
     });
     return groups;
   }
 
-  function buildCardHtml(sim) {
-    const st = sim.stats;
-    const isFav = state.favorites.has(String(sim.id));
-    const isExam = String(sim.tipo || '').toLowerCase() === 'exame';
-    const courseColor = escapeHtml(sim.courseColor || '#2563eb');
-    const tipoClass = getTipoBadgeClass(sim.tipo);
-    const safeHref = getSimulatorUrl(sim);
-    const displayTitle = cleanTitle(sim.titulo);
-    const numPerguntasText =
-      typeof sim.numPerguntas === 'number' && sim.numPerguntas > 0
-        ? `${sim.numPerguntas} perguntas`
-        : 'N.º de perguntas N/D';
-
-    let statsHtml = '';
-    if (st.attemptsCount > 0) {
-      statsHtml = `
-        <div class="sim-stats">
-          <div class="sim-stats-row">
-            <span>Melhor: <strong>${st.bestPct}% (${formatGrade20(st.bestPct)}/20)</strong></span>
-            <span>${st.attemptsCount} ${st.attemptsCount === 1 ? 'tentativa' : 'tentativas'}</span>
-          </div>
-          <div class="progress-track">
-            <div class="progress-fill ${getPerformanceClass(st.bestPct)}" style="width: ${st.bestPct}%;"></div>
-          </div>
-        </div>
-      `;
-    } else {
-      statsHtml = `<div class="sim-stats"><span class="sim-unstarted">Por iniciar</span></div>`;
-    }
-
-    return `
-      <article class="sim-card ${isExam ? 'is-exam' : ''}">
-        <div class="sim-card-top">
-          <div class="sim-badges">
-            ${state.activeView === 'all' || state.activeView === 'favorites' ? `<span class="badge badge-uc" style="background-color: ${courseColor};">${escapeHtml(sim.courseSigla)}</span>` : ''}
-            ${sim.tipo ? `<span class="badge ${tipoClass}">${escapeHtml(sim.tipo)}</span>` : ''}
-          </div>
-          <button type="button" class="star-btn ${isFav ? 'is-fav' : ''}" data-fav-id="${escapeHtml(sim.id)}" aria-label="${isFav ? 'Remover dos fixados' : 'Fixar simulador'}">${isFav ? '★' : '☆'}</button>
-        </div>
-
-        <h3 class="sim-title">${escapeHtml(displayTitle)}</h3>
-
-        <div class="sim-meta">
-          <span>❓ ${escapeHtml(numPerguntasText)}</span>
-          ${sim.unidades ? `<span>📘 ${escapeHtml(sim.unidades)}</span>` : ''}
-          ${sim.autor ? `<span>✍️ ${escapeHtml(sim.autor)}</span>` : ''}
-        </div>
-
-        ${statsHtml}
-
-        <a class="btn btn-primary btn-full sim-open-link" data-sim-id="${escapeHtml(sim.id)}" href="${escapeHtml(safeHref)}">Abrir Simulador</a>
-      </article>
-    `;
-  }
-
   function buildListRowHtml(sim) {
     const st = sim.stats;
     const isFav = state.favorites.has(String(sim.id));
-    const isExam = String(sim.tipo || '').toLowerCase() === 'exame';
-    const courseColor = escapeHtml(sim.courseColor || '#2563eb');
+    const isExam = isExamSim(sim);
     const tipoClass = getTipoBadgeClass(sim.tipo);
     const safeHref = getSimulatorUrl(sim);
     const displayTitle = cleanTitle(sim.titulo);
@@ -901,10 +987,10 @@
         <div class="sim-row-progress">
           <div class="sim-stats-row">
             <strong>${st.bestPct}% (${formatGrade20(st.bestPct)}/20)</strong>
-            <span>${st.attemptsCount}x</span>
+            <span>${st.attemptsCount} ${st.attemptsCount === 1 ? 'tentativa' : 'tentativas'}</span>
           </div>
           <div class="progress-track">
-            <div class="progress-fill ${getPerformanceClass(st.bestPct)}" style="width: ${st.bestPct}%;"></div>
+            <div class="progress-fill ${getPerformanceClass(st.bestPct)}" style="width:${st.bestPct}%;"></div>
           </div>
         </div>
       `
@@ -912,18 +998,17 @@
 
     return `
       <article class="sim-row ${isExam ? 'is-exam' : ''}">
-        <button type="button" class="star-btn ${isFav ? 'is-fav' : ''}" data-fav-id="${escapeHtml(sim.id)}" aria-label="${isFav ? 'Remover dos fixados' : 'Fixar simulador'}">${isFav ? '★' : '☆'}</button>
+        <button type="button" class="star-btn ${isFav ? 'is-fav' : ''}" data-fav-id="${escapeHtml(sim.id)}" aria-label="${isFav ? 'Remover dos fixados' : 'Fixar simulador'}" title="${isFav ? 'Remover dos fixados' : 'Fixar simulador'}">${isFav ? '★' : '☆'}</button>
 
         <div class="sim-row-main">
           <div class="sim-row-header">
-            ${state.activeView === 'all' || state.activeView === 'favorites' ? `<span class="badge badge-uc" style="background-color: ${courseColor};">${escapeHtml(sim.courseSigla)}</span>` : ''}
             ${sim.tipo ? `<span class="badge ${tipoClass}">${escapeHtml(sim.tipo)}</span>` : ''}
             <h3 class="sim-row-title">${escapeHtml(displayTitle)}</h3>
           </div>
           <div class="sim-meta">
-            <span>❓ ${escapeHtml(numPerguntasText)}</span>
-            ${sim.unidades ? `<span>📘 ${escapeHtml(sim.unidades)}</span>` : ''}
-            ${sim.autor ? `<span>✍️ ${escapeHtml(sim.autor)}</span>` : ''}
+            <span>${escapeHtml(numPerguntasText)}</span>
+            ${sim.unidades ? `<span>${escapeHtml(sim.unidades)}</span>` : ''}
+            ${sim.autor ? `<span>por ${escapeHtml(sim.autor)}</span>` : ''}
           </div>
         </div>
 
@@ -937,22 +1022,30 @@
   }
 
   function hasActiveFilters() {
-    return state.filters.tipo !== 'all' || state.filters.search.trim() !== '';
+    return (
+      state.filters.onlyFavorites ||
+      state.filters.search.trim() !== '' ||
+      (state.activeSection === 'testes' && state.filters.tipo !== 'all')
+    );
   }
 
-  function renderSimulators(filteredSims, contextSimsCount) {
+  function renderSimulatorsList(filteredSims, totalInSection) {
     if (filteredSims.length === 0) {
       els.simulatorsContainer.innerHTML = '';
       els.emptyState.classList.remove('hidden');
 
-      if (state.activeView === 'favorites' && contextSimsCount === 0) {
+      if (totalInSection === 0) {
+        els.emptyTitle.textContent =
+          state.activeSection === 'exame'
+            ? 'Sem exames finais nesta cadeira'
+            : 'Sem testes de treino nesta cadeira';
+        els.emptyMessage.textContent =
+          'Ainda não existem simuladores nesta secção. Experimenta a outra secção na barra lateral.';
+        els.resetFiltersBtn.classList.add('hidden');
+      } else if (state.filters.onlyFavorites) {
         els.emptyTitle.textContent = 'Sem simuladores fixados';
-        els.emptyMessage.textContent = 'Clica na estrela (☆) de qualquer simulador para o fixar aqui.';
-        els.resetFiltersBtn.classList.add('hidden');
-      } else if (contextSimsCount === 0) {
-        els.emptyTitle.textContent = 'Ainda não existem simuladores disponíveis';
-        els.emptyMessage.textContent = 'Adiciona ficheiros HTML na pasta simuladores/ e corre o scanner.';
-        els.resetFiltersBtn.classList.add('hidden');
+        els.emptyMessage.textContent = 'Clica na estrela (☆) junto a qualquer simulador para o fixar aqui.';
+        els.resetFiltersBtn.classList.remove('hidden');
       } else {
         els.emptyTitle.textContent = 'Nenhum simulador encontrado';
         els.emptyMessage.textContent = 'Nenhum simulador corresponde aos filtros aplicados.';
@@ -962,28 +1055,28 @@
     }
 
     els.emptyState.classList.add('hidden');
-    const groups = groupSimulators(filteredSims);
+    const groups = groupByTeste(filteredSims);
     const expandAll = hasActiveFilters();
     let html = '';
 
     for (let g = 0; g < groups.length; g++) {
       const group = groups[g];
-      const sortedSims = sortSimsWithinGroup(group.sims);
-      const completedCount = sortedSims.filter(function (s) { return s.stats.attemptsCount > 0; }).length;
-      const pct = sortedSims.length > 0 ? Math.round((completedCount / sortedSims.length) * 100) : 0;
+      const sorted = sortSimsWithinGroup(group.sims);
+      const completed = sorted.filter(function (s) { return s.stats.attemptsCount > 0; }).length;
+      const pct = sorted.length > 0 ? Math.round((completed / sorted.length) * 100) : 0;
 
       const unitsSet = new Set();
-      for (let i = 0; i < sortedSims.length; i++) {
-        if (sortedSims[i].unidades) unitsSet.add(sortedSims[i].unidades);
+      for (let i = 0; i < sorted.length; i++) {
+        if (sorted[i].unidades) unitsSet.add(sorted[i].unidades);
       }
       const unitsText = unitsSet.size > 0 ? Array.from(unitsSet).join(' · ') : '';
       const isOpen = expandAll || g === 0;
 
-      let itemsHtml = state.viewMode === 'list' ? '<div class="simulators-list">' : '<div class="simulators-grid">';
-      for (let i = 0; i < sortedSims.length; i++) {
-        itemsHtml += state.viewMode === 'list' ? buildListRowHtml(sortedSims[i]) : buildCardHtml(sortedSims[i]);
+      let rowsHtml = '<div class="simulators-list">';
+      for (let i = 0; i < sorted.length; i++) {
+        rowsHtml += buildListRowHtml(sorted[i]);
       }
-      itemsHtml += '</div>';
+      rowsHtml += '</div>';
 
       html += `
         <details class="test-accordion" ${isOpen ? 'open' : ''}>
@@ -994,13 +1087,13 @@
               ${unitsText ? `<span class="test-summary-units">${escapeHtml(unitsText)}</span>` : ''}
             </div>
             <div class="test-summary-right">
-              <span class="test-summary-count">${completedCount}/${sortedSims.length} concluídos</span>
+              <span class="test-summary-count">${completed}/${sorted.length} concluídos</span>
               <div class="progress-track test-summary-progress">
-                <div class="progress-fill ${getPerformanceClass(pct)}" style="width: ${pct}%;"></div>
+                <div class="progress-fill ${getPerformanceClass(pct)}" style="width:${pct}%;"></div>
               </div>
             </div>
           </summary>
-          <div class="test-accordion-body">${itemsHtml}</div>
+          <div class="test-accordion-body">${rowsHtml}</div>
         </details>
       `;
     }
@@ -1008,7 +1101,67 @@
     els.simulatorsContainer.innerHTML = html;
   }
 
-  /* ==================== PAINEL DE MODERAÇÃO (ADMIN) ==================== */
+  function renderCourseView() {
+    const course = state.courses.find(function (c) { return c.id === state.activeCourseId; });
+    if (!course) {
+      openHub();
+      return;
+    }
+
+    const enriched = getEnrichedSimulators();
+    const courseSims = enriched.filter(function (s) { return s.courseId === course.id; });
+    const testesSims = courseSims.filter(function (s) { return !isExamSim(s); });
+    const exameSims = courseSims.filter(function (s) { return isExamSim(s); });
+
+    renderCourseSidebar(course, testesSims.length, exameSims.length);
+
+    els.viewTitle.textContent = SECTION_LABELS[state.activeSection] || 'Simuladores';
+    els.viewSubtitle.textContent = `${course.sigla} · ${course.nome}`;
+
+    const isSoon = state.activeSection === 'powerpoint' || state.activeSection === 'resumos';
+    els.studentWorkspace.classList.toggle('hidden', isSoon);
+    els.soonState.classList.toggle('hidden', !isSoon);
+
+    if (isSoon) {
+      if (state.activeSection === 'powerpoint') {
+        els.soonTitle.textContent = `PowerPoints de ${course.sigla}`;
+        els.soonMessage.textContent =
+          'Os slides organizados das aulas desta cadeira vão aparecer aqui em breve.';
+      } else {
+        els.soonTitle.textContent = `Resumos de ${course.sigla}`;
+        els.soonMessage.textContent =
+          'As folhas de resumo e apontamentos desta cadeira vão aparecer aqui em breve.';
+      }
+      els.soonGoTests.textContent =
+        testesSims.length > 0 ? 'Ir para Testes de Treino' : 'Ir para Exame Final de Treino';
+      return;
+    }
+
+    const sectionSims = state.activeSection === 'exame' ? exameSims : testesSims;
+
+    // Mostrar filtro de Tipo apenas em Testes de Treino (em Exame todos são "Exame")
+    els.filterTipo.classList.toggle('hidden', state.activeSection === 'exame');
+
+    renderContinueBannerForCourse(courseSims);
+    renderKpis(sectionSims);
+
+    const filtered = applyFilters(sectionSims);
+    renderSimulatorsList(filtered, sectionSims.length);
+  }
+
+  /* ==================== ECRÃ 4 · PAINEL DE MODERAÇÃO ==================== */
+
+  function openAdmin(fromScreen) {
+    if (!state.profile || state.profile.role !== 'admin') return;
+    state.adminReturnScreen = fromScreen || (state.activeCourseId ? 'course' : 'hub');
+    closeMobileSidebar();
+    setScreen('admin');
+    if (!state.admin.loaded) {
+      loadAdminData();
+    } else {
+      renderAdminPanel();
+    }
+  }
 
   async function loadAdminData() {
     if (!state.profile || state.profile.role !== 'admin') return;
@@ -1047,24 +1200,15 @@
     const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
     const activeUsers = new Set();
     for (let i = 0; i < attempts.length; i++) {
-      const t = new Date(attempts[i].completed_at).getTime();
-      if (t >= sevenDaysAgo) activeUsers.add(attempts[i].user_id);
+      if (new Date(attempts[i].completed_at).getTime() >= sevenDaysAgo) {
+        activeUsers.add(attempts[i].user_id);
+      }
     }
     els.adminKpiActive.textContent = String(activeUsers.size);
 
     for (let i = 0; i < els.adminTabBtns.length; i++) {
       const btn = els.adminTabBtns[i];
       btn.classList.toggle('active', btn.getAttribute('data-admin-tab') === state.admin.tab);
-    }
-
-    const q = state.admin.search.trim().toLowerCase();
-    const simById = new Map();
-    for (let i = 0; i < state.simulators.length; i++) {
-      simById.set(state.simulators[i].id, state.simulators[i]);
-    }
-    const profileById = new Map();
-    for (let i = 0; i < profiles.length; i++) {
-      profileById.set(profiles[i].id, profiles[i]);
     }
 
     els.adminSearchInput.classList.toggle('hidden', state.admin.tab === 'publish');
@@ -1084,21 +1228,30 @@
             state.courses.push(res.newCourse);
           }
           if (res && res.simulator) {
-            const course = state.courses.find(function (c) { return c.ficheiro === 'data/' + (res.newCourse ? res.newCourse.id : res.path.split('/')[1]) + '.json'; }) ||
-              state.courses.find(function (c) { return c.id === res.path.split('/')[1]; });
+            const ucId = res.path.split('/')[1];
+            const course = state.courses.find(function (c) { return c.id === ucId; });
             const enriched = Object.assign({}, res.simulator, {
-              courseId: course ? course.id : res.path.split('/')[1],
-              courseSigla: course ? course.sigla : res.path.split('/')[1].toUpperCase(),
+              courseId: course ? course.id : ucId,
+              courseSigla: course ? course.sigla : ucId.toUpperCase(),
               courseColor: course ? course.cor : '#2563eb',
             });
             const idx = state.simulators.findIndex(function (s) { return s.caminho === enriched.caminho; });
             if (idx >= 0) state.simulators[idx] = enriched;
             else state.simulators.push(enriched);
-            renderSidebar(state.simulators.map(function (sim) { return Object.assign({}, sim, { stats: getSimulatorStats(sim) }); }));
           }
         },
       });
       return;
+    }
+
+    const q = state.admin.search.trim().toLowerCase();
+    const simById = new Map();
+    for (let i = 0; i < state.simulators.length; i++) {
+      simById.set(state.simulators[i].id, state.simulators[i]);
+    }
+    const profileById = new Map();
+    for (let i = 0; i < profiles.length; i++) {
+      profileById.set(profiles[i].id, profiles[i]);
     }
 
     if (state.admin.tab === 'students') {
@@ -1298,7 +1451,6 @@
       return;
     }
 
-    // Resumo por simulador
     const bySim = new Map();
     for (let i = 0; i < userAtts.length; i++) {
       const a = userAtts[i];
@@ -1308,8 +1460,7 @@
           teste: a.teste,
           count: 0,
           bestPct: a.pct,
-          lastPct: a.pct, // ordenado desc
-          lastAt: a.completed_at,
+          lastPct: a.pct,
         });
       }
       const entry = bySim.get(a.simulator_id);
@@ -1385,33 +1536,28 @@
     els.studentDetailModal.classList.remove('hidden');
   }
 
-  /* ==================== RENDER ALL ==================== */
-
-  function renderAll() {
-    const enrichedSims = state.simulators.map(function (sim) {
-      return Object.assign({}, sim, { stats: getSimulatorStats(sim) });
-    });
-
-    renderSidebar(enrichedSims);
-
-    const isAdminView = state.activeView === 'admin';
-    els.studentWorkspace.classList.toggle('hidden', isAdminView);
-    els.adminWorkspace.classList.toggle('hidden', !isAdminView);
-
-    if (isAdminView) {
-      if (state.admin.loaded) renderAdminPanel();
-      return;
-    }
-
-    renderViewHeader();
-    renderContinueBanner(enrichedSims);
-    const contextSims = getContextSimulators(enrichedSims);
-    renderKpis(contextSims);
-    const filteredSims = applyFilters(contextSims);
-    renderSimulators(filteredSims, contextSims.length);
+  function renderCurrentScreen() {
+    if (state.screen === 'hub') renderHub();
+    else if (state.screen === 'course') renderCourseView();
+    else if (state.screen === 'admin' && state.admin.loaded) renderAdminPanel();
   }
 
-  /* ==================== EXPORTAR / IMPORTAR ==================== */
+  /* ==================== EDITAR PERFIL + EXPORTAR/IMPORTAR ==================== */
+
+  function openEditProfileModal() {
+    if (!state.profile) return;
+    state.editAvatar.bg = state.profile.avatar_bg || '#2563eb';
+    state.editAvatar.emoji = state.profile.avatar_emoji || '🎓';
+    state.editAvatar.img = state.profile.avatar_img || null;
+    els.editDisplayName.value = state.profile.display_name || '';
+    els.editProfileError.classList.add('hidden');
+    refreshEditAvatar();
+    els.editProfileModal.classList.remove('hidden');
+  }
+
+  function closeEditProfileModal() {
+    els.editProfileModal.classList.add('hidden');
+  }
 
   function exportProgress() {
     const catalogKeys = new Set();
@@ -1481,18 +1627,15 @@
         const k = entries[i][0];
         const v = entries[i][1];
         if (typeof v === 'string' && k !== window.PortalSync.OWNER_UID_KEY) {
-          safeLocalStorageSet(k, v);
+          safeSet(k, v);
         }
       }
 
-      const themeVal = safeLocalStorageGet(THEME_STORAGE_KEY);
+      const themeVal = safeGet(THEME_STORAGE_KEY);
       if (themeVal !== null) {
         document.documentElement.classList.toggle('dark-mode', themeVal === 'true');
-        updateThemeButton();
       }
       state.favorites = loadFavorites();
-      const savedMode = safeLocalStorageGet(VIEW_MODE_KEY);
-      if (savedMode) setViewMode(savedMode, false);
 
       if (state.user) {
         try {
@@ -1500,7 +1643,7 @@
           await window.PortalSync.syncUserStateToCloud(state.user.id, {
             favorites: Array.from(state.favorites),
             dark_mode: document.documentElement.classList.contains('dark-mode'),
-            view_mode: state.viewMode,
+            view_mode: 'list',
           });
           showToast('Progresso importado e sincronizado na nuvem ✓');
         } catch (err) {
@@ -1508,7 +1651,7 @@
         }
       }
 
-      renderAll();
+      renderCurrentScreen();
     };
     reader.readAsText(file);
   }
@@ -1517,28 +1660,30 @@
 
   function bindEvents() {
     refreshSignupAvatar = setupAvatarBuilder(
-      'signup',
       state.signupAvatar,
       els.signupAvatarPreview,
       els.signupColorPalette,
+      els.signupColorCustom,
       els.signupEmojiPalette,
+      els.signupEmojiCustom,
       els.signupPhotoBtn,
       els.signupPhotoClear,
       els.signupPhotoInput
     );
 
     refreshEditAvatar = setupAvatarBuilder(
-      'edit',
       state.editAvatar,
       els.editAvatarPreview,
       els.editColorPalette,
+      els.editColorCustom,
       els.editEmojiPalette,
+      els.editEmojiCustom,
       els.editPhotoBtn,
       els.editPhotoClear,
       els.editPhotoInput
     );
 
-    // Gate: clique num perfil ou em Criar Perfil
+    // Auth Gate
     els.profilesGrid.addEventListener('click', function (e) {
       const createBtn = e.target.closest('[data-action="create-profile"]');
       if (createBtn) {
@@ -1552,13 +1697,8 @@
       if (found) openLoginForProfile(found);
     });
 
-    els.loginBackBtn.addEventListener('click', function () {
-      showGateView('profiles');
-    });
-
-    els.signupBackBtn.addEventListener('click', function () {
-      showGateView('profiles');
-    });
+    els.loginBackBtn.addEventListener('click', function () { showGateView('profiles'); });
+    els.signupBackBtn.addEventListener('click', function () { showGateView('profiles'); });
 
     els.signupName.addEventListener('input', function (e) {
       const norm = window.PortalDB.normalizeUsername(e.target.value);
@@ -1577,7 +1717,7 @@
           state.selectedLoginProfile.username,
           els.loginPassword.value
         );
-        await enterAuthenticatedApp(res.session);
+        await enterAuthenticatedApp(res.session, { freshLogin: true });
       } catch (err) {
         els.loginError.textContent = /invalid login credentials/i.test(err.message || '')
           ? 'Palavra-passe incorreta.'
@@ -1612,7 +1752,7 @@
           avatarEmoji: state.signupAvatar.emoji,
           avatarImg: state.signupAvatar.img,
         });
-        await enterAuthenticatedApp(res.session);
+        await enterAuthenticatedApp(res.session, { freshLogin: true });
         showToast('Perfil criado com sucesso!');
       } catch (err) {
         els.signupError.textContent = err.message || 'Erro ao criar perfil.';
@@ -1623,68 +1763,42 @@
       }
     });
 
-    // Sidebar + App
-    els.themeToggle.addEventListener('click', toggleTheme);
+    // Hub de Cadeiras
+    els.hubThemeToggle.addEventListener('click', toggleTheme);
+    els.hubEditProfileBtn.addEventListener('click', openEditProfileModal);
+    els.hubLogoutBtn.addEventListener('click', handleLogout);
+    els.hubAdminBtn.addEventListener('click', function () { openAdmin('hub'); });
+
+    els.coursesGrid.addEventListener('click', function (e) {
+      const tile = e.target.closest('.course-tile[data-course-id]');
+      if (!tile || tile.disabled) return;
+      openCourse(tile.getAttribute('data-course-id'), null);
+    });
+
+    // Sidebar e Página da Cadeira
+    els.sidebarToggle.addEventListener('click', toggleSidebarCollapse);
     els.sidebarOpen.addEventListener('click', openMobileSidebar);
     els.sidebarClose.addEventListener('click', closeMobileSidebar);
     els.sidebarOverlay.addEventListener('click', closeMobileSidebar);
+    els.themeToggle.addEventListener('click', toggleTheme);
+    els.editProfileBtn.addEventListener('click', openEditProfileModal);
     els.logoutBtn.addEventListener('click', handleLogout);
+    els.changeCourseBtn.addEventListener('click', openHub);
+    els.navAdminBtn.addEventListener('click', function () { openAdmin('course'); });
 
-    els.sidebar.addEventListener('click', function (e) {
-      const navBtn = e.target.closest('.nav-item[data-view]');
-      if (!navBtn) return;
-      const viewId = navBtn.getAttribute('data-view');
-      if (viewId) setActiveView(viewId);
-    });
-
-    // Editar Perfil
-    els.editProfileBtn.addEventListener('click', function () {
-      if (!state.profile) return;
-      state.editAvatar.bg = state.profile.avatar_bg || '#2563eb';
-      state.editAvatar.emoji = state.profile.avatar_emoji || '🎓';
-      state.editAvatar.img = state.profile.avatar_img || null;
-      els.editDisplayName.value = state.profile.display_name || '';
-      els.editProfileError.classList.add('hidden');
-      refreshEditAvatar();
-      els.editProfileModal.classList.remove('hidden');
-    });
-
-    function closeEditModal() {
-      els.editProfileModal.classList.add('hidden');
+    for (let i = 0; i < els.sectionNavBtns.length; i++) {
+      els.sectionNavBtns[i].addEventListener('click', function (e) {
+        setCourseSection(e.currentTarget.getAttribute('data-section'));
+      });
     }
 
-    els.editProfileClose.addEventListener('click', closeEditModal);
-    els.editProfileCancel.addEventListener('click', closeEditModal);
-    els.editProfileModal.addEventListener('click', function (e) {
-      if (e.target === els.editProfileModal) closeEditModal();
+    els.soonGoTests.addEventListener('click', function () {
+      const courseSims = state.simulators.filter(function (s) { return s.courseId === state.activeCourseId; });
+      const hasTestes = courseSims.some(function (s) { return !isExamSim(s); });
+      setCourseSection(hasTestes ? 'testes' : 'exame');
     });
 
-    els.editProfileForm.addEventListener('submit', async function (e) {
-      e.preventDefault();
-      if (!state.user) return;
-      els.editProfileError.classList.add('hidden');
-      els.editProfileSave.disabled = true;
-
-      try {
-        const updated = await window.PortalDB.updateMyProfile(state.user.id, {
-          display_name: els.editDisplayName.value,
-          avatar_bg: state.editAvatar.bg,
-          avatar_emoji: state.editAvatar.emoji,
-          avatar_img: state.editAvatar.img,
-        });
-        state.profile = updated;
-        renderSidebarUser();
-        closeEditModal();
-        showToast('Perfil atualizado ✓');
-      } catch (err) {
-        els.editProfileError.textContent = err.message || 'Erro ao atualizar perfil.';
-        els.editProfileError.classList.remove('hidden');
-      } finally {
-        els.editProfileSave.disabled = false;
-      }
-    });
-
-    // Controlos de Simuladores
+    // Controlos de Lista
     els.continueDismiss.addEventListener('click', function () {
       state.continueDismissed = true;
       els.continueBanner.classList.add('hidden');
@@ -1692,25 +1806,30 @@
 
     els.searchInput.addEventListener('input', function (e) {
       state.filters.search = e.target.value;
-      renderAll();
+      renderCourseView();
     });
 
     els.filterTipo.addEventListener('change', function (e) {
       state.filters.tipo = e.target.value;
-      renderAll();
+      renderCourseView();
     });
 
     els.sortSelect.addEventListener('change', function (e) {
       state.filters.sort = e.target.value;
-      renderAll();
+      renderCourseView();
     });
 
-    for (let i = 0; i < els.viewToggleBtns.length; i++) {
-      els.viewToggleBtns[i].addEventListener('click', function (e) {
-        setViewMode(e.currentTarget.getAttribute('data-mode'), true);
-        renderAll();
-      });
-    }
+    els.favoritesToggle.addEventListener('click', function () {
+      state.filters.onlyFavorites = !state.filters.onlyFavorites;
+      els.favoritesToggle.classList.toggle('active', state.filters.onlyFavorites);
+      els.favoritesToggle.setAttribute('aria-pressed', state.filters.onlyFavorites ? 'true' : 'false');
+      renderCourseView();
+    });
+
+    els.resetFiltersBtn.addEventListener('click', function () {
+      resetFiltersState();
+      renderCourseView();
+    });
 
     els.simulatorsContainer.addEventListener('click', function (e) {
       const starBtn = e.target.closest('.star-btn[data-fav-id]');
@@ -1728,16 +1847,7 @@
       }
     });
 
-    els.resetFiltersBtn.addEventListener('click', function () {
-      state.filters.tipo = 'all';
-      state.filters.search = '';
-      state.filters.sort = 'default';
-      els.searchInput.value = '';
-      els.filterTipo.value = 'all';
-      els.sortSelect.value = 'default';
-      renderAll();
-    });
-
+    // Exportar / Importar
     els.exportBtn.addEventListener('click', exportProgress);
     els.importBtn.addEventListener('click', function () {
       els.importFileInput.value = '';
@@ -1747,7 +1857,16 @@
       handleImportFile(e.target.files && e.target.files[0]);
     });
 
-    // Painel de Moderação
+    // Moderação
+    els.adminBackBtn.addEventListener('click', function () {
+      if (state.adminReturnScreen === 'course' && state.activeCourseId) {
+        setScreen('course');
+        renderCourseView();
+      } else {
+        openHub();
+      }
+    });
+
     els.adminRefreshBtn.addEventListener('click', loadAdminData);
 
     for (let i = 0; i < els.adminTabBtns.length; i++) {
@@ -1777,7 +1896,7 @@
           await window.PortalDB.deleteSimulator(courseId, simId);
           state.simulators = state.simulators.filter(function (s) { return s.id !== simId; });
           showToast('Simulador removido do GitHub ✓ (Pages atualiza em ~45s)');
-          renderAll();
+          renderAdminPanel();
         } catch (err) {
           showToast(err.message || 'Erro ao apagar simulador.');
           delBtn.disabled = false;
@@ -1785,11 +1904,45 @@
         }
         return;
       }
+
       const row = e.target.closest('[data-student-id]');
       if (!row) return;
       openStudentDetail(row.getAttribute('data-student-id'));
     });
 
+    // Modal Editar Perfil
+    els.editProfileClose.addEventListener('click', closeEditProfileModal);
+    els.editProfileCancel.addEventListener('click', closeEditProfileModal);
+    els.editProfileModal.addEventListener('click', function (e) {
+      if (e.target === els.editProfileModal) closeEditProfileModal();
+    });
+
+    els.editProfileForm.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      if (!state.user) return;
+      els.editProfileError.classList.add('hidden');
+      els.editProfileSave.disabled = true;
+
+      try {
+        const updated = await window.PortalDB.updateMyProfile(state.user.id, {
+          display_name: els.editDisplayName.value,
+          avatar_bg: state.editAvatar.bg,
+          avatar_emoji: state.editAvatar.emoji,
+          avatar_img: state.editAvatar.img,
+        });
+        state.profile = updated;
+        renderUserIdentity();
+        closeEditProfileModal();
+        showToast('Perfil atualizado ✓');
+      } catch (err) {
+        els.editProfileError.textContent = err.message || 'Erro ao atualizar perfil.';
+        els.editProfileError.classList.remove('hidden');
+      } finally {
+        els.editProfileSave.disabled = false;
+      }
+    });
+
+    // Modal Detalhe do Aluno
     els.studentDetailClose.addEventListener('click', function () {
       els.studentDetailModal.classList.add('hidden');
     });
@@ -1797,30 +1950,30 @@
       if (e.target === els.studentDetailModal) els.studentDetailModal.classList.add('hidden');
     });
 
+    // Fechar modais ou drawer com Escape
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      if (!els.editProfileModal.classList.contains('hidden')) closeEditProfileModal();
+      else if (!els.studentDetailModal.classList.contains('hidden')) els.studentDetailModal.classList.add('hidden');
+      else if (els.sidebar.classList.contains('open')) closeMobileSidebar();
+    });
+
     window.addEventListener('storage', function (e) {
       if (e.key === THEME_STORAGE_KEY) {
-        document.documentElement.classList.toggle('dark-mode', e.newValue === 'true');
-        updateThemeButton();
+        document.documentElement.classList.toggle('dark-mode', e.newValue !== 'false');
       }
-      if (state.user) renderAll();
+      if (e.key === FAVORITES_KEY) {
+        state.favorites = loadFavorites();
+      }
+      if (state.user) renderCurrentScreen();
     });
 
     window.addEventListener('focus', function () {
-      if (state.user) renderAll();
+      if (state.user) renderCurrentScreen();
     });
   }
 
-  function resolveInitialView(courses) {
-    const savedView = safeLocalStorageGet(ACTIVE_VIEW_KEY);
-    if (savedView === 'favorites' || savedView === 'all') {
-      if (courses.length === 1 && savedView === 'all') return courses[0].id;
-      return savedView;
-    }
-    if (savedView && courses.some(function (c) { return c.id === savedView; })) {
-      return savedView;
-    }
-    return courses.length === 1 ? courses[0].id : 'all';
-  }
+  /* ==================== CATÁLOGO E ARRANQUE ==================== */
 
   async function loadCatalog() {
     const coursesRes = await fetch('data/courses.json', { cache: 'no-store' });
@@ -1832,16 +1985,21 @@
 
     const courseSimArrays = await Promise.all(
       courses.map(async function (course) {
-        const res = await fetch(course.ficheiro, { cache: 'no-store' });
-        if (!res.ok) throw new Error(`HTTP ${res.status} ao carregar ${course.ficheiro}`);
-        const sims = await res.json();
-        return sims.map(function (sim) {
-          return Object.assign({}, sim, {
-            courseId: course.id,
-            courseSigla: course.sigla,
-            courseColor: course.cor,
+        try {
+          const res = await fetch(course.ficheiro, { cache: 'no-store' });
+          if (!res.ok) return [];
+          const sims = await res.json();
+          if (!Array.isArray(sims)) return [];
+          return sims.map(function (sim) {
+            return Object.assign({}, sim, {
+              courseId: course.id,
+              courseSigla: course.sigla,
+              courseColor: course.cor,
+            });
           });
-        });
+        } catch (e) {
+          return [];
+        }
       })
     );
 
@@ -1849,12 +2007,11 @@
   }
 
   async function init() {
-    updateThemeButton();
+    applySidebarCollapsed(safeGet(SIDEBAR_COLLAPSED_KEY) === 'true');
     bindEvents();
 
     if (window.location.protocol === 'file:') {
-      els.authGate.classList.add('hidden');
-      els.appShell.classList.remove('hidden');
+      setScreen('course');
       showErrorBanner(
         '<strong>Acesso via ficheiro local (<code>file://</code>) detetado</strong>' +
           'Inicia um servidor local (<code>python -m http.server 8000</code>) e abre <code>http://localhost:8000</code>.'
@@ -1878,13 +2035,14 @@
     try {
       const session = await window.PortalDB.getSession();
       if (session && session.user) {
-        await enterAuthenticatedApp(session);
+        await enterAuthenticatedApp(session, { freshLogin: false });
         return;
       }
     } catch (err) {
       console.warn('Sessão anterior inválida:', err.message);
     }
 
+    setScreen('auth');
     showGateView('profiles');
     await renderNetflixProfiles();
   }

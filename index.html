@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-PT">
+<html lang="pt-PT" class="dark-mode">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -13,148 +13,126 @@
         var val = localStorage.getItem(key);
         if (val === null) {
           localStorage.setItem(key, 'true');
-          document.documentElement.classList.add('dark-mode');
-        } else if (val === 'true') {
-          document.documentElement.classList.add('dark-mode');
-        } else {
+        } else if (val === 'false') {
           document.documentElement.classList.remove('dark-mode');
         }
-      } catch (e) {
-        document.documentElement.classList.add('dark-mode');
-      }
+      } catch (e) {}
     })();
   </script>
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
-  <!-- ECRÃ DE PERFIS ESTILO NETFLIX (OBRIGATÓRIO ANTES DE ENTRAR) -->
+  <!-- Ícones SVG reutilizáveis -->
+  <svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6L12 3Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-slides" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8M8 12V9M12 12V8M16 12v-2"/></symbol>
+    <symbol id="i-notes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M15 3v4h4M9 12h6M9 16h6"/></symbol>
+    <symbol id="i-practice" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11M9 12h11M9 19h11"/><path d="m3 5 1 1 2-2M3 12l1 1 2-2M3 19l1 1 2-2"/></symbol>
+    <symbol id="i-exam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 9 10-5 10 5-10 5L2 9Z"/><path d="M6 11.5V16c3.5 3 8.5 3 12 0v-4.5M22 9v6"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M5 21h14"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  </svg>
+
+  <!-- ============ ECRÃ 1 · PERFIS (AUTH GATE) ============ -->
   <section id="auth-gate" class="auth-gate" aria-label="Seleção de perfil">
     <div class="auth-gate-inner">
       <div class="auth-brand">
-        <div class="brand-badge brand-badge-lg" aria-hidden="true">ISCTE</div>
+        <img class="brand-logo brand-logo-lg" src="assets/img/favicon.svg" alt="" width="48" height="48">
         <div>
-          <h1 class="auth-brand-title">Simuladores LTDIA</h1>
-          <p class="auth-brand-sub">ISCTE-Sintra · Progresso sincronizado na nuvem</p>
+          <p class="auth-brand-title">Simuladores LTDIA</p>
+          <p class="auth-brand-sub">ISCTE-Sintra</p>
         </div>
       </div>
 
-      <!-- Vista 1: Grelha de Perfis -->
+      <!-- Vista 1: grelha de perfis -->
       <div id="gate-profiles-view" class="gate-view">
-        <h2 class="gate-heading">Quem está a estudar?</h2>
+        <h1 class="gate-heading">Quem está a estudar?</h1>
         <div id="profiles-grid" class="profiles-grid" aria-live="polite">
           <div class="profiles-loading">A carregar perfis...</div>
         </div>
-        <p id="gate-global-error" class="form-error hidden"></p>
+        <p id="gate-global-error" class="form-error hidden" role="alert"></p>
       </div>
 
-      <!-- Vista 2: Inserir Password do Perfil Selecionado (compatível com Google Autofill) -->
+      <!-- Vista 2: login do perfil selecionado -->
       <div id="gate-login-view" class="gate-card hidden">
         <div class="gate-selected-profile">
           <div id="login-avatar" class="profile-avatar-box profile-avatar-lg"></div>
           <h2 id="login-display-name" class="gate-card-title"></h2>
         </div>
-
-        <form id="login-form" class="auth-form" autocomplete="on">
+        <form id="login-form" class="auth-form" method="post" autocomplete="on">
           <div class="form-field">
             <label for="login-username">Perfil</label>
-            <input
-              id="login-username"
-              name="username"
-              type="text"
-              class="control-input input-readonly"
-              autocomplete="username"
-              readonly
-              required
-            >
+            <input id="login-username" name="username" type="text" class="control-input input-readonly" autocomplete="username" readonly required>
           </div>
-
           <div class="form-field">
             <label for="login-password">Palavra-passe</label>
-            <input
-              id="login-password"
-              name="password"
-              type="password"
-              class="control-input"
-              autocomplete="current-password"
-              placeholder="Introduz a tua palavra-passe"
-              required
-            >
+            <input id="login-password" name="password" type="password" class="control-input" autocomplete="current-password" placeholder="Introduz a tua palavra-passe" required>
           </div>
-
-          <p id="login-error" class="form-error hidden"></p>
-
+          <p id="login-error" class="form-error hidden" role="alert"></p>
           <div class="auth-form-actions">
             <button id="login-submit-btn" type="submit" class="btn btn-primary btn-full">Entrar</button>
-            <button id="login-back-btn" type="button" class="btn btn-outline btn-full">Voltar aos perfis</button>
+            <button id="login-back-btn" type="button" class="btn btn-outline btn-full">Voltar</button>
           </div>
         </form>
       </div>
 
-      <!-- Vista 3: Criar Novo Perfil -->
-      <div id="gate-signup-view" class="gate-card hidden">
-        <h2 class="gate-card-title">Criar Novo Perfil</h2>
-        <p class="gate-card-sub">Basta o teu nome, um avatar e uma palavra-passe (mínimo 6 caracteres).</p>
-
-        <form id="signup-form" class="auth-form" autocomplete="on">
+      <!-- Vista 3: criar perfil -->
+      <div id="gate-signup-view" class="gate-card gate-card-wide hidden">
+        <div>
+          <h2 class="gate-card-title">Criar Perfil</h2>
+          <p class="gate-card-sub">Escolhe um avatar, um nome e uma palavra-passe.</p>
+        </div>
+        <form id="signup-form" class="auth-form" method="post" autocomplete="on">
           <div class="avatar-builder">
             <div id="signup-avatar-preview" class="profile-avatar-box profile-avatar-lg" style="background-color:#2563eb;">🎓</div>
             <div class="avatar-builder-controls">
-              <div class="avatar-palette" id="signup-color-palette" aria-label="Escolher cor do avatar"></div>
-              <div class="avatar-emojis" id="signup-emoji-palette" aria-label="Escolher emoji do avatar"></div>
+              <fieldset class="avatar-group">
+                <legend>Cor</legend>
+                <div class="avatar-color-row">
+                  <div id="signup-color-palette" class="avatar-palette"></div>
+                  <label class="color-custom" title="Escolher outra cor">
+                    <input id="signup-color-custom" type="color" value="#2563eb" aria-label="Escolher qualquer cor">
+                  </label>
+                </div>
+              </fieldset>
+              <fieldset class="avatar-group">
+                <legend>Emoji</legend>
+                <div id="signup-emoji-palette" class="avatar-emojis"></div>
+                <input id="signup-emoji-custom" type="text" class="control-input emoji-custom" maxlength="16" placeholder="Ou escreve / cola um emoji" aria-label="Escrever ou colar um emoji" autocomplete="off">
+              </fieldset>
               <div class="avatar-photo-row">
-                <button id="signup-photo-btn" type="button" class="btn btn-outline btn-sm">Carregar foto</button>
+                <button id="signup-photo-btn" type="button" class="btn btn-outline btn-sm"><svg class="icon" aria-hidden="true"><use href="#i-upload"></use></svg>Carregar foto</button>
                 <button id="signup-photo-clear" type="button" class="btn btn-ghost btn-sm hidden">Remover foto</button>
                 <input id="signup-photo-input" type="file" accept="image/*" class="hidden">
               </div>
             </div>
           </div>
-
           <div class="form-field">
             <label for="signup-name">Nome do perfil</label>
-            <input
-              id="signup-name"
-              name="username"
-              type="text"
-              class="control-input"
-              autocomplete="username"
-              placeholder="Ex.: Gabriel, Stefano, Pedro..."
-              minlength="2"
-              maxlength="40"
-              required
-            >
+            <input id="signup-name" name="username" type="text" class="control-input" autocomplete="username" placeholder="Ex.: Gabriel, Stefano, Pedro..." minlength="2" maxlength="40" required>
             <small id="signup-username-hint" class="field-hint">Identificador: —</small>
           </div>
-
-          <div class="form-field">
-            <label for="signup-password">Palavra-passe</label>
-            <input
-              id="signup-password"
-              name="password"
-              type="password"
-              class="control-input"
-              autocomplete="new-password"
-              placeholder="Mínimo 6 caracteres"
-              minlength="6"
-              required
-            >
+          <div class="form-row">
+            <div class="form-field">
+              <label for="signup-password">Palavra-passe</label>
+              <input id="signup-password" name="password" type="password" class="control-input" autocomplete="new-password" placeholder="Mínimo 6 caracteres" minlength="6" required>
+            </div>
+            <div class="form-field">
+              <label for="signup-password-confirm">Confirmar palavra-passe</label>
+              <input id="signup-password-confirm" name="password-confirm" type="password" class="control-input" autocomplete="new-password" placeholder="Repete a palavra-passe" minlength="6" required>
+            </div>
           </div>
-
-          <div class="form-field">
-            <label for="signup-password-confirm">Confirmar palavra-passe</label>
-            <input
-              id="signup-password-confirm"
-              type="password"
-              class="control-input"
-              autocomplete="new-password"
-              placeholder="Repete a palavra-passe"
-              minlength="6"
-              required
-            >
-          </div>
-
-          <p class="privacy-note">O teu progresso nos simuladores fica guardado na tua conta e visível no painel de moderação da turma.</p>
-          <p id="signup-error" class="form-error hidden"></p>
-
+          <p class="privacy-note">O teu progresso nos simuladores fica guardado na tua conta pelos diferentes dispositivos</p>
+          <p id="signup-error" class="form-error hidden" role="alert"></p>
           <div class="auth-form-actions">
             <button id="signup-submit-btn" type="submit" class="btn btn-primary btn-full">Criar Perfil e Entrar</button>
             <button id="signup-back-btn" type="button" class="btn btn-outline btn-full">Cancelar</button>
@@ -164,128 +142,139 @@
     </div>
   </section>
 
-  <!-- APP PRINCIPAL (VISÍVEL APÓS LOGIN) -->
+  <!-- ============ ECRÃ 2 · HUB DE CADEIRAS ============ -->
+  <div id="hub-screen" class="hub-screen hidden">
+    <header class="hub-topbar">
+      <div class="brand">
+        <img class="brand-logo" src="assets/img/favicon.svg" alt="" width="36" height="36">
+        <span class="site-title">Simuladores LTDIA</span>
+      </div>
+      <div class="hub-actions">
+        <button id="hub-theme-toggle" class="icon-btn" type="button" aria-label="Alternar tema claro ou escuro" title="Alternar tema claro ou escuro">
+          <span class="theme-icon" aria-hidden="true"><svg class="icon when-dark" aria-hidden="true"><use href="#i-sun"></use></svg><svg class="icon when-light" aria-hidden="true"><use href="#i-moon"></use></svg></span>
+        </button>
+        <button id="hub-admin-btn" type="button" class="btn btn-outline btn-sm btn-mod hidden"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg><span>Moderação</span></button>
+        <div class="profile-chip">
+          <div id="hub-user-avatar" class="profile-avatar-box profile-avatar-sm"></div>
+          <strong id="hub-user-name" class="profile-chip-name">Utilizador</strong>
+          <button id="hub-edit-profile-btn" type="button" class="btn btn-ghost btn-xs">Editar</button>
+          <button id="hub-logout-btn" type="button" class="btn btn-ghost btn-xs">Trocar perfil</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="hub-main">
+      <h1 class="gate-heading">O que vais estudar hoje?</h1>
+      <p id="hub-error" class="form-error hidden" role="alert"></p>
+      <div id="courses-grid" class="courses-grid" aria-live="polite">
+        <div class="profiles-loading">A carregar cadeiras...</div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ============ ECRÃ 3 · PÁGINA DA CADEIRA ============ -->
   <div id="app-shell" class="app-shell hidden">
     <div id="sidebar-overlay" class="sidebar-overlay hidden" aria-hidden="true"></div>
 
-    <!-- Barra Lateral Fixa -->
-    <aside id="sidebar" class="sidebar" aria-label="Navegação principal">
-      <div class="sidebar-header">
-        <div class="brand">
-          <div class="brand-badge" aria-hidden="true">ISCTE</div>
-          <div class="brand-text">
-            <h1 class="site-title">Simuladores LTDIA</h1>
-            <p class="site-subtitle">ISCTE-Sintra</p>
-          </div>
-        </div>
-        <button id="sidebar-close" class="icon-btn mobile-only" type="button" aria-label="Fechar menu lateral">✕</button>
-      </div>
+    <aside id="sidebar" class="sidebar" aria-label="Navegação da cadeira">
+      <button id="sidebar-toggle" class="sidebar-toggle" type="button" aria-controls="sidebar" aria-expanded="true" aria-label="Recolher ou expandir a barra lateral">
+        <span class="toggle-collapse" aria-hidden="true">◀</span>
+        <span class="toggle-expand" aria-hidden="true">▶</span>
+      </button>
 
-      <!-- Cartão do Utilizador Autenticado -->
-      <div class="sidebar-user">
-        <div class="sidebar-user-main">
-          <div id="sidebar-user-avatar" class="profile-avatar-box profile-avatar-sm"></div>
-          <div class="sidebar-user-info">
-            <div class="sidebar-user-name-row">
-              <strong id="sidebar-user-name" class="sidebar-user-name">Utilizador</strong>
-              <span id="sidebar-admin-badge" class="badge badge-mod hidden">MOD</span>
+      <div class="sidebar-scroll">
+        <div class="sidebar-header">
+          <div class="brand">
+            <img class="brand-logo" src="assets/img/favicon.svg" alt="" width="36" height="36">
+            <span class="site-title">Simuladores LTDIA</span>
+          </div>
+          <button id="sidebar-close" class="icon-btn icon-btn-subtle mobile-only" type="button" aria-label="Fechar menu lateral"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+        </div>
+
+        <div class="sidebar-user">
+          <div class="sidebar-user-main">
+            <div id="sidebar-user-avatar" class="profile-avatar-box profile-avatar-sm"></div>
+            <div class="sidebar-user-info">
+              <div class="sidebar-user-name-row">
+                <strong id="sidebar-user-name" class="sidebar-user-name">Utilizador</strong>
+                <span id="sidebar-admin-badge" class="badge badge-mod hidden">MOD</span>
+              </div>
+              <span id="sidebar-user-handle" class="sidebar-user-handle">@...</span>
             </div>
-            <span id="sidebar-user-handle" class="sidebar-user-handle">@...</span>
+          </div>
+          <div class="sidebar-user-actions">
+            <button id="edit-profile-btn" class="btn btn-outline btn-xs" type="button">Editar</button>
+            <button id="logout-btn" class="btn btn-ghost btn-xs" type="button">Trocar perfil</button>
           </div>
         </div>
-        <div class="sidebar-user-actions">
-          <button id="edit-profile-btn" class="btn btn-outline btn-xs" type="button">Editar</button>
-          <button id="logout-btn" class="btn btn-ghost btn-xs" type="button">Trocar perfil</button>
-        </div>
-      </div>
 
-      <nav class="sidebar-nav">
-        <div class="nav-group">
-          <span class="nav-group-label">Atalhos</span>
-          <button type="button" class="nav-item" data-view="favorites">
-            <span class="nav-item-left">
-              <span class="nav-icon" aria-hidden="true">★</span>
-              <span>Fixados</span>
-            </span>
-            <span id="nav-count-favorites" class="nav-count">0</span>
-          </button>
-          <button type="button" class="nav-item" data-view="all">
-            <span class="nav-item-left">
-              <span class="nav-icon" aria-hidden="true">📚</span>
-              <span>Todas as Cadeiras</span>
-            </span>
-            <span id="nav-count-all" class="nav-count">0</span>
-          </button>
-          <button id="nav-admin-btn" type="button" class="nav-item nav-item-admin hidden" data-view="admin">
-            <span class="nav-item-left">
-              <span class="nav-icon" aria-hidden="true">🛡️</span>
-              <span>Moderação</span>
-            </span>
-            <span class="nav-count">MOD</span>
-          </button>
+        <div id="sidebar-course" class="sidebar-course" style="--course-color:#2563eb;">
+          <div class="sidebar-course-main">
+            <span id="sidebar-course-sigla" class="sidebar-course-sigla">—</span>
+            <span id="sidebar-course-name" class="sidebar-course-name">Cadeira</span>
+          </div>
+          <button id="change-course-btn" type="button" class="btn btn-outline btn-xs btn-full" title="Trocar cadeira"><svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg><span class="btn-label">Trocar cadeira</span></button>
         </div>
 
-        <div id="sidebar-courses" class="sidebar-courses"></div>
-      </nav>
-
-      <div class="sidebar-footer">
-        <button id="theme-toggle" class="btn btn-ghost btn-full" type="button" aria-label="Alternar tema claro ou escuro">
-          <span class="theme-icon" aria-hidden="true">☀️</span>
-          <span class="theme-label">Modo Claro</span>
-        </button>
-
-        <div class="sidebar-data-actions">
-          <button id="export-btn" class="btn btn-outline btn-sm" type="button" title="Exportar progresso para JSON">
-            <span aria-hidden="true">⬇</span>
-            <span>Exportar</span>
+        <nav class="sidebar-nav" aria-label="Secções da cadeira">
+          <button type="button" class="nav-item" data-section="powerpoint" title="PowerPoint">
+            <svg class="icon nav-icon" aria-hidden="true"><use href="#i-slides"></use></svg>
+            <span class="nav-item-text">PowerPoint</span>
           </button>
-          <button id="import-btn" class="btn btn-outline btn-sm" type="button" title="Importar progresso de JSON">
-            <span aria-hidden="true">⬆</span>
-            <span>Importar</span>
+          <button type="button" class="nav-item" data-section="resumos" title="Resumos">
+            <svg class="icon nav-icon" aria-hidden="true"><use href="#i-notes"></use></svg>
+            <span class="nav-item-text">Resumos</span>
           </button>
-          <input id="import-file-input" type="file" accept=".json,application/json" class="hidden">
+          <button type="button" class="nav-item active" aria-current="page" data-section="testes" title="Testes de Treino">
+            <svg class="icon nav-icon" aria-hidden="true"><use href="#i-practice"></use></svg>
+            <span class="nav-item-text">Testes de Treino</span>
+            <span id="nav-count-testes" class="nav-count">0</span>
+          </button>
+          <button type="button" class="nav-item" data-section="exame" title="Exame Final de Treino">
+            <svg class="icon nav-icon" aria-hidden="true"><use href="#i-exam"></use></svg>
+            <span class="nav-item-text">Exame Final de Treino</span>
+            <span id="nav-count-exame" class="nav-count">0</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <button id="theme-toggle" class="btn btn-ghost btn-full" type="button" aria-label="Alternar tema claro ou escuro" title="Alternar tema claro ou escuro">
+            <span class="theme-icon" aria-hidden="true"><svg class="icon when-dark" aria-hidden="true"><use href="#i-sun"></use></svg><svg class="icon when-light" aria-hidden="true"><use href="#i-moon"></use></svg></span>
+            <span class="theme-label"><span class="when-dark">Modo Claro</span><span class="when-light">Modo Escuro</span></span>
+          </button>
+          <div class="sidebar-data-actions">
+            <button id="export-btn" class="btn btn-outline btn-sm" type="button" title="Exportar progresso para JSON"><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg><span class="btn-label">Exportar</span></button>
+            <button id="import-btn" class="btn btn-outline btn-sm" type="button" title="Importar progresso de JSON"><svg class="icon" aria-hidden="true"><use href="#i-upload"></use></svg><span class="btn-label">Importar</span></button>
+            <input id="import-file-input" type="file" accept=".json,application/json" class="hidden">
+          </div>
+          <a class="sidebar-github-link" href="https://github.com/Gabri3lAzevedo/iscte-simuladores-treino" target="_blank" rel="noopener noreferrer" title="Repositório GitHub">
+            <svg class="icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+            <span class="btn-label">Repositório GitHub</span>
+          </a>
+          <button id="nav-admin-btn" type="button" class="btn btn-outline btn-sm btn-full btn-mod hidden" title="Moderação"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg><span class="btn-label">Moderação</span></button>
         </div>
-
-        <a
-          class="sidebar-github-link"
-          href="https://github.com/Gabri3lAzevedo/iscte-simuladores-treino"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-            <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
-          </svg>
-          <span>Repositório GitHub</span>
-        </a>
       </div>
     </aside>
 
-    <!-- Área Principal -->
     <div class="main-wrapper">
       <header class="mobile-topbar">
-        <button id="sidebar-open" class="icon-btn" type="button" aria-label="Abrir menu lateral">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <line x1="3" y1="6" x2="21" y2="6"></line>
-            <line x1="3" y1="12" x2="21" y2="12"></line>
-            <line x1="3" y1="18" x2="21" y2="18"></line>
-          </svg>
-        </button>
-        <span class="mobile-topbar-title">Simuladores LTDIA · ISCTE-Sintra</span>
+        <button id="sidebar-open" class="icon-btn" type="button" aria-label="Abrir menu lateral"><svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg></button>
+        <img class="brand-logo" src="assets/img/favicon.svg" alt="" width="28" height="28">
+        <span class="mobile-topbar-title">Simuladores LTDIA</span>
       </header>
 
       <main class="main-content">
         <section id="error-banner" class="alert-banner hidden" role="alert"></section>
 
-        <!-- VISTA NORMAL DO PORTAL (CADEIRAS / FIXADOS / TODAS) -->
-        <div id="student-workspace" class="workspace-stack">
-          <div class="view-header">
-            <div>
-              <h2 id="view-title" class="view-title">Simuladores</h2>
-              <p id="view-subtitle" class="view-subtitle"></p>
-            </div>
-          </div>
+        <div class="view-header">
+          <h1 id="view-title" class="view-title">Testes de Treino</h1>
+          <p id="view-subtitle" class="view-subtitle"></p>
+        </div>
 
+        <!-- Secções com simuladores: Testes de Treino e Exame Final de Treino -->
+        <div id="student-workspace" class="workspace-stack">
           <section id="continue-banner" class="continue-banner hidden" aria-label="Continuar último simulador">
+            <span class="continue-icon"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg></span>
             <div class="continue-info">
               <span class="continue-eyebrow">Continuar último simulador</span>
               <strong id="continue-title" class="continue-title"></strong>
@@ -293,49 +282,36 @@
             </div>
             <div class="continue-actions">
               <a id="continue-link" class="btn btn-primary btn-sm" href="#">Continuar &rarr;</a>
-              <button id="continue-dismiss" class="icon-btn icon-btn-subtle" type="button" aria-label="Ocultar atalho">×</button>
+              <button id="continue-dismiss" class="icon-btn icon-btn-subtle" type="button" aria-label="Ocultar atalho"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
             </div>
           </section>
 
           <section class="kpi-grid" aria-label="Resumo de desempenho">
             <article class="kpi-card">
-              <div class="kpi-top">
-                <span class="kpi-label">Concluídos</span>
-                <strong id="kpi-completed" class="kpi-value">0 / 0</strong>
-              </div>
-              <div class="progress-track progress-track-xs">
-                <div id="kpi-completed-bar" class="progress-fill perf-neutral" style="width: 0%;"></div>
-              </div>
+              <span class="kpi-label">Concluídos</span>
+              <strong id="kpi-completed" class="kpi-value">0 / 0</strong>
+              <div class="progress-track progress-track-xs"><div id="kpi-completed-bar" class="progress-fill perf-neutral" style="width:0%;"></div></div>
             </article>
-
             <article class="kpi-card">
               <span class="kpi-label">Tentativas</span>
               <strong id="kpi-attempts" class="kpi-value">0</strong>
             </article>
-
             <article class="kpi-card">
               <span class="kpi-label">Média</span>
               <strong id="kpi-average" class="kpi-value">—</strong>
             </article>
-
             <article class="kpi-card">
               <span class="kpi-label">Fixados</span>
               <strong id="kpi-favorites" class="kpi-value">0 ★</strong>
             </article>
           </section>
 
-          <section class="controls-bar" aria-label="Pesquisa, filtros e vista">
+          <section class="controls-bar" aria-label="Pesquisa e filtros">
             <div class="search-wrap">
               <label for="search-input" class="sr-only">Pesquisar simuladores</label>
-              <input
-                id="search-input"
-                type="search"
-                class="control-input"
-                placeholder="Pesquisar por título, unidades ou autor..."
-                autocomplete="off"
-              >
+              <svg class="icon search-icon" aria-hidden="true"><use href="#i-search"></use></svg>
+              <input id="search-input" type="search" class="control-input" placeholder="Pesquisar por título, unidades ou autor..." autocomplete="off">
             </div>
-
             <div class="controls-right">
               <label for="filter-tipo" class="sr-only">Filtrar por tipo</label>
               <select id="filter-tipo" class="control-select">
@@ -343,9 +319,7 @@
                 <option value="Banco Oficial">Banco Oficial</option>
                 <option value="Treino">Treino</option>
                 <option value="Prática">Prática</option>
-                <option value="Exame">Exame</option>
               </select>
-
               <label for="sort-select" class="sr-only">Ordenar simuladores</label>
               <select id="sort-select" class="control-select">
                 <option value="default">Ordenar: Padrão (Estudo)</option>
@@ -353,88 +327,104 @@
                 <option value="least-practiced">Ordenar: Menos praticados</option>
                 <option value="num-questions">Ordenar: N.º de perguntas</option>
               </select>
-
-              <div class="view-toggle" role="group" aria-label="Modo de visualização">
-                <button type="button" class="view-toggle-btn active" data-mode="grid" aria-pressed="true" title="Vista em Grelha">Grelha</button>
-                <button type="button" class="view-toggle-btn" data-mode="list" aria-pressed="false" title="Vista em Lista">Lista</button>
-              </div>
+              <button id="favorites-toggle" type="button" class="btn btn-toggle" aria-pressed="false">★ Fixados</button>
             </div>
           </section>
 
           <section id="simulators-container" class="simulators-sections" aria-label="Simuladores agrupados por teste"></section>
 
           <div id="empty-state" class="empty-state hidden">
-            <div class="empty-icon" aria-hidden="true">📚</div>
+            <div class="empty-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg></div>
             <h3 id="empty-title">Nenhum simulador encontrado</h3>
             <p id="empty-message">Ainda não existem simuladores registados ou os filtros aplicados não devolveram resultados.</p>
             <button id="reset-filters-btn" class="btn btn-outline btn-sm hidden" type="button">Limpar filtros</button>
           </div>
         </div>
 
-        <!-- VISTA DE MODERAÇÃO (APENAS ADMIN) -->
-        <section id="admin-workspace" class="workspace-stack hidden" aria-label="Painel de Moderação">
-          <div class="view-header">
-            <div>
-              <h2 class="view-title">Painel de Moderação</h2>
-              <p class="view-subtitle">Progresso individual dos alunos, desempenho por simulador e atividade recente da turma.</p>
-            </div>
-            <button id="admin-refresh-btn" type="button" class="btn btn-outline btn-sm">↻ Atualizar dados</button>
-          </div>
-
-          <section class="kpi-grid" aria-label="Resumo global da turma">
-            <article class="kpi-card">
-              <span class="kpi-label">Perfis Registados</span>
-              <strong id="admin-kpi-users" class="kpi-value">0</strong>
-            </article>
-            <article class="kpi-card">
-              <span class="kpi-label">Tentativas da Turma</span>
-              <strong id="admin-kpi-attempts" class="kpi-value">0</strong>
-            </article>
-            <article class="kpi-card">
-              <span class="kpi-label">Média Global</span>
-              <strong id="admin-kpi-average" class="kpi-value">—</strong>
-            </article>
-            <article class="kpi-card">
-              <span class="kpi-label">Ativos (7 dias)</span>
-              <strong id="admin-kpi-active" class="kpi-value">0</strong>
-            </article>
-          </section>
-
-          <div class="admin-toolbar">
-            <div class="view-toggle" role="tablist" aria-label="Secções de moderação">
-              <button type="button" class="admin-tab-btn active" data-admin-tab="students">Alunos</button>
-              <button type="button" class="admin-tab-btn" data-admin-tab="simulators">Por Simulador</button>
-              <button type="button" class="admin-tab-btn" data-admin-tab="activity">Atividade Recente</button>
-              <button type="button" class="admin-tab-btn" data-admin-tab="publish">+ Publicar</button>
-            </div>
-            <input id="admin-search-input" type="search" class="control-input admin-search" placeholder="Filtrar aluno ou simulador...">
-          </div>
-
-          <div id="admin-content" class="admin-content"></div>
-        </section>
+        <!-- Secções PowerPoint e Resumos -->
+        <div id="soon-state" class="empty-state empty-state-soon hidden">
+          <div class="empty-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-notes"></use></svg></div>
+          <span class="soon-tag">Em preparação</span>
+          <h2 id="soon-title">Conteúdos a caminho</h2>
+          <p id="soon-message">Esta secção ainda está a ser preparada. Entretanto, podes praticar nos testes de treino.</p>
+          <button id="soon-go-tests" type="button" class="btn btn-primary btn-sm">Ir para Testes de Treino</button>
+        </div>
       </main>
-
-      <footer class="site-footer">
-        <p>Progresso sincronizado automaticamente na nuvem (Supabase) e guardado localmente para desempenho imediato.</p>
-      </footer>
     </div>
   </div>
 
-  <!-- MODAL EDITAR PERFIL -->
+  <!-- ============ PAINEL DE MODERAÇÃO ============ -->
+  <section id="admin-workspace" class="admin-screen hidden" aria-label="Painel de Moderação">
+    <div class="admin-inner">
+      <header class="admin-header">
+        <button id="admin-back-btn" type="button" class="btn btn-outline btn-sm"><svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg>Voltar</button>
+        <div class="admin-heading">
+          <h1 class="view-title">Painel de Moderação</h1>
+          <p class="view-subtitle">Progresso dos alunos, desempenho por simulador e atividade recente da turma.</p>
+        </div>
+        <button id="admin-refresh-btn" type="button" class="btn btn-outline btn-sm"><svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>Atualizar</button>
+      </header>
+
+      <section class="kpi-grid" aria-label="Resumo global da turma">
+        <article class="kpi-card">
+          <span class="kpi-label">Perfis Registados</span>
+          <strong id="admin-kpi-users" class="kpi-value">0</strong>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Tentativas da Turma</span>
+          <strong id="admin-kpi-attempts" class="kpi-value">0</strong>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Média Global</span>
+          <strong id="admin-kpi-average" class="kpi-value">—</strong>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Ativos (7 dias)</span>
+          <strong id="admin-kpi-active" class="kpi-value">0</strong>
+        </article>
+      </section>
+
+      <div class="admin-toolbar">
+        <div class="admin-tabs" role="group" aria-label="Secções de moderação">
+          <button type="button" class="admin-tab-btn active" data-admin-tab="students">Alunos</button>
+          <button type="button" class="admin-tab-btn" data-admin-tab="simulators">Por Simulador</button>
+          <button type="button" class="admin-tab-btn" data-admin-tab="activity">Atividade Recente</button>
+          <button type="button" class="admin-tab-btn" data-admin-tab="publish">+ Publicar</button>
+        </div>
+        <input id="admin-search-input" type="search" class="control-input admin-search" placeholder="Filtrar aluno ou simulador..." aria-label="Filtrar aluno ou simulador">
+      </div>
+
+      <div id="admin-content" class="admin-content"></div>
+    </div>
+  </section>
+
+  <!-- ============ MODAL · EDITAR PERFIL ============ -->
   <div id="edit-profile-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="edit-profile-title">
     <div class="modal-card">
       <div class="modal-header">
         <h3 id="edit-profile-title" class="modal-title">Editar Perfil</h3>
-        <button id="edit-profile-close" type="button" class="icon-btn icon-btn-subtle" aria-label="Fechar">✕</button>
+        <button id="edit-profile-close" type="button" class="icon-btn icon-btn-subtle" aria-label="Fechar"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
       </div>
       <form id="edit-profile-form" class="auth-form">
         <div class="avatar-builder">
           <div id="edit-avatar-preview" class="profile-avatar-box profile-avatar-lg"></div>
           <div class="avatar-builder-controls">
-            <div class="avatar-palette" id="edit-color-palette"></div>
-            <div class="avatar-emojis" id="edit-emoji-palette"></div>
+            <fieldset class="avatar-group">
+              <legend>Cor</legend>
+              <div class="avatar-color-row">
+                <div id="edit-color-palette" class="avatar-palette"></div>
+                <label class="color-custom" title="Escolher outra cor">
+                  <input id="edit-color-custom" type="color" value="#2563eb" aria-label="Escolher qualquer cor">
+                </label>
+              </div>
+            </fieldset>
+            <fieldset class="avatar-group">
+              <legend>Emoji</legend>
+              <div id="edit-emoji-palette" class="avatar-emojis"></div>
+              <input id="edit-emoji-custom" type="text" class="control-input emoji-custom" maxlength="16" placeholder="Ou escreve / cola um emoji" aria-label="Escrever ou colar um emoji" autocomplete="off">
+            </fieldset>
             <div class="avatar-photo-row">
-              <button id="edit-photo-btn" type="button" class="btn btn-outline btn-sm">Alterar foto</button>
+              <button id="edit-photo-btn" type="button" class="btn btn-outline btn-sm"><svg class="icon" aria-hidden="true"><use href="#i-upload"></use></svg>Alterar foto</button>
               <button id="edit-photo-clear" type="button" class="btn btn-ghost btn-sm hidden">Remover foto</button>
               <input id="edit-photo-input" type="file" accept="image/*" class="hidden">
             </div>
@@ -444,7 +434,7 @@
           <label for="edit-display-name">Nome visível</label>
           <input id="edit-display-name" type="text" class="control-input" minlength="2" maxlength="40" required>
         </div>
-        <p id="edit-profile-error" class="form-error hidden"></p>
+        <p id="edit-profile-error" class="form-error hidden" role="alert"></p>
         <div class="modal-actions">
           <button id="edit-profile-cancel" type="button" class="btn btn-outline btn-sm">Cancelar</button>
           <button id="edit-profile-save" type="submit" class="btn btn-primary btn-sm">Guardar alterações</button>
@@ -453,7 +443,7 @@
     </div>
   </div>
 
-  <!-- MODAL DETALHE DO ALUNO (MODERAÇÃO) -->
+  <!-- ============ MODAL · DETALHE DO ALUNO ============ -->
   <div id="student-detail-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="student-detail-title">
     <div class="modal-card modal-card-wide">
       <div class="modal-header">
@@ -464,13 +454,12 @@
             <p id="student-detail-sub" class="modal-sub"></p>
           </div>
         </div>
-        <button id="student-detail-close" type="button" class="icon-btn icon-btn-subtle" aria-label="Fechar">✕</button>
+        <button id="student-detail-close" type="button" class="icon-btn icon-btn-subtle" aria-label="Fechar"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
       </div>
       <div id="student-detail-body" class="student-detail-body"></div>
     </div>
   </div>
 
-  <!-- Toast de Feedback -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
