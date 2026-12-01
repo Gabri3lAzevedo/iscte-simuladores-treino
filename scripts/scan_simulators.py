@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Varrimento automático de simuladores HTML em simuladores/<uc>/<teste>/*.html
-e sincronização com os ficheiros JSON em data/<uc>.json.
+e sincronização automática com data/<uc>.json e data/courses.json.
 """
 
 import html
@@ -12,6 +12,42 @@ from pathlib import Path
 ROOT_DIR = Path(__file__).resolve().parent.parent
 SIMULADORES_DIR = ROOT_DIR / "simuladores"
 DATA_DIR = ROOT_DIR / "data"
+COURSES_JSON = DATA_DIR / "courses.json"
+
+KNOWN_COURSES = {
+    "prog": {
+        "sigla": "PROG",
+        "nome": "Fundamentos de Programação",
+        "semestre": "1.º Semestre",
+        "cor": "#2563eb",
+    },
+    "fad": {
+        "sigla": "F.A.D",
+        "nome": "Fundamentos de Análise de Dados",
+        "semestre": "1.º Semestre",
+        "cor": "#16a34a",
+    },
+    "mat": {
+        "sigla": "MAT",
+        "nome": "Matemática Aplicada",
+        "semestre": "1.º Semestre",
+        "cor": "#7c3aed",
+    },
+    "tot": {
+        "sigla": "TOT",
+        "nome": "Trabalho, Organizações e Tecnologia",
+        "semestre": "1.º Semestre",
+        "cor": "#d97706",
+    },
+    "aptt": {
+        "sigla": "APTT",
+        "nome": "Apresentações em Público com Técnicas Teatrais",
+        "semestre": "1.º Semestre",
+        "cor": "#db2777",
+    },
+}
+
+FALLBACK_COLORS = ["#0891b2", "#2563eb", "#7c3aed", "#16a34a", "#d97706", "#db2777", "#dc2626"]
 
 
 def format_teste(folder_name: str) -> str:
@@ -38,7 +74,6 @@ def infer_tipo(filename: str, titulo: str) -> str:
 def extract_unidades(filename: str, titulo: str) -> str:
     """Tenta extrair unidades (ex.: 'U5, U6 e U7' ou 'U4') do título ou nome do ficheiro."""
     for source in (titulo, filename):
-        # Padrão com várias unidades: "Unidades 5, 6 e 7" ou "U5, U6 e U7"
         multi = re.search(
             r"\b(?:unidades?|u)\s*(\d+(?:\s*[,e&+\-]\s*(?:u)?\d+)+)",
             source,
@@ -50,12 +85,10 @@ def extract_unidades(filename: str, titulo: str) -> str:
                 prefix = ", ".join(f"U{n}" for n in nums[:-1])
                 return f"{prefix} e U{nums[-1]}"
 
-        # Padrão unidade única: "Unidade 4" ou "u4_" / "U4"
         single = re.search(r"\b(?:unidade\s*|u)(\d+)\b", source, re.IGNORECASE)
         if single:
             return f"U{single.group(1)}"
 
-        # Padrão em snake_case no nome do ficheiro: "u4_..."
         snake = re.search(r"(?:^|[_\-])u(\d+)(?:[_\-]|$)", source, re.IGNORECASE)
         if snake:
             return f"U{snake.group(1)}"
@@ -73,21 +106,19 @@ def extract_metadata(html_path: Path, uc: str, teste_folder: str) -> dict:
     """Extrai metadados de um ficheiro HTML de simulador usando apenas regex."""
     content = html_path.read_text(encoding="utf-8", errors="ignore")
 
-    # Título
     title_match = re.search(r"<title[^>]*>(.*?)</title>", content, re.IGNORECASE | re.DOTALL)
     if title_match:
         titulo = html.unescape(re.sub(r"\s+", " ", title_match.group(1)).strip())
     else:
         titulo = html_path.stem.replace("_", " ").replace("-", " ").strip()
 
-    # storageKey
     storage_key = ""
     sk_match = re.search(r'STORAGE_KEY\s*=\s*["\']([^"\']+)["\']', content)
     if sk_match:
         storage_key = sk_match.group(1).strip()
     else:
-        get_items = re.findall(r'localStorage\.getItem\(\s*["\']([^"\']+)["\']\s*\)', content)
-        for candidate in get_items:
+        candidates = re.findall(r'localStorage\.(?:getItem|setItem)\(\s*["\']([^"\']+)["\']', content)
+        for candidate in candidates:
             if candidate != "moodle_sim_dark_mode" and not candidate.endswith("_stats"):
                 storage_key = candidate
                 break
@@ -95,7 +126,6 @@ def extract_metadata(html_path: Path, uc: str, teste_folder: str) -> dict:
     if not storage_key:
         storage_key = f"sim_{make_slug(uc)}_{make_slug(html_path.stem)}"
 
-    # numPerguntas: QTD_EXAME -> totalPerguntas -> <title> -> contagem de ans/correct
     num_perguntas = 0
     qtd_match = re.search(r"QTD_EXAME\s*=\s*(\d+)", content)
     if qtd_match:
@@ -143,8 +173,8 @@ def ensure_unique_id(base_id: str, used_ids: set[str]) -> str:
     return candidate
 
 
-def scan_uc(uc_dir: Path) -> None:
-    """Processa todos os simuladores de uma cadeira e atualiza data/<uc>.json."""
+def scan_uc(uc_dir: Path) -> int:
+    """Processa todos os simuladores de uma cadeira e atualiza data/<uc>.json. Devolve total encontrado."""
     uc = uc_dir.name
     json_path = DATA_DIR / f"{uc}.json"
 
@@ -164,6 +194,9 @@ def scan_uc(uc_dir: Path) -> None:
     }
 
     html_files = sorted(uc_dir.glob("*/*.html"))
+    if not html_files and not json_path.exists():
+        return 0
+
     found_paths = {p.relative_to(ROOT_DIR).as_posix() for p in html_files}
 
     merged: list[dict] = []
@@ -175,8 +208,7 @@ def scan_uc(uc_dir: Path) -> None:
     for entry in existing_entries:
         if not isinstance(entry, dict):
             continue
-        caminho = entry.get("caminho")
-        if caminho not in found_paths:
+        if entry.get("caminho") not in found_paths:
             removed += 1
 
     for html_path in html_files:
@@ -202,13 +234,10 @@ def scan_uc(uc_dir: Path) -> None:
 
             if not prev.get("autor"):
                 prev["autor"] = scanned["autor"]
-
             if not prev.get("numPerguntas"):
                 prev["numPerguntas"] = scanned["numPerguntas"]
-
             if not prev.get("storageKey"):
                 prev["storageKey"] = scanned["storageKey"]
-
             if "suportaDarkMode" not in prev:
                 prev["suportaDarkMode"] = scanned["suportaDarkMode"]
 
@@ -221,8 +250,55 @@ def scan_uc(uc_dir: Path) -> None:
 
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     json_path.write_text(json.dumps(merged, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-
     print(f"[{uc}] Adicionados: {added} | Mantidos: {kept} | Removidos: {removed} -> {json_path.relative_to(ROOT_DIR)}")
+    return len(merged)
+
+
+def sync_courses_json(active_ucs: list[str]) -> None:
+    """Garante que todas as cadeiras com simuladores existem em data/courses.json, preservando edições manuais."""
+    courses: list[dict] = []
+    if COURSES_JSON.exists():
+        try:
+            loaded = json.loads(COURSES_JSON.read_text(encoding="utf-8"))
+            if isinstance(loaded, list):
+                courses = loaded
+        except json.JSONDecodeError as exc:
+            print(f"[AVISO] {COURSES_JSON} tem JSON inválido ({exc}).")
+
+    existing_ids = {c.get("id") for c in courses if isinstance(c, dict)}
+    added_ucs: list[str] = []
+
+    for uc in active_ucs:
+        if uc in existing_ids:
+            continue
+        preset = KNOWN_COURSES.get(uc.lower())
+        if preset:
+            entry = {
+                "id": uc,
+                "sigla": preset["sigla"],
+                "nome": preset["nome"],
+                "semestre": preset["semestre"],
+                "cor": preset["cor"],
+                "ficheiro": f"data/{uc}.json",
+            }
+        else:
+            color = FALLBACK_COLORS[len(courses) % len(FALLBACK_COLORS)]
+            entry = {
+                "id": uc,
+                "sigla": uc.upper(),
+                "nome": uc.upper(),
+                "semestre": "1.º Semestre",
+                "cor": color,
+                "ficheiro": f"data/{uc}.json",
+            }
+        courses.append(entry)
+        existing_ids.add(uc)
+        added_ucs.append(uc)
+
+    if added_ucs or not COURSES_JSON.exists():
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        COURSES_JSON.write_text(json.dumps(courses, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(f"[courses] Cadeiras registadas automaticamente em data/courses.json: {', '.join(added_ucs)}")
 
 
 def main() -> None:
@@ -230,13 +306,18 @@ def main() -> None:
         print("Pasta 'simuladores/' não encontrada. Nada a fazer.")
         return
 
-    uc_dirs = sorted(p for p in SIMULADORES_DIR.iterdir() if p.is_dir())
+    uc_dirs = sorted(p for p in SIMULADORES_DIR.iterdir() if p.is_dir() and not p.name.startswith("."))
     if not uc_dirs:
         print("Nenhuma subpasta de cadeira encontrada em 'simuladores/'.")
         return
 
+    active_ucs: list[str] = []
     for uc_dir in uc_dirs:
-        scan_uc(uc_dir)
+        count = scan_uc(uc_dir)
+        if count > 0 or (DATA_DIR / f"{uc_dir.name}.json").exists():
+            active_ucs.append(uc_dir.name)
+
+    sync_courses_json(active_ucs)
 
 
 if __name__ == "__main__":

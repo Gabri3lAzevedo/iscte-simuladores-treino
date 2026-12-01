@@ -79,7 +79,6 @@
     }
 
     const email = usernameToEmail(username);
-    // Não enviar avatarImg em options.data para não inflacionar o JWT
     const { data, error } = await client.auth.signUp({
       email,
       password,
@@ -160,6 +159,45 @@
     };
   }
 
+  async function invokePublisher(body) {
+    const session = await getSession();
+    if (!session || !session.access_token) {
+      throw new Error('Sessão expirada. Volta a iniciar sessão.');
+    }
+
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/publish-simulator`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${session.access_token}`,
+      },
+      body: JSON.stringify(body),
+    });
+
+    const text = await res.text();
+    let parsed = null;
+    try {
+      parsed = text ? JSON.parse(text) : null;
+    } catch (e) {
+      parsed = null;
+    }
+
+    if (!res.ok) {
+      const msg = (parsed && parsed.error) || `Erro HTTP ${res.status} ao contactar Edge Function.`;
+      throw new Error(msg);
+    }
+    return parsed || { ok: true };
+  }
+
+  async function publishSimulator(payload) {
+    return invokePublisher(Object.assign({ action: 'publish' }, payload));
+  }
+
+  async function deleteSimulator(courseId, simulatorId) {
+    return invokePublisher({ action: 'delete', courseId, simulatorId });
+  }
+
   window.PortalDB = {
     client,
     normalizeUsername,
@@ -172,5 +210,7 @@
     updateMyProfile,
     signOut,
     fetchAdminOverview,
+    publishSimulator,
+    deleteSimulator,
   };
 })();

@@ -1,0 +1,49 @@
+name: Auto-Catálogo de Simuladores
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "simuladores/**"
+      - "scripts/scan_simulators.py"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: auto-catalog-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  update-catalog:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Atualizar data/*.json com scan_simulators.py
+        run: python scripts/scan_simulators.py
+
+      - name: Commit, Push e Rebuild Pages (se houver alterações)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -z "$(git status --porcelain data/)" ]; then
+            echo "Catálogo já está sincronizado. Nada a fazer."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          git commit -m "chore(auto): atualizar catálogo de simuladores"
+          git push
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || true

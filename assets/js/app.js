@@ -1067,6 +1067,40 @@
       profileById.set(profiles[i].id, profiles[i]);
     }
 
+    els.adminSearchInput.classList.toggle('hidden', state.admin.tab === 'publish');
+
+    if (state.admin.tab === 'publish') {
+      if (!window.PortalPublisher) {
+        els.adminContent.innerHTML = '<div class="alert-banner">Módulo publisher.js não carregado.</div>';
+        return;
+      }
+      window.PortalPublisher.mountPublisher(els.adminContent, {
+        courses: state.courses,
+        simulators: state.simulators,
+        defaultAuthor: (state.profile && state.profile.display_name) || 'Gabriel',
+        showToast,
+        onPublished: function (res) {
+          if (res && res.newCourse && !state.courses.some(function (c) { return c.id === res.newCourse.id; })) {
+            state.courses.push(res.newCourse);
+          }
+          if (res && res.simulator) {
+            const course = state.courses.find(function (c) { return c.ficheiro === 'data/' + (res.newCourse ? res.newCourse.id : res.path.split('/')[1]) + '.json'; }) ||
+              state.courses.find(function (c) { return c.id === res.path.split('/')[1]; });
+            const enriched = Object.assign({}, res.simulator, {
+              courseId: course ? course.id : res.path.split('/')[1],
+              courseSigla: course ? course.sigla : res.path.split('/')[1].toUpperCase(),
+              courseColor: course ? course.cor : '#2563eb',
+            });
+            const idx = state.simulators.findIndex(function (s) { return s.caminho === enriched.caminho; });
+            if (idx >= 0) state.simulators[idx] = enriched;
+            else state.simulators.push(enriched);
+            renderSidebar(state.simulators.map(function (sim) { return Object.assign({}, sim, { stats: getSimulatorStats(sim) }); }));
+          }
+        },
+      });
+      return;
+    }
+
     if (state.admin.tab === 'students') {
       const rows = profiles
         .filter(function (p) {
@@ -1163,6 +1197,7 @@
                 <th>Alunos</th>
                 <th>Tentativas</th>
                 <th>Média da Turma</th>
+                <th>Ações</th>
               </tr>
             </thead>
             <tbody>
@@ -1177,6 +1212,7 @@
                     <td>${r.uniqueStudents} / ${profiles.length}</td>
                     <td>${r.count}</td>
                     <td>${pill}</td>
+                    <td><button type="button" class="btn btn-danger-outline btn-xs" data-delete-sim="${escapeHtml(r.s.id)}" data-delete-course="${escapeHtml(r.s.courseId)}">Apagar</button></td>
                   </tr>
                 `;
               }).join('')}
@@ -1726,7 +1762,29 @@
       renderAdminPanel();
     });
 
-    els.adminContent.addEventListener('click', function (e) {
+    els.adminContent.addEventListener('click', async function (e) {
+      const delBtn = e.target.closest('[data-delete-sim]');
+      if (delBtn) {
+        e.stopPropagation();
+        const simId = delBtn.getAttribute('data-delete-sim');
+        const courseId = delBtn.getAttribute('data-delete-course');
+        const sim = state.simulators.find(function (s) { return s.id === simId; });
+        const label = sim ? cleanTitle(sim.titulo) : simId;
+        if (!window.confirm(`Tens a certeza de que queres apagar "${label}" do GitHub e do portal?`)) return;
+        delBtn.disabled = true;
+        delBtn.textContent = 'A apagar...';
+        try {
+          await window.PortalDB.deleteSimulator(courseId, simId);
+          state.simulators = state.simulators.filter(function (s) { return s.id !== simId; });
+          showToast('Simulador removido do GitHub ✓ (Pages atualiza em ~45s)');
+          renderAll();
+        } catch (err) {
+          showToast(err.message || 'Erro ao apagar simulador.');
+          delBtn.disabled = false;
+          delBtn.textContent = 'Apagar';
+        }
+        return;
+      }
       const row = e.target.closest('[data-student-id]');
       if (!row) return;
       openStudentDetail(row.getAttribute('data-student-id'));
