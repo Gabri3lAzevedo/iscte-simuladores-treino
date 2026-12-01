@@ -35,6 +35,7 @@
     courses: [],
     simulators: [],
     materials: [],
+    featureIdeas: [],
     activeCourseId: null,
     activeSection: 'testes',
     inlinePublisherKey: '', // 'powerpoint' | 'resumos' | 'testes' | 'exame'
@@ -57,6 +58,8 @@
       editingCourseId: null,
       courseSaving: false,
       courseError: '',
+      ideaSaving: false,
+      ideaError: '',
     },
     signupAvatar: {
       bg: '#2563eb',
@@ -106,6 +109,7 @@
     // Ecrã 2 · Hub de Cadeiras
     hubScreen: document.getElementById('hub-screen'),
     hubThemeToggle: document.getElementById('hub-theme-toggle'),
+    hubPodiumBtn: document.getElementById('hub-podium-btn'),
     hubPrefsBtn: document.getElementById('hub-prefs-btn'),
     hubAdminBtn: document.getElementById('hub-admin-btn'),
     hubUserAvatar: document.getElementById('hub-user-avatar'),
@@ -216,6 +220,10 @@
     prefsModal: document.getElementById('prefs-modal'),
     prefsModalClose: document.getElementById('prefs-modal-close'),
     prefsModalBody: document.getElementById('prefs-modal-body'),
+
+    podiumModal: document.getElementById('podium-modal'),
+    podiumModalClose: document.getElementById('podium-modal-close'),
+    podiumModalBody: document.getElementById('podium-modal-body'),
 
     toast: document.getElementById('toast'),
   };
@@ -457,6 +465,35 @@
     if (els.prefsModal) els.prefsModal.classList.add('hidden');
   }
 
+  async function openPodiumModal() {
+    if (!window.PortalPodium || !els.podiumModal || !els.podiumModalBody) return;
+    els.podiumModalBody.innerHTML = '<div class="empty-state"><p>A calcular o pódio da turma...</p></div>';
+    els.podiumModal.classList.remove('hidden');
+
+    try {
+      const [profiles, ideas] = await Promise.all([
+        state.publicProfiles && state.publicProfiles.length > 0
+          ? Promise.resolve(state.publicProfiles)
+          : window.PortalDB.getPublicProfiles().catch(function () { return []; }),
+        window.PortalPodium.fetchFeatureIdeas().catch(function () { return state.featureIdeas || []; }),
+      ]);
+      if (Array.isArray(profiles) && profiles.length > 0) state.publicProfiles = profiles;
+      state.featureIdeas = Array.isArray(ideas) ? ideas : [];
+    } catch (e) {}
+
+    window.PortalPodium.renderPodiumModal(els.podiumModalBody, {
+      materials: state.materials,
+      simulators: state.simulators,
+      ideas: state.featureIdeas,
+      publicProfiles: state.publicProfiles,
+      currentProfile: state.profile,
+    });
+  }
+
+  function closePodiumModal() {
+    if (els.podiumModal) els.podiumModal.classList.add('hidden');
+  }
+
   function applySidebarCollapsed(collapsed) {
     els.appShell.classList.toggle('sidebar-collapsed', collapsed);
     els.sidebarToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
@@ -674,6 +711,13 @@
       } catch (err) {
         console.warn('Erro ao carregar materiais:', err.message);
         state.materials = [];
+      }
+    }
+    if (window.PortalPodium) {
+      try {
+        state.featureIdeas = await window.PortalPodium.fetchFeatureIdeas();
+      } catch (err) {
+        state.featureIdeas = [];
       }
     }
 
@@ -1361,9 +1405,13 @@
     els.adminContent.innerHTML = '<div class="empty-state"><p>A carregar dados da turma...</p></div>';
 
     try {
-      const data = await window.PortalDB.fetchAdminOverview();
+      const [data, ideas] = await Promise.all([
+        window.PortalDB.fetchAdminOverview(),
+        window.PortalPodium ? window.PortalPodium.fetchFeatureIdeas().catch(function () { return []; }) : Promise.resolve([]),
+      ]);
       state.admin.profiles = data.profiles;
       state.admin.attempts = data.attempts;
+      state.featureIdeas = Array.isArray(ideas) ? ideas : [];
       state.admin.loaded = true;
     } catch (err) {
       els.adminContent.innerHTML = `<div class="alert-banner"><strong>Erro ao carregar moderação</strong>${escapeHtml(err.message || 'Sem permissão.')}</div>`;
@@ -1407,6 +1455,11 @@
 
     if (state.admin.tab === 'courses') {
       renderAdminCoursesTab();
+      return;
+    }
+
+    if (state.admin.tab === 'ideas') {
+      renderAdminIdeasTab();
       return;
     }
 
@@ -1858,6 +1911,132 @@
     }
   }
 
+  function renderAdminIdeasTab() {
+    const q = state.admin.search.trim().toLowerCase();
+    const profiles = state.admin.profiles || [];
+    const ideas = (state.featureIdeas || []).filter(function (it) {
+      if (!q) return true;
+      return `${it.author_name} ${it.titulo} ${it.descricao || ''}`.toLowerCase().includes(q);
+    });
+
+    els.adminContent.innerHTML = `
+      <div class="admin-courses-stack">
+        <section class="publish-panel admin-course-form-card">
+          <div class="admin-course-form-head">
+            <div>
+              <h3 class="modal-title">💡 Atribuir pontos por ideia de funcionalidade</h3>
+              <p class="modal-sub">Recompensa colegas que sugiram funcionalidades aprovadas para o LTDIA Hub (padrão: +3 pontos no Pódio).</p>
+            </div>
+          </div>
+
+          <form id="admin-idea-form" class="publish-grid">
+            <div class="form-field">
+              <label for="idea-user-id">Colega / Perfil</label>
+              <select id="idea-user-id" class="control-select" required ${state.admin.ideaSaving ? 'disabled' : ''}>
+                ${profiles.map(function (p) {
+                  return `<option value="${escapeHtml(p.id)}" data-name="${escapeHtml(p.display_name)}">${escapeHtml(p.display_name)} (@${escapeHtml(p.username)})</option>`;
+                }).join('')}
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label for="idea-points">Pontos a atribuir</label>
+              <input id="idea-points" type="number" min="1" max="20" class="control-input" value="3" required ${state.admin.ideaSaving ? 'disabled' : ''}>
+            </div>
+
+            <div class="form-field publish-span-2">
+              <label for="idea-titulo">Ideia / Funcionalidade</label>
+              <input id="idea-titulo" type="text" class="control-input" placeholder="Ex.: Pódio de contribuidores, Modo compacto, Filtro por autor..." maxlength="160" required ${state.admin.ideaSaving ? 'disabled' : ''}>
+            </div>
+
+            <div class="form-field publish-span-2">
+              <label for="idea-desc">Nota curta (opcional)</label>
+              <input id="idea-desc" type="text" class="control-input" placeholder="Ex.: Implementado na Fase 4" maxlength="240" ${state.admin.ideaSaving ? 'disabled' : ''}>
+            </div>
+
+            ${state.admin.ideaError ? `<p class="form-error publish-span-2">${escapeHtml(state.admin.ideaError)}</p>` : ''}
+
+            <div class="publish-actions publish-span-2">
+              <button type="submit" class="btn btn-primary" ${state.admin.ideaSaving ? 'disabled' : ''}>
+                ${state.admin.ideaSaving ? 'A registar...' : '+ Atribuir Pontos no Pódio'}
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Colega</th>
+                <th>Ideia</th>
+                <th>Pontos</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${ideas.length === 0 ? `
+                <tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:1.5rem;">Ainda não foram atribuídos pontos por ideias.</td></tr>
+              ` : ideas.map(function (it) {
+                return `
+                  <tr>
+                    <td>${escapeHtml(formatDateTimePt(it.created_at))}</td>
+                    <td><strong>${escapeHtml(it.author_name)}</strong></td>
+                    <td>
+                      <strong>${escapeHtml(it.titulo)}</strong>
+                      ${it.descricao ? `<div class="sidebar-user-handle">${escapeHtml(it.descricao)}</div>` : ''}
+                    </td>
+                    <td><span class="badge badge-tipo-exame">+${it.points} pts</span></td>
+                    <td>
+                      <button type="button" class="btn btn-danger-outline btn-xs" data-delete-idea-id="${escapeHtml(it.id)}">Remover</button>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    const form = els.adminContent.querySelector('#admin-idea-form');
+    if (form) {
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const sel = els.adminContent.querySelector('#idea-user-id');
+        const opt = sel && sel.options[sel.selectedIndex];
+        const userId = sel ? sel.value : null;
+        const authorName = (opt && opt.getAttribute('data-name')) || 'Estudante';
+        const titulo = els.adminContent.querySelector('#idea-titulo').value;
+        const descricao = els.adminContent.querySelector('#idea-desc').value;
+        const points = parseInt(els.adminContent.querySelector('#idea-points').value || '3', 10) || 3;
+
+        state.admin.ideaSaving = true;
+        state.admin.ideaError = '';
+        renderAdminIdeasTab();
+
+        try {
+          const created = await window.PortalPodium.awardFeatureIdea({
+            userId,
+            authorName,
+            titulo,
+            descricao,
+            points,
+          });
+          state.featureIdeas = [created].concat(state.featureIdeas || []);
+          state.admin.ideaSaving = false;
+          showToast(`+${created.points} pts atribuídos a ${created.author_name} ✓`);
+          renderAdminIdeasTab();
+        } catch (err) {
+          state.admin.ideaSaving = false;
+          state.admin.ideaError = err.message || 'Erro ao atribuir pontos (confirma se executaste fase4b_podio_ideias.sql).';
+          renderAdminIdeasTab();
+        }
+      });
+    }
+  }
+
   function openStudentDetail(userId) {
     const p = state.admin.profiles.find(function (x) { return x.id === userId; });
     if (!p) return;
@@ -2192,6 +2371,7 @@
 
     // Hub de Cadeiras
     els.hubThemeToggle.addEventListener('click', toggleTheme);
+    if (els.hubPodiumBtn) els.hubPodiumBtn.addEventListener('click', openPodiumModal);
     if (els.hubPrefsBtn) els.hubPrefsBtn.addEventListener('click', openPrefsModal);
     els.hubEditProfileBtn.addEventListener('click', openEditProfileModal);
     els.hubLogoutBtn.addEventListener('click', handleLogout);
@@ -2368,6 +2548,16 @@
           avatar_img: state.editAvatar.img,
         });
         state.profile = updated;
+        if (Array.isArray(state.featureIdeas) && state.user) {
+          state.featureIdeas = state.featureIdeas.map(function (it) {
+            return it.user_id === state.user.id ? Object.assign({}, it, { author_name: updated.display_name }) : it;
+          });
+        }
+        if (Array.isArray(state.publicProfiles) && state.profile) {
+          state.publicProfiles = state.publicProfiles.map(function (p) {
+            return p.username === updated.username ? Object.assign({}, p, updated) : p;
+          });
+        }
         if (Array.isArray(state.materials) && state.user) {
           state.materials = state.materials.map(function (m) {
             return m.uploaded_by === state.user.id ? Object.assign({}, m, { author_name: updated.display_name }) : m;
@@ -2400,10 +2590,18 @@
       });
     }
 
+    if (els.podiumModalClose) els.podiumModalClose.addEventListener('click', closePodiumModal);
+    if (els.podiumModal) {
+      els.podiumModal.addEventListener('click', function (e) {
+        if (e.target === els.podiumModal) closePodiumModal();
+      });
+    }
+
     // Fechar modais ou drawer com Escape
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
-      if (els.prefsModal && !els.prefsModal.classList.contains('hidden')) closePrefsModal();
+      if (els.podiumModal && !els.podiumModal.classList.contains('hidden')) closePodiumModal();
+      else if (els.prefsModal && !els.prefsModal.classList.contains('hidden')) closePrefsModal();
       else if (!els.editProfileModal.classList.contains('hidden')) closeEditProfileModal();
       else if (!els.studentDetailModal.classList.contains('hidden')) els.studentDetailModal.classList.add('hidden');
       else if (els.sidebar.classList.contains('open')) closeMobileSidebar();
