@@ -1,0 +1,2436 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador Final – F.A.D (45 de 135 · Aulas 1 a 11)</title>
+<script>
+  (function() {
+    try {
+      if (localStorage.getItem("moodle_sim_dark_mode") === "true") {
+        document.documentElement.classList.add("dark-mode");
+      }
+    } catch (e) {}
+  })();
+</script>
+<style>
+  :root {
+    --iscte-blue: #0d28c2;
+    --iscte-blue-hover: #091d91;
+    --moodle-link: #0d28c2;
+    --page-bg: #f4f5f7;
+    --header-bg: #ffffff;
+    --card-bg: #ffffff;
+    --border-color: #dee2e6;
+    --text-color: #1d2125;
+    --text-muted: #5c636a;
+
+    --btn-sec-bg: #ced4da;
+    --btn-sec-hover: #bfc7cf;
+    --btn-sec-border: #ced4da;
+    --btn-sec-text: #000000;
+
+    --qinfo-bg: #f8f9fa;
+    --qinfo-border: #cad0d7;
+    --qbox-bg: #e6f2f5;
+    --qbox-border: #b3d9e0;
+    --qbox-text: #001a1e;
+    --option-hover: rgba(13, 40, 194, 0.06);
+
+    --code-bg: #1e1e1e;
+    --code-text: #d4d4d4;
+    --code-border: #333333;
+
+    --intro-panel-bg: #f8f9fa;
+    --bar-track: #dee2e6;
+    --shadow-sheet: 0 0 6px 2px rgba(0, 0, 0, 0.08);
+
+    --bc-accent: #1d70b8;
+    --bc-green: #2e8b57;
+    --bc-green-bg: #eaf6ef;
+    --bc-red: #d93025;
+    --bc-amber: #e09f1f;
+    --bc-info-bg: #e8f4fd;
+    --bc-info-border: #b6dcf8;
+    --bc-info-text: #0c4a6e;
+    --bc-pill-bg: #2f3640;
+    --bc-pill-text: #ffffff;
+    --bc-donut-bg: #e2e8f0;
+    --bc-thead-bg: #2e7d5b;
+    --bc-thead-text: #ffffff;
+  }
+
+  html.dark-mode {
+    --moodle-link: #60a5fa;
+    --page-bg: #0f1218;
+    --header-bg: #161b24;
+    --card-bg: #181e29;
+    --border-color: #2a3342;
+    --text-color: #e2e8f0;
+    --text-muted: #94a3b8;
+
+    --btn-sec-bg: #252e3d;
+    --btn-sec-hover: #303b4e;
+    --btn-sec-border: #374357;
+    --btn-sec-text: #e2e8f0;
+
+    --intro-panel-bg: #1f2735;
+    --bar-track: #2a3342;
+    --shadow-sheet: 0 4px 18px rgba(0, 0, 0, 0.45);
+
+    --bc-accent: #60a5fa;
+    --bc-green: #34d399;
+    --bc-green-bg: rgba(52, 211, 153, 0.12);
+    --bc-red: #f87171;
+    --bc-amber: #fbbf24;
+    --bc-info-bg: rgba(37, 99, 235, 0.15);
+    --bc-info-border: rgba(96, 165, 250, 0.35);
+    --bc-info-text: #bfdbfe;
+    --bc-pill-bg: #0b1120;
+    --bc-pill-text: #f1f5f9;
+    --bc-donut-bg: #2a3342;
+    --bc-thead-bg: #1f513d;
+    --bc-thead-text: #ecfdf5;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 13.5px;
+    line-height: 1.48;
+    background-color: var(--page-bg);
+    color: var(--text-color);
+    margin: 0;
+    padding: 0;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  /* ==================== BARRA SUPERIOR ==================== */
+  .moodle-header {
+    background-color: var(--header-bg);
+    padding: 14px 32px 12px 32px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .header-left { flex: 1; min-width: 0; }
+
+  .breadcrumb {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  .breadcrumb a { color: var(--moodle-link); text-decoration: none; }
+  .breadcrumb a:hover { text-decoration: underline; }
+
+  .page-title { display: flex; align-items: center; gap: 11px; }
+
+  .icon-quiz {
+    background: #e83e8c;
+    color: #ffffff;
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .page-title h1 {
+    font-size: 20px;
+    font-weight: 700;
+    margin: 0;
+    color: var(--text-color);
+    line-height: 1.25;
+  }
+
+  .btn-dark-toggle {
+    background-color: var(--btn-sec-bg);
+    border: 1px solid var(--btn-sec-border);
+    color: var(--btn-sec-text);
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease, transform 0.1s ease;
+  }
+
+  .btn-dark-toggle:hover { background-color: var(--btn-sec-hover); }
+  .btn-dark-toggle:active { transform: scale(0.97); }
+
+  /* ==================== LAYOUT PRINCIPAL ==================== */
+  .main-layout {
+    display: flex;
+    width: 100%;
+    max-width: 1720px;
+    margin: 22px auto 40px auto;
+    padding: 0 28px;
+    gap: 28px;
+    align-items: flex-start;
+  }
+
+  .main-layout.intro-centered { max-width: 1240px; }
+  .content-area { flex: 1; min-width: 0; }
+  .sidebar-area { width: 300px; flex-shrink: 0; position: sticky; top: 20px; }
+
+  .btn-voltar {
+    background-color: var(--btn-sec-bg);
+    border: 1px solid var(--btn-sec-border);
+    color: var(--btn-sec-text);
+    padding: 6px 14px;
+    border-radius: 3.5px;
+    font-size: 13.5px;
+    line-height: 20px;
+    cursor: pointer;
+    margin-bottom: 18px;
+    display: inline-block;
+  }
+  .btn-voltar:hover { background-color: var(--btn-sec-hover); }
+
+  .btn-moodle-primary {
+    background-color: var(--iscte-blue);
+    color: #ffffff;
+    border: 1px solid var(--iscte-blue);
+    border-radius: 3.5px;
+    padding: 6px 14px;
+    font-size: 13.5px;
+    line-height: 20px;
+    cursor: pointer;
+  }
+  .btn-moodle-primary:hover { background-color: var(--iscte-blue-hover); border-color: var(--iscte-blue-hover); }
+
+  .btn-moodle-secondary {
+    background-color: var(--btn-sec-bg);
+    color: var(--btn-sec-text);
+    border: 1px solid var(--btn-sec-border);
+    border-radius: 3.5px;
+    padding: 6px 14px;
+    font-size: 13.5px;
+    line-height: 20px;
+    cursor: pointer;
+  }
+  .btn-moodle-secondary:hover { background-color: var(--btn-sec-hover); }
+
+  /* ==================== MENU INICIAL ==================== */
+  .card-intro {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 28px 32px;
+    box-shadow: var(--shadow-sheet);
+  }
+
+  .card-intro h2 {
+    color: var(--iscte-blue);
+    font-size: 19px;
+    margin: 0 0 14px 0;
+    border-bottom: 2px solid var(--border-color);
+    padding-bottom: 10px;
+  }
+  html.dark-mode .card-intro h2 { color: #60a5fa; }
+
+  .card-intro p { margin: 0 0 10px 0; font-size: 14px; }
+  .card-intro ul { margin: 8px 0 16px 0; padding-left: 20px; font-size: 13.8px; }
+  .card-intro li { margin-bottom: 5px; }
+
+  .mode-picker {
+    background-color: var(--intro-panel-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 14px;
+    margin: 14px 0 14px 0;
+    font-size: 13.2px;
+  }
+
+  .mode-group-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin: 0 0 8px 2px;
+  }
+
+  .mode-group-label.is-second {
+    margin-top: 12px;
+  }
+
+  .mode-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 10px;
+  }
+
+  .mode-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+  }
+
+  .mode-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 9px 11px;
+    border: 1px solid var(--border-color);
+    border-radius: 5px;
+    background: var(--card-bg);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .mode-option:hover { border-color: var(--bc-accent); }
+  .mode-option:has(input:checked) {
+    border-color: var(--bc-accent);
+    box-shadow: 0 0 0 1px var(--bc-accent);
+  }
+
+  .qty-bar {
+    display: none;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background-color: var(--bc-info-bg);
+    border: 1px solid var(--bc-info-border);
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin: 0 0 16px 0;
+    font-size: 13px;
+  }
+  .qty-bar.visible { display: flex; }
+
+  .qty-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .qty-label {
+    font-weight: 700;
+    color: var(--bc-info-text);
+    margin-right: 4px;
+  }
+
+  .qty-pill {
+    border: 1px solid var(--border-color);
+    background: var(--card-bg);
+    color: var(--text-color);
+    padding: 4px 10px;
+    border-radius: 14px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+  }
+  .qty-pill:hover { border-color: var(--bc-accent); }
+  .qty-pill.active {
+    background: var(--iscte-blue);
+    color: #ffffff;
+    border-color: var(--iscte-blue);
+  }
+  html.dark-mode .qty-pill.active { background: #2563eb; border-color: #2563eb; }
+
+  .qty-custom-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-left: 4px;
+    font-size: 12px;
+    color: var(--bc-info-text);
+    font-weight: 600;
+  }
+
+  .qty-input {
+    width: 64px;
+    padding: 4px 7px;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    background: var(--card-bg);
+    color: var(--text-color);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    text-align: center;
+  }
+  .qty-input:focus {
+    outline: none;
+    border-color: var(--bc-accent);
+  }
+
+  .qty-info {
+    font-size: 12px;
+    color: var(--bc-info-text);
+  }
+  .mode-option input[type="radio"] {
+    margin-top: 3px;
+    accent-color: var(--iscte-blue);
+    cursor: pointer;
+  }
+  html.dark-mode .mode-option input[type="radio"] { accent-color: #60a5fa; }
+  .mode-option-title { font-weight: 700; display: block; color: var(--text-color); }
+  .mode-option-sub { font-size: 11.8px; color: var(--text-muted); display: block; margin-top: 2px; }
+
+  .btn-iniciar {
+    background-color: var(--iscte-blue);
+    color: #ffffff;
+    border: none;
+    padding: 11px 24px;
+    font-size: 14px;
+    font-weight: 600;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .btn-iniciar:hover { background-color: var(--iscte-blue-hover); }
+  html.dark-mode .btn-iniciar { background-color: #2563eb; }
+  html.dark-mode .btn-iniciar:hover { background-color: #1d4ed8; }
+
+  .start-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .pass-selector {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+    background: var(--intro-panel-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    padding: 4px 10px;
+  }
+
+  .pass-pill {
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-color);
+    padding: 3px 9px;
+    border-radius: 14px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .pass-pill.active {
+    background: var(--bc-thead-bg);
+    color: #ffffff;
+  }
+
+  /* ==================== DASHBOARD ESTILO BOM CONDUTOR ==================== */
+  .bc-dashboard {
+    margin-top: 28px;
+    border-top: 2px solid var(--border-color);
+    padding-top: 24px;
+  }
+
+  .bc-top-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+
+  .bc-top-head h3 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text-color);
+  }
+
+  .attempt-btn-clear {
+    background-color: transparent;
+    color: #dc3545;
+    border: 1px solid #dc3545;
+    border-radius: 3.5px;
+    padding: 5px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .attempt-btn-clear:hover { background-color: #dc3545; color: #ffffff; }
+
+  /* Hero Índice de Preparação */
+  .bc-hero {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 32px;
+    flex-wrap: wrap;
+    padding: 18px 16px 20px 16px;
+    background: var(--intro-panel-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    margin-bottom: 14px;
+  }
+
+  .bc-sat-col {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    align-items: center;
+  }
+
+  .bc-sat-circle {
+    width: 82px;
+    height: 82px;
+    border-radius: 50%;
+    background: var(--bc-pill-bg);
+    color: var(--bc-pill-text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.18);
+    border: 2px solid rgba(255,255,255,0.08);
+    padding: 4px;
+  }
+
+  .bc-sat-label {
+    font-size: 10.5px;
+    opacity: 0.82;
+    line-height: 1.15;
+  }
+
+  .bc-sat-val {
+    font-size: 16.5px;
+    font-weight: 800;
+    margin-top: 2px;
+  }
+
+  .bc-gauge-wrap {
+    position: relative;
+    width: 196px;
+    height: 196px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .bc-gauge-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  .bc-gauge-num {
+    font-size: 46px;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .bc-gauge-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 600;
+    margin-top: 4px;
+  }
+
+  .bc-alert {
+    background: var(--bc-info-bg);
+    border: 1px solid var(--bc-info-border);
+    color: var(--bc-info-text);
+    border-radius: 6px;
+    padding: 11px 15px;
+    font-size: 13px;
+    margin-bottom: 20px;
+    line-height: 1.45;
+  }
+
+  /* Secções Bom Condutor (Testes / Questões / Temas) */
+  .bc-section {
+    background: var(--intro-panel-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 18px 20px;
+    margin-bottom: 18px;
+  }
+
+  .bc-section-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--bc-green);
+    margin: 0 0 12px 0;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .bc-summary-box {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 5px;
+    padding: 10px 14px;
+    font-size: 13px;
+    margin-bottom: 14px;
+    line-height: 1.55;
+  }
+
+  .bc-action-link {
+    color: var(--moodle-link);
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+  }
+
+  .bc-donuts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+
+  .bc-donut-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .bc-donut-head {
+    background: var(--bc-thead-bg);
+    color: var(--bc-thead-text);
+    padding: 7px 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .bc-donut-body {
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  .bc-donut-legend {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    font-size: 12.5px;
+  }
+
+  .bc-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .bc-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* Tabelas Bom Condutor */
+  .bc-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border-color);
+    border-radius: 5px;
+    background: var(--card-bg);
+  }
+
+  .bc-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+
+  .bc-table thead th {
+    background: var(--bc-thead-bg);
+    color: var(--bc-thead-text);
+    padding: 7px 10px;
+    text-align: left;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .bc-table tbody td {
+    padding: 7px 10px;
+    border-top: 1px solid var(--border-color);
+    color: var(--text-color);
+    vertical-align: middle;
+  }
+
+  .bc-table tbody tr:nth-child(even) {
+    background: rgba(128, 128, 128, 0.04);
+  }
+
+  .res-ok { color: #22c55e; font-weight: 800; font-size: 14px; }
+  .res-no { color: #ef4444; font-weight: 800; font-size: 14px; }
+
+  .btn-del-attempt {
+    background: transparent;
+    color: #dc3545;
+    border: 1px solid rgba(220, 53, 69, 0.45);
+    border-radius: 3.5px;
+    padding: 2px 7px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-del-attempt:hover { background: #dc3545; color: #ffffff; }
+
+  /* Filtros e paginação da tabela de questões */
+  .bc-filter-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+
+  .bc-filter-pills {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .bc-pill {
+    border: 1px solid var(--border-color);
+    background: var(--card-bg);
+    color: var(--text-color);
+    padding: 4px 10px;
+    border-radius: 14px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .bc-pill.active {
+    background: var(--iscte-blue);
+    color: #ffffff;
+    border-color: var(--iscte-blue);
+  }
+  html.dark-mode .bc-pill.active { background: #2563eb; border-color: #2563eb; }
+
+  .bc-pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+    padding: 9px;
+    border-top: 1px solid var(--border-color);
+    background: var(--intro-panel-bg);
+    flex-wrap: wrap;
+  }
+
+  .bc-page-btn {
+    border: 1px solid var(--border-color);
+    background: var(--card-bg);
+    color: var(--text-color);
+    padding: 3px 9px;
+    border-radius: 4px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .bc-page-btn.active {
+    background: var(--bc-thead-bg);
+    color: #ffffff;
+    border-color: var(--bc-thead-bg);
+    font-weight: 700;
+  }
+  .bc-page-btn:disabled { opacity: 0.4; cursor: default; }
+
+  /* Barras de Temas */
+  .stats-panel {
+    background-color: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 5px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+  }
+  .stats-panel:last-child { margin-bottom: 0; }
+  .stats-panel h4 { font-size: 13.5px; font-weight: 700; margin: 0 0 11px 0; color: var(--text-color); }
+
+  .tema-row { margin-bottom: 9px; font-size: 12.8px; }
+  .tema-row:last-child { margin-bottom: 0; }
+  .tema-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 3px; }
+  .tema-head span { color: var(--text-color); }
+  .tema-head b { color: var(--text-color); white-space: nowrap; }
+
+  .bar {
+    height: 8px;
+    background-color: var(--bar-track);
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  .bar span { display: block; height: 100%; border-radius: 5px; }
+  .stats-empty { font-size: 13px; color: var(--text-muted); margin: 0; }
+
+  /* ==================== FOLHA DO QUESTIONÁRIO (PROPORÇÕES MOODLE SEB) ==================== */
+  .quiz-sheet {
+    background: #ffffff;
+    border: 1px solid #e2e6ea;
+    border-radius: 4px;
+    padding: 26px 32px 30px 32px;
+    box-shadow: var(--shadow-sheet);
+    color: #1d2125;
+  }
+
+  .que { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 24px; }
+
+  .que .info {
+    width: 104px;
+    flex-shrink: 0;
+    background-color: var(--qinfo-bg);
+    border: 1px solid var(--qinfo-border);
+    border-radius: 2px;
+    padding: 8px 9px;
+    color: #1d2125;
+  }
+
+  .que .info .no { font-size: 11.5px; font-weight: 500; line-height: 14px; margin: 0; color: #1d2125; }
+  .que .info .no .qno { font-size: 15px; font-weight: 700; margin-left: 2px; }
+  .que .info .state { font-size: 11.5px; line-height: 16px; margin-top: 7px; color: #1d2125; }
+  .que .info .grade { font-size: 11px; line-height: 15px; margin-top: 4px; color: #5c636a; }
+
+  .que .info .questionflag {
+    font-size: 11.5px;
+    line-height: 15px;
+    margin-top: 8px;
+    color: var(--iscte-blue);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 4px;
+    user-select: none;
+  }
+  .que .info .questionflag:hover { text-decoration: underline; }
+  .que .info .questionflag.is-flagged .flag-ico { color: #dc3545; }
+
+  .que .formulation {
+    flex: 1;
+    min-width: 0;
+    background-color: var(--qbox-bg);
+    border: 1px solid var(--qbox-border);
+    border-radius: 3.2px;
+    padding: 16px 20px 22px 20px;
+    color: var(--qbox-text);
+  }
+
+  .q-meta-subtle {
+    font-size: 11px;
+    color: #4f6f77;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .qtext { font-size: 13.5px; line-height: 1.5; color: var(--qbox-text); margin: 0 0 18px 0; }
+
+  pre.code-block {
+    background-color: var(--code-bg);
+    color: var(--code-text);
+    border: 1px solid var(--code-border);
+    padding: 11px 14px;
+    border-radius: 4px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 12.5px;
+    line-height: 1.42;
+    margin: 12px 0 0 0;
+    white-space: pre-wrap;
+    overflow-x: auto;
+  }
+
+  .answer { display: flex; flex-direction: column; gap: 2px; }
+
+  .answer label {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    padding: 4px 6px;
+    margin: 1px 0;
+    border-radius: 3px;
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: var(--qbox-text);
+    cursor: pointer;
+  }
+  .answer label:hover { background-color: var(--option-hover); }
+
+  .answer input[type="radio"] {
+    width: 13.5px;
+    height: 13.5px;
+    margin: 3.5px 0 0 0;
+    accent-color: var(--iscte-blue);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .answer .answernumber { min-width: 16px; flex-shrink: 0; }
+  .answer .answertext { white-space: pre-wrap; }
+
+  .submitbtns { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; }
+
+  .feedback-box {
+    margin-top: 14px;
+    padding: 11px 14px;
+    border-radius: 3.2px;
+    font-size: 13px;
+    display: none;
+  }
+  .fb-ok { background-color: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
+  .fb-no { background-color: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
+
+  .review-banner {
+    background-color: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 3.5px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    color: #1d2125;
+  }
+  .review-banner h2 { margin: 0 0 8px 0; font-size: 16.5px; color: var(--iscte-blue); }
+  .rev-sec { margin-top: 14px; }
+  .rev-sec h3 { font-size: 13.5px; font-weight: 700; margin: 0 0 8px 0; color: #1d2125; }
+  .rev-sec ul { margin: 0; padding-left: 18px; }
+  .rev-sec li { margin-bottom: 5px; font-size: 13px; }
+
+  .link-q {
+    display: inline-block;
+    color: #721c24;
+    background: #f8d7da;
+    border: 1px solid #f5c6cb;
+    border-radius: 3px;
+    padding: 2px 7px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    margin: 0 6px 6px 0;
+  }
+  .link-q:hover { background: #f1b0b7; }
+
+  .summary-table { width: 100%; border-collapse: collapse; margin-bottom: 18px; font-size: 13.5px; }
+  .summary-table th, .summary-table td { border: 1px solid #dee2e6; padding: 7px 12px; text-align: left; }
+  .summary-table th { background-color: #f8f9fa; font-weight: 600; }
+
+  /* ==================== PAINEL DIREITO ==================== */
+  .sidebar-card {
+    background-color: #ffffff;
+    border: 1px solid rgba(0, 0, 0, 0.176);
+    border-radius: 3.5px;
+    padding: 16px;
+    color: #1d2125;
+    box-shadow: var(--shadow-sheet);
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+  }
+
+  .sidebar-title { font-size: 17px; font-weight: 500; line-height: 22px; color: #1d2125; margin: 0 0 12px 0; }
+
+  .timer-display {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #1d2125;
+    background-color: #f8f9fa;
+    border: 1px solid #cad0d7;
+    border-radius: 3px;
+    padding: 5px 8px;
+    margin-bottom: 12px;
+    text-align: center;
+  }
+  .timer-display.timer-warn { color: #842029; background-color: #f8d7da; border-color: #dc3545; }
+
+  .qn_buttons { display: flex; flex-wrap: wrap; margin-bottom: 6px; }
+
+  .qnbutton {
+    position: relative;
+    width: 30px;
+    height: 38px;
+    margin: 0 5px 5px 0;
+    border: 1px solid #495057;
+    border-radius: 3px;
+    background-color: #ffffff;
+    color: #1d2125;
+    font-size: 12.5px;
+    line-height: 20px;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+    overflow: hidden;
+    user-select: none;
+  }
+  .qnbutton:hover { background-color: #f1f3f5; }
+  .qnbutton.thispage { border: 2px solid #000000; font-weight: 600; }
+  .qnbutton.answersaved { background-color: #dee2e6; }
+  .qnbutton.flagged::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 0;
+    height: 0;
+    border-style: solid;
+    border-width: 0 9px 9px 0;
+    border-color: transparent #dc3545 transparent transparent;
+  }
+  .qnbutton.correct-rev { background-color: #d4edda !important; border-color: #28a745 !important; color: #155724 !important; }
+  .qnbutton.wrong-rev { background-color: #f8d7da !important; border-color: #dc3545 !important; color: #721c24 !important; }
+
+  .endtestlink {
+    display: block;
+    font-size: 13.5px;
+    line-height: 20px;
+    color: var(--iscte-blue);
+    text-decoration: none;
+    margin: 8px 0 0 0;
+    cursor: pointer;
+  }
+  .endtestlink:hover { text-decoration: underline; }
+
+  .kbd-hint {
+    font-size: 11px;
+    color: #5c636a;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #dee2e6;
+    line-height: 1.6;
+  }
+  .kbd-hint kbd {
+    border: 1px solid #ced4da;
+    border-bottom-width: 2px;
+    border-radius: 3px;
+    padding: 0 4px;
+    font-size: 10.5px;
+    background: #f8f9fa;
+    color: #1d2125;
+  }
+
+  /* Modo Escuro Híbrido: manter .quiz-sheet e .sidebar-card fiéis ao Moodle SEB */
+  html.dark-mode .quiz-sheet,
+  html.dark-mode .sidebar-card {
+    --text-color: #1d2125;
+    --text-muted: #5c636a;
+    --border-color: #dee2e6;
+    --btn-sec-bg: #ced4da;
+    --btn-sec-hover: #bfc7cf;
+    --btn-sec-border: #ced4da;
+    --btn-sec-text: #000000;
+    --bar-track: #dee2e6;
+    background-color: #ffffff;
+    color: #1d2125;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+  }
+
+  @media (max-width: 960px) {
+    .moodle-header { padding: 12px 16px; }
+    .main-layout { flex-direction: column; padding: 0 12px; gap: 16px; }
+    .sidebar-area { width: 100%; position: static; }
+    .que { flex-direction: column; }
+    .que .info { width: 100%; }
+    .quiz-sheet { padding: 18px 16px; }
+    .card-intro { padding: 20px 18px; }
+    .bc-hero { gap: 16px; }
+    .bc-sat-col { flex-direction: row; }
+  }
+</style>
+</head>
+<body>
+
+<header class="moodle-header">
+  <div class="header-left">
+    <div class="breadcrumb">
+      <a href="#" onclick="confirmarVoltar(); return false;">FAD_04148-2026_04148-1_0387</a> /
+      <a href="#" onclick="confirmarVoltar(); return false;">Preparação Exame (Aulas 1 a 11)</a> /
+      <span>Simulador Final (45 de 135 Perguntas)</span>
+    </div>
+    <div class="page-title">
+      <div class="icon-quiz">✓</div>
+      <h1>Simulador Final – Fundamentos de Análise de Dados (45 de 135)</h1>
+    </div>
+  </div>
+  <button type="button" class="btn-dark-toggle" id="btn-dark-mode" onclick="toggleDarkMode()" title="Alternar modo escuro/claro">
+    <span id="dark-mode-icon">🌙</span>
+    <span id="dark-mode-label">Modo Escuro</span>
+  </button>
+</header>
+
+<div class="main-layout intro-centered" id="main-layout">
+
+  <main class="content-area">
+    <!-- ==================== VISTA 1: MENU INICIAL + DASHBOARD BOM CONDUTOR ==================== -->
+    <div id="intro-wrapper">
+      <button type="button" class="btn-voltar" onclick="confirmarVoltar()">Voltar</button>
+
+      <div class="card-intro" id="view-intro">
+        <h2>Simulador Final – Exame Cronometrado F.A.D (45 de 135 Perguntas · 45 min)</h2>
+        <p>Base completa de <b>135 perguntas únicas</b> (<b>51 oficiais do Moodle</b> — 30 do Teste Exemplo + 21 das Aulas 10 e 11 — e <b>84 retiradas fielmente dos slides das Aulas 1 a 11</b>), organizadas equilibradamente em 5 módulos (<b>27 perguntas por módulo</b>):</p>
+        <ul>
+          <li><b>Módulo 1 (27 perg.):</b> Fundamentos, Big Data, DIKW, Qualidade, Escalas e CRISP-DM (Aulas 1–2).</li>
+          <li><b>Módulo 2 (27 perg.):</b> Power Query (ETL, Merge/Append), Funções Excel e Tabelas/Gráficos Dinâmicos (Aulas 2–3, 6–7).</li>
+          <li><b>Módulo 3 (27 perg.):</b> EDA, Amostragem, Estatística Descritiva, Outliers, Probabilidade e Distribuições (Aulas 4–6).</li>
+          <li><b>Módulo 4 (27 perg.):</b> Correlação de Pearson e Regressão Linear Simples/Múltipla, Excel e Multicolinearidade (Aulas 8–9).</li>
+          <li><b>Módulo 5 (27 perg.):</b> Regressão Logística (Solver/L2/OR/Limiar), Modelação (ML/DL) e Avaliação/Validação (Aulas 10–11).</li>
+        </ul>
+
+        <div class="mode-picker">
+          <div class="mode-group-label">Modo Exame (45 perguntas · limite 45:00)</div>
+          <div class="mode-grid-2">
+            <label class="mode-option">
+              <input type="radio" name="modo_teste" value="exame_equilibrado" checked onchange="atualizarPainelQtdTreino()">
+              <div>
+                <span class="mode-option-title">Exame Oficial Equilibrado (45 min)</span>
+                <span class="mode-option-sub">45 perguntas (9 por módulo · Aulas 1–11) · 45:00 decrescente</span>
+              </div>
+            </label>
+            <label class="mode-option">
+              <input type="radio" name="modo_teste" value="exame_aleatorio" onchange="atualizarPainelQtdTreino()">
+              <div>
+                <span class="mode-option-title">Exame 100% Aleatório (45 min)</span>
+                <span class="mode-option-sub">45 perguntas quaisquer das 135 · 45:00 decrescente</span>
+              </div>
+            </label>
+          </div>
+
+          <div class="mode-group-label is-second">Modo Treino Livre (quantidade personalizável · sem limite de tempo)</div>
+          <div class="mode-grid-3">
+            <label class="mode-option">
+              <input type="radio" name="modo_teste" value="treino_aleatorio" onchange="atualizarPainelQtdTreino()">
+              <div>
+                <span class="mode-option-title">Treino Rápido / Aleatório</span>
+                <span class="mode-option-sub" id="sub-treino-livre">Sorteia N perguntas aleatórias das 135</span>
+              </div>
+            </label>
+            <label class="mode-option">
+              <input type="radio" name="modo_teste" value="novas" onchange="atualizarPainelQtdTreino()">
+              <div>
+                <span class="mode-option-title">Treino de Questões Novas</span>
+                <span class="mode-option-sub" id="sub-novas">Prioriza as 135 questões ainda por responder</span>
+              </div>
+            </label>
+            <label class="mode-option">
+              <input type="radio" name="modo_teste" value="erradas" onchange="atualizarPainelQtdTreino()">
+              <div>
+                <span class="mode-option-title">Treino de Questões Erradas</span>
+                <span class="mode-option-sub" id="sub-erradas">Revê apenas questões erradas (0 erradas ativas)</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="qty-bar" id="treino-qty-bar">
+          <div class="qty-controls">
+            <span class="qty-label">N.º de perguntas:</span>
+            <button type="button" class="qty-pill" data-qty="5" onclick="definirQtdTreino(5)">5</button>
+            <button type="button" class="qty-pill" data-qty="10" onclick="definirQtdTreino(10)">10</button>
+            <button type="button" class="qty-pill" data-qty="15" onclick="definirQtdTreino(15)">15</button>
+            <button type="button" class="qty-pill" data-qty="20" onclick="definirQtdTreino(20)">20</button>
+            <button type="button" class="qty-pill" data-qty="30" onclick="definirQtdTreino(30)">30</button>
+            <button type="button" class="qty-pill" data-qty="45" onclick="definirQtdTreino(45)">45</button>
+            <button type="button" class="qty-pill" data-qty="all" onclick="definirQtdTreino('all')">Todas</button>
+            <span class="qty-custom-wrap">
+              <span>Outro:</span>
+              <input type="number" id="treino-qtd-input" class="qty-input" min="1" max="135" value="15" oninput="aoDigitarQtdTreino(this.value)" onblur="normalizarInputQtdTreino()">
+            </span>
+          </div>
+          <span class="qty-info" id="treino-qtd-info"></span>
+        </div>
+
+        <div class="start-bar">
+          <button type="button" class="btn-iniciar" onclick="iniciarTentativa()">Tentar responder ao questionário agora</button>
+          <div class="pass-selector" title="Define a nota mínima (escala 0–20) para considerar um teste aprovado">
+            <span>Nota mínima aprovação:</span>
+            <button type="button" class="pass-pill" data-min="8" onclick="definirNotaMinima(8)">8,0 val.</button>
+            <button type="button" class="pass-pill active" data-min="9.5" onclick="definirNotaMinima(9.5)">9,5 val.</button>
+            <button type="button" class="pass-pill" data-min="10" onclick="definirNotaMinima(10)">10,0 val.</button>
+          </div>
+        </div>
+
+        <!-- ==================== PAINEL DE ESTATÍSTICAS ESTILO BOM CONDUTOR ==================== -->
+        <div class="bc-dashboard" id="bc-dashboard">
+          <div class="bc-top-head">
+            <h3>Painel de Preparação F.A.D (Progresso Global)</h3>
+            <button type="button" class="attempt-btn-clear" id="btn-clear-all" onclick="limparHistoricoTentativas()" style="display:none;">Limpar histórico e estatísticas</button>
+          </div>
+
+          <!-- Hero Gauge + 4 Satélites -->
+          <div class="bc-hero" id="bc-hero"></div>
+          <div class="bc-alert" id="bc-alert"></div>
+
+          <!-- Secção 1: Testes -->
+          <div class="bc-section" id="bc-sec-testes">
+            <h4 class="bc-section-title">
+              <span>Testes</span>
+              <span id="bc-min-badge" style="font-size:12px;font-weight:600;color:var(--text-muted);"></span>
+            </h4>
+            <div class="bc-summary-box" id="bc-testes-summary"></div>
+            <div class="bc-donuts-grid" id="bc-testes-donuts"></div>
+            <div id="bc-testes-table-wrap"></div>
+          </div>
+
+          <!-- Secção 2: Questões -->
+          <div class="bc-section" id="bc-sec-questoes">
+            <h4 class="bc-section-title"><span>Questões</span></h4>
+            <div class="bc-summary-box" id="bc-questoes-summary"></div>
+            <div class="bc-donuts-grid" id="bc-questoes-donuts"></div>
+            <div class="bc-filter-bar" id="bc-q-filter-bar" style="display:none;">
+              <div class="bc-filter-pills" id="bc-q-filter-pills"></div>
+              <span id="bc-q-count-label" style="font-size:12px;color:var(--text-muted);"></span>
+            </div>
+            <div id="bc-questoes-table-wrap"></div>
+          </div>
+
+          <!-- Secção 3: Temas -->
+          <div class="bc-section" id="bc-sec-temas">
+            <h4 class="bc-section-title"><span>Temas e Módulos</span></h4>
+            <div class="bc-summary-box" id="bc-temas-summary"></div>
+            <div id="global-stats-content"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== FOLHA DO QUESTIONÁRIO (PROPORÇÕES MOODLE SEB) ==================== -->
+    <div class="quiz-sheet" id="quiz-sheet" style="display: none;">
+      <button type="button" class="btn-voltar" onclick="confirmarVoltar()">Voltar</button>
+
+      <!-- Revisão -->
+      <div id="view-review" class="review-banner" style="display: none;">
+        <h2>Revisão da Tentativa</h2>
+        <p id="review-score-text" style="font-size: 15px; font-weight: 700; margin: 0 0 4px 0;"></p>
+        <p id="review-time-text" style="font-size: 13px; color: #5c636a; margin: 0 0 12px 0;"></p>
+        <div id="review-extra"></div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px;">
+          <button type="button" class="btn-moodle-primary" onclick="location.reload()">Voltar ao painel e ver evolução</button>
+          <button type="button" class="btn-moodle-secondary" onclick="iniciarTentativa(modoAtual, temaFocoAtual)">Nova tentativa</button>
+        </div>
+      </div>
+
+      <!-- Perguntas -->
+      <form id="quiz-form" style="display: none;" onsubmit="return false;">
+        <div id="questions-viewport"></div>
+
+        <div class="submitbtns" id="page-nav-controls">
+          <button type="button" class="btn-moodle-secondary" id="btn-prev" onclick="mudarPagina(-1)" style="display: none;">Página anterior</button>
+          <div style="flex: 1;"></div>
+          <button type="button" class="btn-moodle-primary" id="btn-next" onclick="mudarPagina(1)">Página seguinte</button>
+        </div>
+      </form>
+
+      <!-- Resumo antes de submeter -->
+      <div id="view-summary" style="display: none;">
+        <h2 style="font-size: 18px; margin: 0 0 14px 0; color: #1d2125;">Resumo da tentativa</h2>
+        <table class="summary-table">
+          <thead>
+            <tr>
+              <th style="width: 30%;">Pergunta</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody id="summary-table-body"></tbody>
+        </table>
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+          <button type="button" class="btn-moodle-secondary" onclick="voltarAoTeste()">Regressar à tentativa</button>
+          <button type="button" class="btn-moodle-primary" onclick="submeterTesteDefinitivo()">Submeter tudo e terminar</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Painel Lateral Direito -->
+  <aside class="sidebar-area" id="sidebar-container" style="display: none;">
+    <div class="sidebar-card">
+      <div class="sidebar-title">Navegação do teste</div>
+      <div class="timer-display" id="timer-box"><span id="timer-label">Tempo restante:</span> <span id="timer">45:00</span></div>
+      <div class="qn_buttons" id="sidebar-nav-grid"></div>
+      <a class="endtestlink" id="link-finish" onclick="mostrarResumo()">Terminar tentativa</a>
+      <div class="kbd-hint">
+        Atalhos: <kbd>←</kbd> <kbd>→</kbd> navegar · <kbd>A</kbd>–<kbd>E</kbd> ou <kbd>1</kbd>–<kbd>5</kbd> responder · <kbd>F</kbd> marcar
+      </div>
+    </div>
+  </aside>
+
+</div>
+
+<script>
+  const BANCO_MESTRE = [{"u": 1, "tema": "Taxonomia e Escalas de Medição", "q": "Uma base de dados regista temperatura em graus Celsius, número de chamadas e nível de satisfação (baixo, médio, alto). Qual é a classificação correta das três variáveis, respetivamente?", "c": "", "opts": ["Quantitativa de intervalo; qualitativa nominal; qualitativa ordinal.", "Quantitativa de intervalo; quantitativa discreta; qualitativa ordinal.", "Quantitativa ordinal; quantitativa discreta; quantitativa de intervalo.", "Quantitativa de proporção; quantitativa contínua; qualitativa nominal.", "Quantitativa de proporção; quantitativa discreta; qualitativa nominal."], "ans": 1, "exp": "Celsius não tem zero absoluto (escala de intervalo); número de chamadas resulta de contagem (quantitativa discreta); os níveis de satisfação têm ordem lógica (qualitativa ordinal).", "src": "Moodle Oficial · Aula 1", "id": 1}, {"u": 1, "tema": "Estruturação de Dados", "q": "Um sensor produz ficheiros JSON com campos variáveis e fotografias sem anotações estruturadas. Que classificação é mais adequada?", "c": "", "opts": ["Os JSON são estruturados em tabelas fixas e as fotografias são semiestruturadas.", "Ambos são dados estruturados porque estão em ficheiros digitais.", "Os JSON são não estruturados e as fotografias são quantitativas contínuas.", "Os JSON são semiestruturados e as fotografias são não estruturadas.", "Ambos são dados nominais, independentemente da sua organização."], "ans": 3, "exp": "Os JSON possuem uma organização parcial por chaves (semiestruturados); fotografias não têm, por si, estrutura tabular (não estruturadas).", "src": "Moodle Oficial · Aula 1", "id": 2}, {"u": 1, "tema": "Qualidade dos Dados e da Informação", "q": "Uma coluna contém idades negativas, datas de recolha ausentes e códigos de hospitais escritos de maneiras inconsistentes. Qual é a conclusão metodologicamente mais sólida?", "c": "", "opts": ["Basta calcular a média das idades para eliminar os três problemas.", "Há problemas distintos de validade/coerência, completude e consistência que exigem verificações específicas.", "A conversão integral para texto resolve todas as questões de qualidade.", "A correlação entre colunas garante que os registos são fiáveis.", "Os metadados eliminam automaticamente os erros de conteúdo."], "ans": 1, "exp": "Problemas de qualidade exigem validação semântica (idades negativas), tratamento de ausências (datas ausentes) e uniformização (códigos inconsistentes).", "src": "Moodle Oficial · Aula 1", "id": 3}, {"u": 1, "tema": "Metodologia CRISP-DM", "q": "Qual das sequências preserva o encadeamento geral das seis fases do CRISP-DM?", "c": "", "opts": ["Negócio → preparação → aplicação → avaliação → entendimento dos dados → modelação.", "Modelação → avaliação → negócio → aplicação → preparação → entendimento dos dados.", "Preparação → negócio → aplicação → entendimento dos dados → modelação → avaliação.", "Entendimento do negócio → entendimento dos dados → preparação → modelação → avaliação → aplicação.", "Entendimento dos dados → aplicação → modelação → preparação → avaliação → negócio."], "ans": 3, "exp": "A metodologia CRISP-DM é iterativa, mas apresenta as seis fases nesta ordem geral: Entendimento do negócio → entendimento dos dados → preparação → modelação → avaliação → aplicação.", "src": "Moodle Oficial · Aula 2", "id": 4}, {"u": 1, "tema": "Metodologia CRISP-DM", "q": "Depois de examinar a distribuição de atributos e os valores em falta, a equipa cria uma variável derivada e integra duas fontes. Em que fase se enquadram sobretudo estas duas últimas operações?", "c": "", "opts": ["Avaliação do projeto.", "Entendimento do negócio.", "Preparação dos dados.", "Comunicação final dos resultados.", "Aplicação e monitorização."], "ans": 2, "exp": "Construção de atributos derivados e integração de fontes são tarefas da preparação dos dados.", "src": "Moodle Oficial · Aula 2", "id": 5}, {"u": 1, "tema": "Metodologia CRISP-DM", "q": "Uma equipa obtém 95% de precisão num modelo, mas descobre que a previsão não responde ao objetivo operacional definido. Que distinção do CRISP-DM melhor explica o problema?", "c": "", "opts": ["O bom desempenho técnico na modelação não substitui a avaliação dos resultados perante os objetivos do negócio.", "O entendimento dos dados só começa após a aplicação do modelo.", "A fase de aplicação torna irrelevantes os critérios de sucesso do negócio.", "A avaliação do negócio deve anteceder sempre a recolha inicial de dados e nunca ser repetida.", "Uma elevada precisão é, por definição, prova de valor para o negócio."], "ans": 0, "exp": "O CRISP-DM separa a adequação técnica dos modelos (Modelação) da sua utilidade para os objetivos do negócio (Avaliação).", "src": "Moodle Oficial · Aula 2", "id": 6}, {"u": 1, "tema": "Big Data e Pirâmide DIKW", "q": "Segundo os slides da Aula 1, qual dos seguintes NÃO é um dos três motores do crescimento exponencial da Ciência de Dados na última década?", "c": "", "opts": ["Disponibilidade massiva de dados (Big Data).", "Redução contínua do custo de processamento e armazenamento.", "Novos algoritmos ordens de grandeza mais eficientes.", "Substituição integral dos dados estruturados por texto livre.", "Queda do preço por FLOP em processamento gráfico (GPUs)."], "ans": 3, "exp": "Os três motores são: disponibilidade massiva de dados (Big Data), redução do custo de computação/armazenamento (incl. GPUs/FLOP) e novos algoritmos mais eficientes.", "src": "Slides · Aula 1", "id": 7}, {"u": 1, "tema": "Big Data e Pirâmide DIKW", "q": "Nos 5 \"V\"s do Big Data, qual propriedade diz respeito ao grau de confiabilidade, exatidão e ausência de ruído nos dados brutos?", "c": "", "opts": ["Volume.", "Velocidade.", "Variedade.", "Veracidade.", "Valor."], "ans": 3, "exp": "Veracidade mede a confiabilidade e exatidão dos dados brutos; Valor refere-se à utilidade prática extraída após transformação.", "src": "Slides · Aula 1", "id": 8}, {"u": 1, "tema": "Big Data e Pirâmide DIKW", "q": "Sensores industriais, registos (\"logs\"), wearables, dispositivos IoT e cookies de navegação enquadram-se em que categoria de dados massivos?", "c": "", "opts": ["Dados Transacionais.", "Dados de Máquina.", "Dados Sociais.", "Metadados de negócio.", "Dados exclusivamente qualitativos."], "ans": 1, "exp": "Sensores, logs, wearables, IoT, videovigilância e cookies são exemplos clássicos de Dados de Máquina (pagamentos/recibos são Transacionais e posts/likes são Sociais).", "src": "Slides · Aula 1", "id": 9}, {"u": 1, "tema": "Big Data e Pirâmide DIKW", "q": "Na Pirâmide do Conhecimento (DIKW), considere o registo isolado \"35€\" versus a frase \"O bilhete de comboio para o Porto custa 35€\". O que representa cada elemento, respetivamente?", "c": "", "opts": ["Informação e Conhecimento.", "Conhecimento e Dado.", "Dado e Informação.", "Metadado e Conhecimento.", "Ambos são Conhecimento operacional."], "ans": 2, "exp": "\"35€\" fora de contexto é um Dado bruto; ao adicionar contexto, organização e significado (\"O bilhete de comboio para o Porto custa 35€\") torna-se Informação.", "src": "Slides · Aula 1", "id": 10}, {"u": 1, "tema": "Big Data e Pirâmide DIKW", "q": "Nos Sistemas de Informação Analíticos de uma organização, qual é a distinção fundamental entre o papel do Analista de Dados e o do Cientista de Dados apresentada na Aula 1?", "c": "", "opts": ["O analista apenas recolhe dados operacionais e nunca produz relatórios.", "O analista gera relatórios e perspetivas específicas de análise; o cientista pesquisa e desenvolve sistemas e soluções de apoio à decisão.", "O cientista de dados limita-se a consultar relatórios finais produzidos pelo utilizador final.", "Ambos desempenham exatamente o mesmo papel que o cliente externo.", "O analista de dados atua apenas na fase de aplicação (Deployment) do CRISP-DM."], "ans": 1, "exp": "Nos slides da Aula 1, o analista gera relatórios específicos enriquecidos com dados dos SI, enquanto o cientista pesquisa e desenvolve sistemas e soluções (incluindo sistemas de apoio à decisão).", "src": "Slides · Aula 1", "id": 11}, {"u": 1, "tema": "Qualidade dos Dados e da Informação", "q": "Nos critérios de qualidade estudados na Aula 1, qual dos seguintes conjuntos pertence exclusivamente à Qualidade dos Dados (e não à Qualidade da Informação)?", "c": "", "opts": ["Pertinência, Rapidez, Correção e Elemento de Surpresa.", "Coerência, Integridade, Consistência e Atualidade.", "Redução de Incerteza, Rapidez, Validade e Coerência.", "Correção, Pertinência, Integridade e Atualidade.", "Veracidade, Volume, Velocidade e Variedade."], "ans": 1, "exp": "Qualidade dos Dados: Coerência, Integridade, Consistência e Atualidade. Qualidade da Informação: Pertinência, Rapidez, Correção, Redução de Incerteza e Elemento de Surpresa.", "src": "Slides · Aula 1", "id": 12}, {"u": 1, "tema": "Qualidade dos Dados e da Informação", "q": "Segundo a definição dos slides da Aula 1, quando é que a informação cumpre o critério de \"Correção\"?", "c": "", "opts": ["Quando é fornecida em menos de 24 horas ao decisor.", "Quando causa surpresa ao revelar um padrão inesperado.", "Quando é simultaneamente verídica, verificada, válida e completa.", "Quando está armazenada num ficheiro CSV sem metadados.", "Quando contém apenas variáveis quantitativas de proporção."], "ans": 2, "exp": "Na Qualidade da Informação, \"Correção\" significa que a informação é simultaneamente verídica, verificada, válida e completa.", "src": "Slides · Aula 1", "id": 13}, {"u": 1, "tema": "Qualidade dos Dados e da Informação", "q": "O mesmo código de cliente aparece como \"PT-001\" no sistema de faturação e como \"001_PT\" no sistema de entregas. Que critério de qualidade dos dados está diretamente violado?", "c": "", "opts": ["Atualidade.", "Consistência.", "Elemento de surpresa.", "Rapidez.", "Pertinência."], "ans": 1, "exp": "Consistência exige que o mesmo dado mantenha o mesmo formato, significado e valor em diferentes sistemas ou registos.", "src": "Slides · Aula 1", "id": 14}, {"u": 1, "tema": "Estruturação de Dados", "q": "Numa tabela de dados estruturados (dataset), como são designadas as linhas e as colunas, respetivamente?", "c": "", "opts": ["Linhas = atributos/variáveis; Colunas = registos/observações.", "Linhas = registos/observações/tuplos; Colunas = atributos/variáveis/campos.", "Linhas = metadados; Colunas = ficheiros semiestruturados.", "Linhas = dimensões; Colunas = entidades ou casos individuais.", "Linhas = variáveis dependentes; Colunas = tuplos."], "ans": 1, "exp": "Num dataset tabular, cada linha representa uma entidade/registo/observação/tuplo e cada coluna representa um atributo/variável/campo/dimensão.", "src": "Slides · Aula 1", "id": 15}, {"u": 1, "tema": "Estruturação de Dados", "q": "Para decidir onde instalar uma estação de energia eólica, um projeto combina imagens de satélite, inquéritos às populações, custos de transporte e histórico do vento. Como se classificam estes dados no seu conjunto?", "c": "", "opts": ["Dados exclusivamente nominais.", "Dados heterogéneos.", "Dados univariados discretos.", "Metadados EXIF.", "Dados de intervalo puro."], "ans": 1, "exp": "Dados que misturam múltiplas origens e formatos distintos para analisar o mesmo fenómeno designam-se por Dados Heterogéneos.", "src": "Slides · Aula 1", "id": 16}, {"u": 1, "tema": "Estruturação de Dados", "q": "Os registos EXIF de uma fotografia digital (modelo da câmara, abertura do diafragma, data/hora e coordenadas GPS) são um exemplo clássico de quê?", "c": "", "opts": ["Dados transacionais.", "Metadados.", "Variáveis dependentes binárias.", "Outliers multivariados.", "Referências estruturadas."], "ans": 1, "exp": "Metadados são \"dados acerca dos próprios dados\" que documentam contexto e especificações técnicas (como o EXIF), determinando a reutilização e portabilidade.", "src": "Slides · Aula 1", "id": 17}, {"u": 1, "tema": "Estruturação de Dados", "q": "Qual dos seguintes conjuntos contém APENAS exemplos de dados semiestruturados segundo os slides da Aula 1?", "c": "", "opts": ["Nuvens de pontos 3D, áudio MP3 e vídeo.", "E-mails, ficheiros XML, pacotes TCP/IP e páginas web.", "Tabelas SQL rígidas, alturas e pesos.", "Fotografias digitais, texto livre e gravações de voz.", "Códigos de barras, temperaturas e salários."], "ans": 1, "exp": "E-mails, XML, JSON, pacotes TCP/IP, binários executáveis, ficheiros zipados e páginas web são classificados nos slides como dados semiestruturados.", "src": "Slides · Aula 1", "id": 18}, {"u": 1, "tema": "Taxonomia e Escalas de Medição", "q": "Porque é incorreto afirmar que uma temperatura de 20 °C é \"o dobro de quente\" de uma temperatura de 10 °C?", "c": "", "opts": ["Porque a temperatura é uma variável qualitativa ordinal.", "Porque a escala Celsius é uma escala de intervalo cujo zero é arbitrário, não representando ausência absoluta de calor.", "Porque a temperatura é uma variável quantitativa discreta.", "Porque escalas contínuas não permitem calcular diferenças.", "Porque o zero em Celsius impede ordenar temperaturas."], "ans": 1, "exp": "As escalas de intervalo (como °C e datas) possuem intervalos iguais e permitem comparar diferenças, mas não têm zero absoluto, pelo que não permitem comparar proporções.", "src": "Slides · Aula 1", "id": 19}, {"u": 1, "tema": "Taxonomia e Escalas de Medição", "q": "Qual das seguintes opções lista exclusivamente variáveis quantitativas numa escala de proporção (rácio)?", "c": "", "opts": ["Temperatura (°C), datas de nascimento e horas do dia.", "Peso, idade, distância e rendimento mensal.", "Escolaridade, ranking de atletas e dias da semana.", "Cor dos olhos, nacionalidade e estado civil.", "Temperatura (°C), peso e nível de satisfação."], "ans": 1, "exp": "Peso, idade, distância, altura, volume e rendimento possuem zero absoluto (ausência total da característica), pertencendo à escala de proporção (rácio).", "src": "Slides · Aula 1", "id": 20}, {"u": 1, "tema": "Taxonomia e Escalas de Medição", "q": "Numa tabela de recursos humanos, o \"número de filhos\" de cada colaborador é uma variável de que tipo?", "c": "", "opts": ["Qualitativa ordinal.", "Quantitativa contínua de intervalo.", "Quantitativa discreta de proporção.", "Qualitativa nominal.", "Quantitativa contínua de proporção."], "ans": 2, "exp": "Resulta de contagem (assume apenas valores inteiros isolados → discreta) e 0 significa ausência total de filhos (escala de proporção).", "src": "Slides · Aula 1", "id": 21}, {"u": 1, "tema": "Taxonomia e Escalas de Medição", "q": "Para uma variável qualitativa nominal (como a cor dos olhos ou a nacionalidade), qual é a única medida de tendência central aplicável?", "c": "", "opts": ["Média aritmética.", "Média geométrica.", "Mediana.", "Moda.", "Desvio-padrão."], "ans": 3, "exp": "Como as categorias nominais não têm ordem lógica nem distância numérica, apenas se podem contar frequências e determinar a Moda.", "src": "Slides · Aula 1/4", "id": 22}, {"u": 1, "tema": "Metodologia CRISP-DM", "q": "Na metodologia CRISP-DM, qual é a primeira fase e o seu principal objetivo estratégico?", "c": "", "opts": ["Entendimento dos dados — eliminar duplicados antes de falar com o cliente.", "Entendimento do negócio — definir objetivos, critérios de sucesso, riscos e plano para evitar responder certo à pergunta errada.", "Preparação dos dados — executar logo o Power Query sobre todas as pastas.", "Modelação — escolher o algoritmo de aprendizagem automática mais complexo.", "Aplicação — redigir o relatório final antes de testar o modelo."], "ans": 1, "exp": "A Fase 1 (Entendimento do Negócio) define objetivos de negócio, situação atual, objetivos analíticos e plano do projeto (\"porque não queremos as respostas certas para as questões erradas\").", "src": "Slides · Aula 2", "id": 23}, {"u": 1, "tema": "Metodologia CRISP-DM", "q": "No diagrama oficial do CRISP-DM, o que indicam as setas bidirecionais entre \"Entendimento do Negócio ↔ Entendimento dos Dados\" e \"Preparação dos Dados ↔ Modelação\"?", "c": "", "opts": ["Que o projeto deve saltar a fase de Preparação sempre que possível.", "Que o processo é iterativo, podendo ser necessário regressar a fases anteriores para refinar hipóteses ou reformatar dados.", "Que a ordem das fases é completamente aleatória e sem dependências.", "Que a modelação substitui o entendimento do negócio.", "Que os dados originais são apagados em cada iteração."], "ans": 1, "exp": "O CRISP-DM é um ciclo iterativo: descobertas nos dados refinam objetivos de negócio e exigências dos algoritmos obrigam frequentemente a regressar à Preparação dos Dados.", "src": "Slides · Aula 2", "id": 24}, {"u": 1, "tema": "Metodologia CRISP-DM", "q": "Examinar a \"superfície\" dos dados (formato, volume de linhas e colunas), explorar gráficos iniciais e verificar a completude e presença de valores em falta pertence a que fase do CRISP-DM?", "c": "", "opts": ["Entendimento dos dados.", "Aplicação (Deployment).", "Modelação.", "Avaliação do projeto.", "Entendimento do negócio."], "ans": 0, "exp": "Recolha inicial, descrição da superfície, exploração inicial e verificação de qualidade são as 4 tarefas da Fase 2 (Entendimento dos Dados).", "src": "Slides · Aula 2", "id": 25}, {"u": 1, "tema": "Metodologia CRISP-DM", "q": "Na fase de Modelação (Fase 4) do CRISP-DM, qual das seguintes tarefas faz parte do \"Desenho de Testes\" para modelos supervisionados?", "c": "", "opts": ["Definir a data de validade do modelo em produção e o plano de manutenção.", "Separar os dados em conjunto de treino e conjunto de teste e escolher métricas técnicas como a taxa de erros.", "Construir o glossário de negócio e a análise de custo-benefício inicial.", "Apresentar o relatório final de custos e desvios de planeamento ao cliente.", "Recolher os ficheiros brutos pela primeira vez."], "ans": 1, "exp": "Elaborar o desenho de testes (divisão treino/teste e definição de métricas técnicas) pertence à Fase 4 (Modelação).", "src": "Slides · Aula 2", "id": 26}, {"u": 1, "tema": "Metodologia CRISP-DM", "q": "Definir a data de validade dos modelos, os fatores que podem degradar o seu desempenho e o guião de integração no sistema de informação da empresa pertence a que fase do CRISP-DM?", "c": "", "opts": ["Entendimento do negócio.", "Entendimento dos dados.", "Preparação dos dados.", "Modelação.", "Aplicação (Deployment)."], "ans": 4, "exp": "Plano de aplicação, plano de monitorização e manutenção (data de validade), relatório final e revisão do projeto integram a Fase 6 (Aplicação / Deployment).", "src": "Slides · Aula 2", "id": 27}, {"u": 2, "tema": "Power Query (ETL, Merge e Append)", "q": "Uma consulta importa semanalmente um CSV cujas quantidades chegam como texto. Qual é o procedimento que melhor preserva a reprodutibilidade dos cálculos?", "c": "", "opts": ["Editar manualmente as células do CSV a cada semana sem guardar transformações.", "Importar os dados como imagem para impedir mudanças de tipo.", "Registar a conversão da coluna para tipo numérico como etapa de transformação e atualizar a consulta quando a fonte mudar.", "Converter a coluna para texto após o carregamento para evitar erros de soma.", "Substituir cada valor por uma constante fixa no primeiro carregamento."], "ans": 2, "exp": "O Power Query regista etapas reutilizáveis; os tipos numéricos permitem operações aritméticas corretas a cada atualização.", "src": "Moodle Oficial · Aula 2/3", "id": 28}, {"u": 2, "tema": "Power Query (ETL, Merge e Append)", "q": "Dois ficheiros têm as mesmas colunas, mas abrangem períodos diferentes; pretende-se construir uma única tabela com todas as linhas. Que operação é a mais apropriada?", "c": "", "opts": ["Combinar (Merge/Join) por ID.", "Agrupar por ID e calcular a média.", "Anexar (Append) consultas.", "Transpor ambas as tabelas.", "Criar uma coluna condicional."], "ans": 2, "exp": "Append acrescenta linhas de tabelas compatíveis; Merge associa colunas por uma chave.", "src": "Moodle Oficial · Aula 3", "id": 29}, {"u": 2, "tema": "Power Query (ETL, Merge e Append)", "q": "Uma tabela de vendas contém ID_Produto e outra contém ID_Produto e Categoria. Pretende-se acrescentar Categoria a cada venda, preservando todas as vendas. Qual é a estratégia adequada?", "c": "", "opts": ["Remover duplicados em vendas, dispensando a segunda tabela.", "Agrupar por Categoria antes de relacionar os IDs.", "Combinar (Merge) pela chave ID_Produto com uma junção externa à esquerda a partir das vendas.", "Transpor a tabela de categorias e substituir todos os IDs por índices.", "Anexar (Append) para duplicar as linhas de ambas as tabelas."], "ans": 2, "exp": "Uma junção à esquerda (Left Outer) conserva todas as linhas da primeira tabela e procura correspondências na segunda.", "src": "Moodle Oficial · Aula 3", "id": 30}, {"u": 2, "tema": "Tabelas Estruturadas e Ferramentas Excel", "q": "Numa Tabela do Excel chamada Vendas, pretende-se somar a coluna Total de forma que a referência acompanhe novas linhas. Que expressão corresponde a uma referência estruturada?", "c": "", "opts": ["=SOMA(Vendas{Total})", "=SOMA(Vendas[Total])", "=SOMA(Vendas!Total)", "=SOMA(Vendas.Total)", "=SOMA([Vendas]Total)"], "ans": 1, "exp": "A sintaxe de referência estruturada é NomeDaTabela[NomeDaColuna].", "src": "Moodle Oficial · Aula 3", "id": 31}, {"u": 2, "tema": "Funções Excel (Lógica, Pesquisa e Limpeza)", "q": "Considere =IFS(B2>=90;\"A\";B2>=80;\"B\";B2>=70;\"C\";VERDADEIRO;\"D\"). Se B2=95, qual é o resultado?", "c": "", "opts": ["B, porque a última comparação numérica tem prioridade.", "A, porque IFS devolve o resultado da primeira condição verdadeira.", "Erro #N/D, porque várias condições podem ser verdadeiras.", "D, porque VERDADEIRO substitui qualquer condição anterior.", "C, porque IFS avalia todas as condições e escolhe a terceira."], "ans": 1, "exp": "IFS avalia condições sequencialmente e para na primeira verdadeira.", "src": "Moodle Oficial · Aula 3/6", "id": 32}, {"u": 2, "tema": "Funções Excel (Lógica, Pesquisa e Limpeza)", "q": "Os códigos estão em A2:A100 e os preços em D2:D100. Pretende-se encontrar o preço do código em G2 sem exigir que a coluna de retorno seja contígua ou esteja à direita de uma matriz PROCV. Qual é a fórmula adequada?", "c": "", "opts": ["=INDEX(D2:D100;MATCH(G2;A2:A100;0))", "=INDEX(A2:A100;MATCH(G2;D2:D100;0))", "=SUMIF(D2:D100;G2;A2:A100)", "=MATCH(D2:D100;G2;0)", "=VLOOKUP(G2;D2:D100;1;VERDADEIRO)"], "ans": 0, "exp": "MATCH localiza a posição exata do código em A2:A100, e INDEX devolve o preço nessa posição em D2:D100.", "src": "Moodle Oficial · Aula 3/6", "id": 33}, {"u": 2, "tema": "Funções Excel (Lógica, Pesquisa e Limpeza)", "q": "Uma coluna A tem nomes de vendedores e B os valores vendidos. Qual fórmula soma exclusivamente as vendas de \"Ana\"?", "c": "", "opts": ["=SUMIF(B2:B100;\"Ana\";A2:A100)", "=COUNTIF(A2:A100;\"Ana\")", "=SUMIF(A2:A100;\"Ana\";B2:B100)", "=AVERAGEIF(A2:A100;\"Ana\";B2:B100)", "=SUMIF(A2:B100;B2:B100;\"Ana\")"], "ans": 2, "exp": "SUMIF recebe intervalo de critério, critério e intervalo a somar, nesta ordem.", "src": "Moodle Oficial · Aula 6", "id": 34}, {"u": 2, "tema": "Funções Excel (Lógica, Pesquisa e Limpeza)", "q": "Uma célula A1 contém uma fórmula cujo resultado é texto vazio (\"\"). Qual é o resultado de ISBLANK(A1) e porquê?", "c": "", "opts": ["Zero, porque ISBLANK converte texto vazio em número.", "VERDADEIRO, porque ISBLANK avalia apenas o que aparece no ecrã.", "VERDADEIRO, porque qualquer texto de comprimento zero equivale a célula vazia.", "Erro #N/D, porque ISBLANK não aceita referências a fórmulas.", "FALSO, porque a célula contém uma fórmula, mesmo que mostre texto vazio."], "ans": 4, "exp": "ISBLANK/É.CÉL.VAZIA não considera vazia uma célula que contém uma fórmula que devolve \"\".", "src": "Moodle Oficial · Aula 6", "id": 35}, {"u": 2, "tema": "Tabelas e Gráficos Dinâmicos", "q": "Pretende-se mostrar a soma das vendas por região nas linhas e por trimestre nas colunas de uma Tabela Dinâmica. Onde devem ficar os três campos?", "c": "", "opts": ["Região em Valores; Trimestre em Filtros; Vendas em Linhas.", "Região em Filtros; Trimestre em Valores; Vendas em Linhas.", "Todos em Valores, com operação Contagem.", "Região em Colunas; Trimestre em Valores; Vendas em Filtros.", "Região em Linhas; Trimestre em Colunas; Vendas em Valores (Soma)."], "ans": 4, "exp": "As áreas de Linhas e Colunas organizam categorias; Valores agrega a medida numérica.", "src": "Moodle Oficial · Aula 7", "id": 36}, {"u": 2, "tema": "Tabelas e Gráficos Dinâmicos", "q": "Um gráfico dinâmico está ligado a uma Tabela Dinâmica. O utilizador seleciona apenas 2025 numa segmentação de dados. O que deve acontecer?", "c": "", "opts": ["A segmentação modifica irreversivelmente os registos originais.", "A Tabela Dinâmica e o gráfico passam a representar os dados filtrados para 2025.", "O gráfico permanece inalterado até ser reconstruído manualmente.", "A segmentação altera automaticamente os coeficientes da regressão de todos os ficheiros.", "Apenas a formatação muda; os valores permanecem iguais."], "ans": 1, "exp": "Segmentações filtram interativamente a vista e refletem-se no gráfico dinâmico associado.", "src": "Moodle Oficial · Aula 7", "id": 37}, {"u": 2, "tema": "Power Query (ETL, Merge e Append)", "q": "O Power Query Editor funciona como um motor de ETL. O que significam as siglas ETL e que linguagem grava as transformações nos bastidores?", "c": "", "opts": ["Exportar, Testar e Limpar; linguagem VBA.", "Extrair, Transformar e Carregar; linguagem M.", "Extrair, Tipificar e Ligar; linguagem DAX.", "Estruturar, Traduzir e Listar; linguagem SQL.", "Executar, Transformar e Ler; linguagem Python."], "ans": 1, "exp": "ETL significa Extrair (Extract), Transformar (Transform) e Carregar (Load). O Power Query grava todas as etapas aplicadas em linguagem M.", "src": "Slides · Aula 2", "id": 38}, {"u": 2, "tema": "Power Query (ETL, Merge e Append)", "q": "Ao realizar transformações de limpeza e filtragem no Power Query sobre um ficheiro CSV local, o que acontece ao ficheiro CSV original?", "c": "", "opts": ["As linhas filtradas são apagadas permanentemente do CSV original.", "O CSV original é convertido automaticamente em XLSX.", "O CSV original permanece intacto; o Power Query guarda apenas a sequência de etapas aplicadas na consulta.", "As colunas removidas deixam de poder ser recuperadas mesmo apagando a etapa.", "O ficheiro original fica bloqueado apenas para leitura pelo sistema operativo."], "ans": 2, "exp": "As transformações no Power Query são não destrutivas: o ficheiro de origem nunca é alterado, ficando gravadas as etapas no painel Applied Steps.", "src": "Slides · Aula 2/3", "id": 39}, {"u": 2, "tema": "Power Query (ETL, Merge e Append)", "q": "No Power Query Editor, qual é a diferença prática entre aplicar uma operação no separador Transform (Transformar) versus no separador Add Column (Adicionar Coluna)?", "c": "", "opts": ["Transform cria sempre uma nova tabela; Add Column apaga a tabela atual.", "Transform modifica a coluna selecionada no próprio sítio; Add Column cria uma coluna nova mantendo a original.", "Transform funciona apenas com números; Add Column funciona apenas com texto.", "Não existe qualquer diferença funcional entre os dois separadores.", "Add Column altera o ficheiro CSV original no disco."], "ans": 1, "exp": "No Power Query, Transform substitui/modifica a coluna selecionada, enquanto Add Column gera uma coluna adicional preservando a original.", "src": "Slides · Aula 3", "id": 40}, {"u": 2, "tema": "Power Query (ETL, Merge e Append)", "q": "Ao combinar (Merge) duas tabelas no Power Query usando uma junção Interna (Inner Join), que registos são mantidos na tabela resultante?", "c": "", "opts": ["Todos os registos da primeira tabela, preenchendo com null onde não há correspondência.", "Apenas os registos que possuem correspondência na chave em ambas as tabelas.", "Todos os registos de ambas as tabelas empilhados verticalmente.", "Apenas os registos da primeira tabela que não existem na segunda.", "Todos os registos duplicados removendo os valores únicos."], "ans": 1, "exp": "Inner Join mantém exclusivamente as linhas cuja chave existe em ambas as tabelas (ao contrário do Left Outer Join, que mantém todas as linhas da primeira tabela).", "src": "Slides · Aula 3", "id": 41}, {"u": 2, "tema": "Power Query (ETL, Merge e Append)", "q": "No Power Query, quando temos duas tabelas intermédias que só serão usadas como entrada para um Append ou Merge final (sem precisar de as despejar em folhas do Excel), que opção de carregamento em \"Close & Load To...\" é a mais indicada?", "c": "", "opts": ["Tabela numa nova folha de cálculo.", "Apenas Criar Ligação (Only Create Connection).", "Relatório de Gráfico Dinâmico.", "Substituir o ficheiro CSV original.", "Formatação Condicional."], "ans": 1, "exp": "\"Only Create Connection\" mantém a consulta disponível para Merge/Append ou atualização sem duplicar dados desnecessariamente em folhas do Excel.", "src": "Slides · Aula 2", "id": 42}, {"u": 2, "tema": "Tabelas Estruturadas e Ferramentas Excel", "q": "Numa folha do Excel, pretende-se extrair rapidamente o primeiro nome a partir de uma coluna de nomes completos escrevendo apenas 1 ou 2 exemplos na coluna ao lado e deixando o Excel detetar o padrão. Que ferramenta nativa e atalho correspondem a esta ação?", "c": "", "opts": ["Text to Columns (Ctrl + T).", "Flash Fill / Preenchimento Relâmpago (Ctrl + E).", "Find & Replace (Ctrl + H).", "PivotTable (Alt + F5).", "Solver (Ctrl + S)."], "ans": 1, "exp": "O Flash Fill (Preenchimento Relâmpago, atalho Ctrl + E) observa o padrão dos exemplos digitados pelo utilizador e preenche automaticamente o resto da coluna.", "src": "Slides · Aula 3", "id": 43}, {"u": 2, "tema": "Tabelas Estruturadas e Ferramentas Excel", "q": "Qual das seguintes afirmações descreve corretamente o comportamento da Linha de Totais (Total Row) numa Tabela estruturada do Excel (Ctrl + T)?", "c": "", "opts": ["Soma sempre todas as linhas da tabela, ignorando os filtros ativos.", "Calcula somas, médias ou contagens dinamicamente apenas sobre as linhas visíveis após filtragem.", "Obriga a reescrever manualmente a fórmula sempre que se adiciona uma nova linha.", "Só pode calcular a soma, não permitindo médias nem contagens.", "Impede que a tabela seja usada como fonte de uma Tabela Dinâmica."], "ans": 1, "exp": "A Linha de Totais usa SUBTOTAL internamente, recalculando automaticamente somas, médias, contagens, mínimos e máximos apenas sobre as linhas visíveis filtradas.", "src": "Slides · Aula 3", "id": 44}, {"u": 2, "tema": "Funções Excel (Datas, Arredondamento e Texto)", "q": "Qual é o resultado das funções =INT(-3,2) e =TRUNC(-3,2) no Excel, respetivamente?", "c": "", "opts": ["-3 e -3.", "-4 e -3.", "-3 e -4.", "-4 e -4.", "Erro #NUM! e -3."], "ans": 1, "exp": "INT arredonda sempre para baixo até ao inteiro imediatamente inferior (INT(-3,2) = -4); TRUNC apenas corta as casas decimais sem arredondar (TRUNC(-3,2) = -3).", "src": "Slides · Aula 3", "id": 45}, {"u": 2, "tema": "Funções Excel (Datas, Arredondamento e Texto)", "q": "Qual é o resultado da fórmula =DATE(2025; 3; 0) no Excel?", "c": "", "opts": ["Erro #VALOR!, porque o dia não pode ser zero.", "01/03/2025.", "28/02/2025 (último dia de fevereiro de 2025).", "31/03/2025.", "00/03/2025 em formato texto."], "ans": 2, "exp": "A função DATE ajusta automaticamente excessos ou valores 0 nos argumentos: o dia 0 de março recua um dia e devolve o último dia de fevereiro (28/02/2025).", "src": "Slides · Aula 3", "id": 46}, {"u": 2, "tema": "Funções Excel (Datas, Arredondamento e Texto)", "q": "Pretende-se calcular apenas os meses restantes após os anos completos entre uma data inicial em A1 e uma data final em B1 (com B1 >= A1), usando DATEDIF. Que unidade deve ser passada no 3.º argumento e o que acontece se B1 < A1?", "c": "", "opts": ["Unidade \"M\"; devolve um número negativo se B1 < A1.", "Unidade \"YM\"; devolve erro #NUM! se B1 < A1.", "Unidade \"MD\"; devolve zero se B1 < A1.", "Unidade \"YD\"; devolve erro #DIV/0! se B1 < A1.", "Unidade \"Y\"; devolve erro #N/D se B1 < A1."], "ans": 1, "exp": "Em DATEDIF, \"YM\" devolve os meses restantes ignorando anos completos (\"M\" dá o total de meses), e se a data final for anterior à inicial a função retorna #NUM!.", "src": "Slides · Aula 6", "id": 47}, {"u": 2, "tema": "Funções Excel (Datas, Arredondamento e Texto)", "q": "Qual é o efeito exato da função =TRIM(texto) (COMPACTAR) sobre uma célula importada com texto desformatado?", "c": "", "opts": ["Remove todos os espaços, incluindo espaços simples entre palavras, juntando o texto todo.", "Remove espaços à esquerda, à direita e reduz múltiplos espaços internos a um único espaço, mas não remove quebras de linha (CHAR(10)).", "Converte automaticamente a primeira letra de cada palavra em maiúscula.", "Remove apenas espaços à direita, mantendo os espaços à esquerda.", "Elimina números e pontuação, deixando apenas letras."], "ans": 1, "exp": "TRIM remove espaços no início, no fim e espaços duplicados no meio do texto, mas não remove quebras de linha (CHAR(10)), que exigem SUBSTITUTE.", "src": "Slides · Aula 6", "id": 48}, {"u": 2, "tema": "Funções Excel (Lógica, Pesquisa e Limpeza)", "q": "Qual é uma limitação crítica da função VLOOKUP (PROCV) em comparação com a combinação INDEX + MATCH?", "c": "", "opts": ["VLOOKUP não permite correspondência exata com FALSE.", "VLOOKUP procura apenas na primeira coluna à esquerda da tabela e o índice numérico da coluna quebra se forem inseridas colunas novas.", "VLOOKUP funciona apenas com números inteiros e não aceita texto.", "VLOOKUP altera permanentemente a ordenação da tabela original.", "INDEX + MATCH só consegue pesquisar da esquerda para a direita."], "ans": 1, "exp": "VLOOKUP só pesquisa na 1.ª coluna da matriz (só devolve valores à direita) e usa um índice fixo vulnerável à inserção de colunas; INDEX + MATCH pesquisa em qualquer direção e é robusto.", "src": "Slides · Aula 6", "id": 49}, {"u": 2, "tema": "Funções Excel (Lógica, Pesquisa e Limpeza)", "q": "Na função =SUMIFS(...) (múltiplos critérios) face a =SUMIF(...) (critério único), qual é a diferença crítica na posição do argumento \"intervalo_soma\"?", "c": "", "opts": ["Em ambas as funções o intervalo a somar é sempre o último argumento.", "Em SUMIF o intervalo a somar é o 3.º argumento; em SUMIFS passa a ser o 1.º argumento.", "Em SUMIFS não se indica intervalo de soma, apenas critérios.", "SUMIF aceita vários critérios e SUMIFS aceita apenas um.", "Em SUMIF o critério vai sempre no 1.º argumento."], "ans": 1, "exp": "Armadilha clássica: SUMIF(intervalo_critério; critério; [intervalo_soma]) vs. SUMIFS(intervalo_soma; intervalo_crit1; crit1; ...).", "src": "Slides · Aula 6", "id": 50}, {"u": 2, "tema": "Funções Excel (Lógica, Pesquisa e Limpeza)", "q": "Qual é a diferença fundamental entre =IFERROR(valor; alternativa) e =ISNA(valor)?", "c": "", "opts": ["IFERROR captura qualquer tipo de erro (#DIV/0!, #N/D, #VALOR!) devolvendo a alternativa; ISNA testa especificamente #N/D e devolve VERDADEIRO ou FALSO.", "ISNA substitui qualquer erro por zero; IFERROR devolve apenas VERDADEIRO ou FALSO.", "Ambos devolvem sempre o texto \"Erro\".", "IFERROR deteta apenas #N/D; ISNA deteta apenas #DIV/0!.", "ISNA funciona apenas dentro de Tabelas Dinâmicas."], "ans": 0, "exp": "IFERROR captura todos os erros e devolve diretamente um substituto; ISNA testa exclusivamente o erro #N/D (Não Disponível) devolvendo um valor lógico.", "src": "Slides · Aula 3", "id": 51}, {"u": 2, "tema": "Tabelas e Gráficos Dinâmicos", "q": "Editou vários valores de vendas diretamente na folha de dados original que alimenta uma Tabela Dinâmica, mas os totais na Tabela Dinâmica não mudaram. Qual é a causa e a solução correta?", "c": "", "opts": ["A Tabela Dinâmica perdeu a ligação e tem de ser eliminada e criada de raiz.", "A Tabela Dinâmica usa uma cópia em memória (PivotCache), sendo necessário clicar em Atualizar (Refresh / Alt + F5).", "As Tabelas Dinâmicas não aceitam alterações em dados numéricos.", "É necessário converter primeiro a Tabela Dinâmica em gráfico de setores.", "É obrigatório correr o Solver para recalcular os totais."], "ans": 1, "exp": "Devido ao PivotCache (cópia em memória), alterações na base local exigem clicar em Atualizar (Refresh ou Alt + F5) para atualizar a Tabela Dinâmica e os gráficos ligados.", "src": "Slides · Aula 7", "id": 52}, {"u": 2, "tema": "Tabelas e Gráficos Dinâmicos", "q": "Num Dashboard em Excel com três Gráficos Dinâmicos diferentes, adicionou uma Segmentação de Dados (Slicer), mas ela só filtra um dos gráficos. O que falta configurar?", "c": "", "opts": ["Substituir o Slicer por uma função VLOOKUP.", "Configurar Report Connections (Ligações de Relatório) no Slicer para o ligar a todas as Tabelas Dinâmicas do painel.", "Mudar o layout das tabelas de Compacto para Tabular.", "Ativar o suplemento Analysis ToolPak.", "Converter todos os gráficos em gráficos de setores (Pizza)."], "ans": 1, "exp": "Por defeito um Slicer filtra apenas a Tabela Dinâmica onde foi criado; para controlar vários gráficos em simultâneo é obrigatório marcar as tabelas em Report Connections.", "src": "Slides · Aula 7", "id": 53}, {"u": 2, "tema": "Tabelas e Gráficos Dinâmicos", "q": "Qual é a diferença entre Segmentação de Dados (Slicer) e Cronograma / Linha do Tempo (Timeline) numa Tabela Dinâmica, e que tipo de gráfico se recomenda para mostrar proporções de 2 a 4 categorias distintas?", "c": "", "opts": ["Timeline funciona em qualquer texto; Slicer só funciona em datas; gráfico de Dispersão.", "Timeline funciona exclusivamente sobre campos de Data; Slicer funciona em categorias/campos discretos; gráfico de Setores (Pizza).", "Ambos exigem apenas colunas numéricas contínuas; gráfico de Linhas.", "Slicer altera permanentemente a fonte de dados; Timeline é apenas decorativo; gráfico Combinado.", "Timeline só existe no Power Query; gráfico de Barras empilhadas para 20 categorias."], "ans": 1, "exp": "Um Timeline exige obrigatoriamente um campo formatado como Data, enquanto o Slicer filtra categorias; o gráfico de Setores (Pizza) é adequado apenas para 2 a 4 categorias com diferenças nítidas.", "src": "Slides · Aula 7", "id": 54}, {"u": 3, "tema": "Médias (Geométrica, Harmónica e Mediana)", "q": "Um investimento valorizou 10% no primeiro ano e desvalorizou 10% no segundo. Qual é a taxa média anual geométrica aproximada?", "c": "", "opts": ["0,00%.", "+1,00%.", "+0,50%.", "−10,00%.", "−0,50%."], "ans": 4, "exp": "O fator acumulado é 1,10 × 0,90 = 0,99; a taxa geométrica é √0,99 − 1 ≈ −0,00501 (−0,50%).", "src": "Moodle Oficial · Aula 4", "id": 55}, {"u": 3, "tema": "Médias (Geométrica, Harmónica e Mediana)", "q": "Dois percursos têm a mesma distância: no primeiro a velocidade é 30 km/h e no segundo 60 km/h. Qual é a velocidade média global?", "c": "", "opts": ["30 km/h.", "40 km/h.", "45 km/h.", "48 km/h.", "50 km/h."], "ans": 1, "exp": "Para distâncias iguais, a velocidade média é a média harmónica: 2/(1/30+1/60) = 40 km/h.", "src": "Moodle Oficial · Aula 4", "id": 56}, {"u": 3, "tema": "Médias (Geométrica, Harmónica e Mediana)", "q": "Uma variável contém 3, 4, 4, 5 e 84. Que par de medidas descreve melhor o centro típico e porquê?", "c": "", "opts": ["Amplitude = 81, porque coincide com o centro dos dados.", "Variância = 4, porque equivale ao valor central.", "Média = 20, porque elimina automaticamente o valor extremo.", "Mediana = 4, porque é menos sensível ao valor extremo.", "Moda = 84, porque é o maior valor observado."], "ans": 3, "exp": "A mediana é o valor central ordenado e resiste melhor a um extremo isolado do que a média.", "src": "Moodle Oficial · Aula 4", "id": 57}, {"u": 3, "tema": "Dispersão, Assimetria e Curtose", "q": "A amostra é 2, 4 e 6. Qual é a variância amostral (com denominador n−1)?", "c": "", "opts": ["2.", "8.", "16/3.", "8/3.", "4."], "ans": 4, "exp": "A média é 4, a soma dos quadrados dos desvios é 8 e a variância amostral é 8/(3−1) = 4.", "src": "Moodle Oficial · Aula 4", "id": 58}, {"u": 3, "tema": "Probabilidade e Teorema de Bayes", "q": "Sabe-se que P(A)=0,6, P(B)=0,5 e P(A∩B)=0,2. Quanto vale P(A∪B)?", "c": "", "opts": ["1,1.", "0,9.", "0,7.", "0,3.", "0,2."], "ans": 1, "exp": "P(A∪B) = P(A) + P(B) − P(A∩B) = 0,6 + 0,5 − 0,2 = 0,9.", "src": "Moodle Oficial · Aula 5", "id": 59}, {"u": 3, "tema": "Probabilidade e Teorema de Bayes", "q": "Numa população, 2% têm uma condição. Um teste tem sensibilidade de 90% e especificidade de 95%. Qual é aproximadamente a probabilidade de ter a condição quando o teste é positivo?", "c": "", "opts": ["2,0%.", "64,3%.", "90,0%.", "95,0%.", "26,9%."], "ans": 4, "exp": "Por Bayes: (0,90×0,02) / (0,90×0,02 + 0,05×0,98) = 0,018 / 0,067 ≈ 26,9%.", "src": "Moodle Oficial · Aula 5", "id": 60}, {"u": 3, "tema": "Análise Combinatória", "q": "De um conjunto de 8 candidatos serão escolhidos 3 para uma comissão, sem cargos distintos. Quantas comissões diferentes existem?", "c": "", "opts": ["336.", "56.", "64.", "24.", "512."], "ans": 1, "exp": "A ordem não importa: combinações C(8,3) = 8! / (3!×5!) = 56.", "src": "Moodle Oficial · Aula 5", "id": 61}, {"u": 3, "tema": "Distribuições Teóricas e TLC", "q": "Pretende-se a probabilidade acumulada P(X≤x) numa distribuição normal, utilizando o Excel. Qual configuração da função é a correta?", "c": "", "opts": ["RAND(x; média; desvio_padrão).", "CORREL(x; média; desvio_padrão).", "NORM.INV(x; média; desvio_padrão).", "NORM.DIST(x; média; desvio_padrão; FALSO).", "NORM.DIST(x; média; desvio_padrão; VERDADEIRO)."], "ans": 4, "exp": "O quarto argumento VERDADEIRO pede a função de distribuição acumulada P(X≤x); FALSO pede a densidade.", "src": "Moodle Oficial · Aula 5", "id": 62}, {"u": 3, "tema": "Distribuições Teóricas e TLC", "q": "Uma distribuição normal tem média 100 e desvio padrão 15. Que valor tem Z para uma observação igual a 130?", "c": "", "opts": ["0,5.", "−2.", "2.", "15.", "1."], "ans": 2, "exp": "A normalização é Z = (130 − 100) / 15 = 2.", "src": "Moodle Oficial · Aula 5/6", "id": 63}, {"u": 3, "tema": "Deteção de Outliers (Numéricos e Nominais)", "q": "Num conjunto com Q1=10 e Q3=18, que intervalo define observações não sinalizadas como outliers pela regra de 1,5×IQR?", "c": "", "opts": ["[−2; 30].", "[2; 26].", "[6; 22].", "[−12; 40].", "[10; 18]."], "ans": 0, "exp": "IQR = 8; limites: 10 − 1,5×8 = −2 e 18 + 1,5×8 = 30.", "src": "Moodle Oficial · Aula 6", "id": 64}, {"u": 3, "tema": "Deteção de Outliers (Numéricos e Nominais)", "q": "Uma observação está 3,2 desvios padrão acima da média. Qual a classificação segundo o critério |Z|>3 estudado?", "c": "", "opts": ["Impossível avaliar sem calcular necessariamente o IQR.", "Normal, porque apenas valores negativos podem ser outliers.", "Outlier, porque |3,2| é superior a 3.", "Outlier apenas se a mediana for igual à média.", "Normal, porque 3,2 é inferior a 3 desvios padrão."], "ans": 2, "exp": "O Z-score mede o afastamento em desvios padrão e o limiar absoluto indicado é 3 (|3,2| > 3 → Outlier).", "src": "Moodle Oficial · Aula 6", "id": 65}, {"u": 3, "tema": "EDA e Amostragem", "q": "Uma escola divide os alunos por ano escolar (1.º, 2.º e 3.º anos) e sorteia uma subamostra proporcional dentro de cada um desses subgrupos. Que tipo de amostragem está a ser utilizado?", "c": "", "opts": ["Amostragem por conglomerados.", "Amostragem estratificada.", "Amostragem por conveniência.", "Amostragem bola de neve.", "Amostragem sistemática."], "ans": 1, "exp": "Na amostragem estratificada divide-se a população em estratos homogéneos e extrai-se amostra de todos os estratos (nos conglomerados sorteiam-se alguns grupos naturais inteiros).", "src": "Slides · Aula 4", "id": 66}, {"u": 3, "tema": "EDA e Amostragem", "q": "Qual dos seguintes métodos pertence à amostragem NÃO probabilística (onde nem todos os elementos têm probabilidade conhecida de seleção)?", "c": "", "opts": ["Amostragem aleatória simples.", "Amostragem sistemática (1 a cada k elementos).", "Amostragem estratificada.", "Amostragem bola de neve (um participante indica outro).", "Amostragem por conglomerados."], "ans": 3, "exp": "Conveniência, Intencional (Julgamento) e Bola de Neve são métodos não probabilísticos; Aleatória Simples, Sistemática, Estratificada e Conglomerados são probabilísticos.", "src": "Slides · Aula 4", "id": 67}, {"u": 3, "tema": "EDA e Amostragem", "q": "Segundo a Regra de Sturges (k = 1 + 3,322 × log10(n)), qual é o número aproximado de classes (bins) recomendado para um histograma com n = 100 observações?", "c": "", "opts": ["3 classes.", "5 classes.", "8 classes (≈ 7,64).", "15 classes.", "33 classes."], "ans": 2, "exp": "Como log10(100) = 2, temos k = 1 + 3,322 × 2 = 7,644 ≈ 8 classes.", "src": "Slides · Aula 4", "id": 68}, {"u": 3, "tema": "Dispersão, Assimetria e Curtose", "q": "Pretende-se comparar a dispersão relativa entre duas variáveis medidas em unidades completamente diferentes (alturas em centímetros e salários em euros). Qual medida é a mais indicada?", "c": "", "opts": ["Variância populacional (σ²).", "Amplitude total (Xmax − Xmin).", "Coeficiente de Variação (Cv = (S / x̄) × 100%).", "Mediana (Me).", "Desvio absoluto médio (DM)."], "ans": 2, "exp": "O Coeficiente de Variação (Cv) é uma medida relativa adimensional (em %), permitindo comparar a dispersão entre conjuntos com médias ou unidades distintas.", "src": "Slides · Aula 4", "id": 69}, {"u": 3, "tema": "Dispersão, Assimetria e Curtose", "q": "Numa distribuição de rendimentos verifica-se que a média (x̄ = 2400 €) é superior à mediana (Me = 1500 €) e o grau de assimetria G = 3(x̄ − Me)/S é positivo (G > 0). Como se classifica esta distribuição?", "c": "", "opts": ["Perfeitamente simétrica.", "Assimétrica positiva (ou à direita), com cauda longa à direita.", "Assimétrica negativa (ou à esquerda), com cauda longa à esquerda.", "Mesocúrtica por definição.", "Uniforme contínua."], "ans": 1, "exp": "Quando G > 0 (x̄ > Me > Mo), a distribuição tem assimetria positiva (à direita), típica de salários e preços com valores extremos elevados à direita.", "src": "Slides · Aula 4", "id": 70}, {"u": 3, "tema": "Dispersão, Assimetria e Curtose", "q": "Na medida de curtose estudada na Aula 4, K = (Q3 − Q1) / [2(P90 − P10)], o valor de referência normal (mesocúrtica) é 0,263. Se uma distribuição apresentar K = 0,18, como se classifica?", "c": "", "opts": ["Platicúrtica (curva mais achatada e dispersa).", "Leptocúrtica (curva mais afunilada/pontiaguda, com elevada concentração central).", "Mesocúrtica (achatamento normal).", "Assimétrica negativa.", "Bimodal."], "ans": 1, "exp": "No critério K = 0,263: K < 0,263 indica distribuição Leptocúrtica (pico estreito/concentrado); K > 0,263 indica Platicúrtica (achatada).", "src": "Slides · Aula 4", "id": 71}, {"u": 3, "tema": "Probabilidade e Teorema de Bayes", "q": "Ao realizar uma simulação de Monte Carlo retirando cartas de um baralho SEM reposição, qual das afirmações é correta sobre os sorteios sucessivos?", "c": "", "opts": ["Os sorteios são independentes, pois a probabilidade nunca muda.", "Os sorteios são dependentes, pois cada carta retirada altera as probabilidades das extrações seguintes.", "A probabilidade de tirar um segundo Rei dado que o primeiro foi Rei mantém-se em 4/52.", "Aplica-se a fórmula simples P(A∩B) = P(A) × P(B) sem probabilidade condicional.", "A Lei dos Grandes Números impede usar Monte Carlo sem reposição."], "ans": 1, "exp": "Sem reposição, os eventos são dependentes (ex.: P(2.º Rei | 1.º Rei) = 3/51); com reposição, o elemento regressa ao universo e os sorteios são independentes.", "src": "Slides · Aula 5", "id": 72}, {"u": 3, "tema": "Análise Combinatória", "q": "Quantas senhas de 3 letras DISTINTAS (onde a ordem interessa) podem ser formadas escolhendo entre 5 letras possíveis (A, B, C, D, E)?", "c": "", "opts": ["10.", "15.", "60.", "120.", "125."], "ans": 2, "exp": "Como a ordem importa e não usamos todos os 5 elementos nem há repetição, aplica-se Arranjo Simples: A(5,3) = 5! / (5−3)! = 120 / 2 = 60 (no Excel: =PERMUT(5;3)).", "src": "Slides · Aula 5", "id": 73}, {"u": 3, "tema": "Análise Combinatória", "q": "Quantos anagramas (palavras diferentes) podem ser formados reorganizando todas as 5 letras da palavra \"PAPAI\" (onde P aparece 2 vezes e A aparece 2 vezes)?", "c": "", "opts": ["120.", "60.", "30.", "20.", "10."], "ans": 2, "exp": "Permutação com repetição: 5! / (2! × 2! × 1!) = 120 / 4 = 30.", "src": "Slides · Aula 5", "id": 74}, {"u": 3, "tema": "Distribuições Teóricas e TLC", "q": "Numa população com desvio-padrão σ = 20, extrai-se uma amostra independente de n = 25 observações. Qual é o Erro Padrão da Média (SE) e o que acontece a SE se n quadruplicar para 100?", "c": "", "opts": ["SE = 0,8; aumenta quando n aumenta.", "SE = 4; diminui para metade (SE = 2) quando n passa para 100.", "SE = 4; mantém-se igual a 4 porque σ não muda.", "SE = 5; duplica para 10 quando n passa para 100.", "SE = 20; é sempre idêntico ao desvio-padrão populacional."], "ans": 1, "exp": "SE = σ / √n = 20 / √25 = 4. Se n = 100, SE = 20 / √100 = 2. Quanto maior a amostra n, menor o erro padrão da média.", "src": "Slides · Aula 5", "id": 75}, {"u": 3, "tema": "Distribuições Teóricas e TLC", "q": "O que estabelece o Teorema do Limite Central (TLC) e qual é o limiar prático de dimensão amostral indicado nos slides?", "c": "", "opts": ["Qualquer variável individual torna-se uniforme quando n ≥ 10.", "Para amostras suficientemente grandes (regra prática n ≥ 30) de variáveis independentes, a distribuição da soma ou média aproxima-se de uma Distribuição Normal.", "A mediana coincide sempre com a moda quando n ≥ 100.", "O desvio-padrão populacional converge para zero quando n ≥ 30.", "A distribuição de Poisson só pode ser usada para n ≥ 30."], "ans": 1, "exp": "O TLC garante que a soma ou média de variáveis aleatórias independentes (com média e variância finitas) aproxima-se de uma Normal para n grande (regra geral: n ≥ 30).", "src": "Slides · Aula 5", "id": 76}, {"u": 3, "tema": "Distribuições Teóricas e TLC", "q": "Um call center recebe em média λ = 4 chamadas por hora. Que fórmula no Excel calcula a probabilidade de receber EXATAMENTE 2 chamadas numa hora e qual calcula ATÉ 2 chamadas (X ≤ 2), respetivamente?", "c": "", "opts": ["=POISSON.DIST(2; 4; TRUE) e =POISSON.DIST(2; 4; FALSE).", "=POISSON.DIST(2; 4; FALSE) e =POISSON.DIST(2; 4; TRUE).", "=NORM.DIST(2; 4; 1; FALSE) e =NORM.DIST(2; 4; 1; TRUE).", "=POISSON.DIST(4; 2; FALSE) e =POISSON.DIST(4; 2; TRUE).", "=RANDBETWEEN(0; 2) e =RAND()."], "ans": 1, "exp": "Em POISSON.DIST(x; média; cumulativo), x vem primeiro e λ em segundo; FALSE devolve a probabilidade exata P(X=2) e TRUE devolve a acumulada P(X≤2).", "src": "Slides · Aula 5", "id": 77}, {"u": 3, "tema": "Distribuições Teóricas e TLC", "q": "Numa distribuição Normal com média μ = 170 e desvio-padrão σ = 10, que fórmula no Excel calcula a probabilidade de observar um valor SUPERIOR a 180, isto é, P(X > 180)?", "c": "", "opts": ["=NORM.DIST(180; 170; 10; TRUE)", "=NORM.DIST(180; 170; 10; FALSE)", "=1 - NORM.DIST(180; 170; 10; TRUE)", "=NORM.INV(180; 170; 10)", "=1 - NORM.DIST(180; 170; 10; FALSE)"], "ans": 2, "exp": "Como NORM.DIST(...; TRUE) devolve a cauda esquerda P(X ≤ 180), a cauda direita P(X > 180) obtém-se pelo complementar: =1 - NORM.DIST(180; 170; 10; TRUE).", "src": "Slides · Aula 5", "id": 78}, {"u": 3, "tema": "Deteção de Outliers (Numéricos e Nominais)", "q": "Uma pessoa tem 1,90 m de altura e pesa 42 kg: isoladamente ambos os valores podem parecer plausíveis noutras pessoas, mas em conjunto constituem uma anomalia evidente. Como se classifica este tipo de outlier?", "c": "", "opts": ["Outlier de ponto único (univariado).", "Outlier sequencial.", "Outlier multivariado.", "Outlier nominal.", "Outlier de escala intervalar."], "ans": 2, "exp": "Um outlier multivariado ocorre quando os valores parecem plausíveis analisados isoladamente, mas são anómalos quando combinados em simultâneo (ex.: relação peso vs. altura).", "src": "Slides · Aula 6", "id": 79}, {"u": 3, "tema": "Deteção de Outliers (Numéricos e Nominais)", "q": "Para detetar outliers num conjunto de dados com distribuição fortemente assimétrica e caudas pesadas (como preços de habitação), qual método numérico é preferível por ser robusto?", "c": "", "opts": ["Intervalo μ ± 2σ baseado na média aritmética.", "Critério Z-Score baseado na média e desvio-padrão.", "Método do Intervalo Interquartil (IQR = Q3 − Q1, limites Q1 − 1,5×IQR e Q3 + 1,5×IQR).", "Cálculo exclusivo da moda.", "Regra de Sturges."], "ans": 2, "exp": "O método IQR baseia-se em quartis (robustos a extremos), sendo o mais adequado para distribuições assimétricas; Desvio-padrão e Z-Score assumem dados simétricos/normais.", "src": "Slides · Aula 6", "id": 80}, {"u": 3, "tema": "Deteção de Outliers (Numéricos e Nominais)", "q": "Numa coluna nominal de cidades aparecem 198 registos válidos (\"Lisboa\", \"Porto\", \"Coimbra\") e 2 registos \"Lsboa\" e \"N/A\". Como se identificam valores discrepantes em dados nominais no Excel segundo a Aula 6?", "c": "", "opts": ["Calculando o Z-score da coluna de texto.", "Analisando frequências residuais (< 5% via COUNTIF/Tabela Dinâmica) ou validando coerência semântica contra uma lista permitida via VLOOKUP.", "Aplicando a fórmula =QUARTILE.EXC à coluna de texto.", "Construindo um gráfico de Boxplot (Caixa e Bigodes).", "Substituindo todas as cidades pela média aritmética."], "ans": 1, "exp": "Em dados nominais não existe distância métrica; detetam-se discrepâncias por frequência relativa residual (< 5%) ou por validação semântica contra uma lista de valores permitidos (=IF(ISERROR(VLOOKUP(...));\"Discrepante\";\"Válido\")).", "src": "Slides · Aula 6", "id": 81}, {"u": 4, "tema": "Correlação de Pearson", "q": "Duas variáveis apresentam r=−0,82. Qual é a interpretação suportada pelo coeficiente de Pearson?", "c": "", "opts": ["A relação é inexistente, porque r é negativo.", "Ao aumentar X uma unidade, Y desce necessariamente 0,82 unidades.", "Existe uma associação linear negativa forte, sem prova de causalidade.", "82% da variação de Y é necessariamente causada por X.", "A relação é positiva forte, porque |r| é elevado."], "ans": 2, "exp": "O sinal indica direção negativa, o módulo (0,82) indica força linear forte; correlação nunca demonstra causa-efeito.", "src": "Moodle Oficial · Aula 8", "id": 82}, {"u": 4, "tema": "Regressão Linear (Mínimos Quadrados e Previsão)", "q": "Para os pares (X,Y)=(1,2),(2,3),(3,5), qual é a reta dos mínimos quadrados aproximada?", "c": "", "opts": ["Ŷ = 1,5 + 0,333X.", "Ŷ = 0,333 + 1,5X.", "Ŷ = 2 + 3X.", "Ŷ = 1 + 1X.", "Ŷ = 0,333 − 1,5X."], "ans": 1, "exp": "A inclinação é b = Σ(x−x̄)(y−ȳ)/Σ(x−x̄)² = 3/2 = 1,5; o intercepto é a = 10/3 − 1,5×2 = 1/3 ≈ 0,333 → Ŷ = 0,333 + 1,5X.", "src": "Moodle Oficial · Aula 9", "id": 83}, {"u": 4, "tema": "Significância (R², Teste t, p-value e ANOVA)", "q": "Num modelo de regressão com R²=0,81 e um coeficiente com p-value=0,20 (α=0,05), qual conclusão é defensável?", "c": "", "opts": ["O modelo acerta exatamente 81% das previsões individuais e p=0,20 prova causalidade.", "O modelo explica 81% da variação observada de Y, mas esse coeficiente não é estatisticamente significativo a 5%.", "R²=0,81 implica que todos os coeficientes têm p-value inferior a 0,05.", "O coeficiente é necessariamente zero e o modelo não explica qualquer variabilidade.", "O coeficiente explica isoladamente 81% da variação e é significativo a 5%."], "ans": 1, "exp": "R² avalia a fração de variabilidade explicada pelo modelo (81%); como p-value = 0,20 ≥ 0,05, esse coeficiente não é significativo a 5%.", "src": "Moodle Oficial · Aula 9", "id": 84}, {"u": 4, "tema": "Correlação de Pearson", "q": "Num exercício de cálculo do coeficiente de correlação de Pearson (r), um colega apresentou cinco possíveis valores. Qual deles é matematicamente IMPOSSÍVEL para r?", "c": "", "opts": ["r = 0,00.", "r = −1,00.", "r = +0,96.", "r = 1,25.", "r = −0,45."], "ans": 3, "exp": "O coeficiente de correlação de Pearson varia estritamente no intervalo [−1, +1]; qualquer valor fora desse intervalo (como 1,25) é matematicamente impossível.", "src": "Slides · Aula 8", "id": 85}, {"u": 4, "tema": "Correlação de Pearson", "q": "De acordo com a tabela de interpretação dos slides da Aula 8, como se classifica uma correlação de Pearson r = −0,52?", "c": "", "opts": ["Correlação negativa forte.", "Correlação negativa moderada.", "Correlação fraca ou inexistente.", "Correlação positiva moderada.", "Correlação negativa perfeita."], "ans": 1, "exp": "Segundo os slides da Aula 8: −0,3 a −0,69 corresponde a correlação negativa moderada (−0,7 a −0,99 é forte; −0,29 a 0,0 é fraca ou inexistente).", "src": "Slides · Aula 8", "id": 86}, {"u": 4, "tema": "Correlação de Pearson", "q": "Qual é a principal vantagem do Coeficiente de Correlação de Pearson (r) face à Covariância?", "c": "", "opts": ["A correlação prova causalidade, enquanto a covariância não.", "A correlação é adimensional (padronizada entre −1 e +1), permitindo comparar a força entre pares de variáveis com unidades diferentes.", "A covariância está limitada entre 0 e 1, enquanto a correlação varia até ao infinito.", "A correlação calcula-se apenas para variáveis nominais.", "A covariância já gera diretamente a equação da reta de previsão."], "ans": 1, "exp": "A covariância depende das unidades originais das variáveis; a correlação padroniza a covariância pelos desvios-padrão, ficando adimensional em [−1, +1].", "src": "Slides · Aula 8", "id": 87}, {"u": 4, "tema": "Correlação de Pearson", "q": "Numa matriz de correlação gerada pela ferramenta Data Analysis > Correlation do Excel com 4 variáveis numéricas, que valores aparecem sempre na diagonal principal e que propriedade tem a matriz?", "c": "", "opts": ["Zeros na diagonal principal; matriz assimétrica.", "Valores iguais a 1 na diagonal principal; matriz simétrica (r_XY = r_YX).", "Os valores de p-value na diagonal principal; matriz triangular sem repetição.", "As médias das variáveis na diagonal principal.", "Valores entre −1 e 0 na diagonal principal."], "ans": 1, "exp": "Cada variável tem correlação perfeita (1) consigo mesma na diagonal principal e a correlação é simétrica (r_XY = r_YX).", "src": "Slides · Aula 8", "id": 88}, {"u": 4, "tema": "Correlação de Pearson", "q": "No Excel, os valores de X estão em A2:A6 e os de Y em B2:B6. Que fórmulas diretas devolvem exatamente o coeficiente de correlação linear de Pearson?", "c": "", "opts": ["=SLOPE(A2:A6; B2:B6) ou =INTERCEPT(A2:A6; B2:B6).", "=CORREL(A2:A6; B2:B6) ou =PEARSON(A2:A6; B2:B6).", "=RSQ(A2:A6; B2:B6) ou =STEYX(A2:A6; B2:B6).", "=COVARIANCE.S(A2:A6; B2:B6) ou =VAR.S(A2:A6).", "=LINEST(A2:A6; B2:B6) ou =AVERAGE(A2:B6)."], "ans": 1, "exp": "Tanto =CORREL(matriz1; matriz2) como =PEARSON(matriz1; matriz2) devolvem exatamente o mesmo coeficiente de correlação linear r.", "src": "Slides · Aula 8", "id": 89}, {"u": 4, "tema": "Correlação de Pearson", "q": "Qual é a diferença estrutural mais importante entre Análise de Correlação e Regressão Linear?", "c": "", "opts": ["A correlação exige pelo menos 3 variáveis independentes; a regressão usa sempre 2.", "A correlação é simétrica (não distingue Y de X) e não prevê valores; a regressão é assimétrica (modela Y a partir de X) e gera uma equação preditiva.", "A regressão linear não permite valores negativos nos coeficientes; a correlação permite.", "A correlação só funciona em variáveis binárias; a regressão só em nominais.", "Não há diferença: o coeficiente r é sempre igual à inclinação b da reta."], "ans": 1, "exp": "Correlação mede apenas direção e força linear (simétrica, sem equação); a regressão distingue variável dependente (Y) de independentes (X) e cria um modelo matemático para prever Y.", "src": "Slides · Aula 8/9", "id": 90}, {"u": 4, "tema": "Regressão Linear (Mínimos Quadrados e Previsão)", "q": "Numa regressão linear simples Ŷ = 3,4 + 1,1X, onde X são horas de estudo e Y é a nota na prova, o que significam o intercepto (3,4) e a inclinação (1,1)?", "c": "", "opts": ["Cada hora de estudo aumenta a nota esperada em 3,4 pontos; com 0 horas a nota estimada é 1,1.", "Com 0 horas de estudo a nota estimada é 3,4; por cada hora adicional de estudo, a nota esperada aumenta 1,1 pontos.", "A correlação entre X e Y é 1,1 e o R² é 3,4.", "A cada 1,1 horas de estudo, a nota diminui 3,4 pontos.", "O modelo explica 34% da variação da nota."], "ans": 1, "exp": "Na reta Ŷ = a + bX, o intercepto a = 3,4 é o valor estimado de Y quando X = 0, e a inclinação b = 1,1 é a variação esperada em Y por cada +1 unidade em X.", "src": "Slides · Aula 9", "id": 91}, {"u": 4, "tema": "Regressão Linear (Mínimos Quadrados e Previsão)", "q": "O que é o resíduo (e_i) de uma observação num modelo de regressão linear e o que minimiza o método dos Mínimos Quadrados Ordinários?", "c": "", "opts": ["É o produto Y_i × Ŷ_i; o método minimiza a média aritmética de X.", "É a diferença e_i = Y_i − Ŷ_i (valor observado menos valor previsto); o método minimiza a soma dos quadrados dos resíduos Σ(Y_i − Ŷ_i)².", "É o valor de R²; o método minimiza o coeficiente de determinação.", "É o desvio-padrão de X; o método maximiza os erros individuais.", "É o valor do p-value; o método minimiza o número de observações n."], "ans": 1, "exp": "O resíduo é o erro do modelo para cada ponto (e_i = Y_i − Ŷ_i). O método dos Mínimos Quadrados escolhe a e b de modo a minimizar SQ_resíduos = Σ(Y_i − Ŷ_i)².", "src": "Slides · Aula 9", "id": 92}, {"u": 4, "tema": "Regressão Linear (Mínimos Quadrados e Previsão)", "q": "Num modelo de regressão linear simples, para uma observação com valor real Y = 12 e valor previsto pela reta Ŷ = 10,5, qual é o valor do resíduo?", "c": "", "opts": ["−1,5.", "+1,5.", "22,5.", "0,875.", "1,14."], "ans": 1, "exp": "O resíduo calcula-se por e_i = Y_i − Ŷ_i = 12 − 10,5 = +1,5 (o modelo subestimou o valor real em 1,5 unidades).", "src": "Slides · Aula 9", "id": 93}, {"u": 4, "tema": "Regressão Linear (Mínimos Quadrados e Previsão)", "q": "Considere o modelo de regressão linear múltipla dos slides: Nota = 2,1 + 0,95·X1 + 0,40·X2 − 1,2·X3 (X1: horas de estudo; X2: horas de sono; X3: n.º de faltas). Qual é a nota prevista para um aluno com 4 h de estudo, 7 h de sono e 1 falta?", "c": "", "opts": ["6,3.", "7,5.", "8,7.", "9,9.", "5,1."], "ans": 1, "exp": "Nota = 2,1 + 0,95(4) + 0,40(7) − 1,2(1) = 2,1 + 3,8 + 2,8 − 1,2 = 7,5.", "src": "Slides · Aula 9", "id": 94}, {"u": 4, "tema": "Regressão Linear (Mínimos Quadrados e Previsão)", "q": "No modelo múltiplo Nota = 2,1 + 0,95·(Horas Estudo) + 0,40·(Sono) − 1,2·(Faltas), qual é a interpretação correta do coeficiente −1,2 associado às Faltas?", "c": "", "opts": ["Cada falta adicional reduz a nota prevista em 1,2 pontos, mantendo constantes as horas de estudo e de sono.", "A correlação entre faltas e nota é necessariamente −1,2.", "O modelo prevê nota −1,2 para qualquer aluno com faltas.", "A variável Faltas não tem significância estatística por ser negativa.", "As faltas explicam 12% da variação total da nota."], "ans": 0, "exp": "Na regressão múltipla, cada coeficiente b_i mede a variação esperada em Y por cada +1 unidade em X_i mantendo todas as restantes variáveis independentes constantes.", "src": "Slides · Aula 9", "id": 95}, {"u": 4, "tema": "Significância (R², Teste t, p-value e ANOVA)", "q": "Na regressão linear simples entre X e Y, se o coeficiente de correlação de Pearson for r = −0,80, quanto vale o Coeficiente de Determinação R² e o que isso indica?", "c": "", "opts": ["R² = −0,64; indica relação negativa.", "R² = 0,64; indica que 64% da variação de Y é explicada por X, mas R² por si só não indica o sinal da inclinação.", "R² = 0,80; indica que 80% das previsões são exatas.", "R² = 0,20; indica ajuste fraco.", "R² = −0,80; coincide sempre com r."], "ans": 1, "exp": "Na regressão linear simples, R² = r² = (−0,80)² = 0,64 (64% da variação de Y explicada). Sendo um quadrado, R² é sempre não negativo (0 ≤ R² ≤ 1) e não informa a direção (+/−).", "src": "Slides · Aula 9", "id": 96}, {"u": 4, "tema": "Significância (R², Teste t, p-value e ANOVA)", "q": "Ao comparar dois modelos de regressão linear múltipla com diferente número de variáveis preditoras, porque se prefere o R² Ajustado (Adjusted R Square) em vez do R² simples?", "c": "", "opts": ["Porque o R² simples só existe na regressão logística.", "Porque adicionar novas variáveis faz com que o R² simples nunca diminua (mesmo com variáveis irrelevantes), enquanto o R² Ajustado penaliza o excesso de preditores.", "Porque o R² Ajustado varia sempre entre −10 e +10.", "Porque o R² Ajustado elimina automaticamente a multicolinearidade.", "Porque o R² simples ignora os resíduos."], "ans": 1, "exp": "O R² simples nunca decresce ao acrescentar variáveis X, podendo dar falsa sensação de melhoria; o R² Ajustado penaliza a inclusão de variáveis sem poder explicativo real.", "src": "Slides · Aula 9", "id": 97}, {"u": 4, "tema": "Significância (R², Teste t, p-value e ANOVA)", "q": "No teste de significância de um coeficiente individual b_i da regressão linear, qual é a Hipótese Nula (H0) testada e como se calcula a estatística t?", "c": "", "opts": ["H0: β_i = 1; t = b_i × Erro padrão(b_i).", "H0: β_i = 0 (a variável não tem efeito sobre Y); t = b_i / Erro padrão(b_i).", "H0: R² = 1; t = SQ_resíduos / SQ_total.", "H0: β_i > 0,05; t = Erro padrão(b_i) / b_i.", "H0: todos os resíduos são iguais a 1; t = n − 2."], "ans": 1, "exp": "O teste t avalia H0: β_i = 0 usando t = b_i / Erro padrão(b_i). Quanto maior |t|, menor o p-value e maior a evidência contra H0.", "src": "Slides · Aula 9", "id": 98}, {"u": 4, "tema": "Significância (R², Teste t, p-value e ANOVA)", "q": "Numa regressão linear simples com n = 5 observações, obteve-se b = 1,1 e Erro padrão(b) = 0,22. Quanto vale a estatística t e quantos graus de liberdade se usam na distribuição t de Student?", "c": "", "opts": ["t = 0,242; gl = 5.", "t = 5,0; gl = n − 2 = 3.", "t = 5,0; gl = n − 1 = 4.", "t = 0,20; gl = 3.", "t = 1,32; gl = 2."], "ans": 1, "exp": "t = b / EP(b) = 1,1 / 0,22 = 5,0; na regressão linear simples há n − 2 = 5 − 2 = 3 graus de liberdade (no Excel: =T.DIST.2T(5; 3) = 0,0154 < 0,05).", "src": "Slides · Aula 9", "id": 99}, {"u": 4, "tema": "Significância (R², Teste t, p-value e ANOVA)", "q": "No relatório completo de Regressão do Excel (Data Analysis > Regression), o que indica o campo \"Significance F\" (F de significação) na tabela ANOVA?", "c": "", "opts": ["O p-value individual do intercepto a.", "O p-value global do modelo (testa se pelo menos uma variável independente contribui significativamente; < 0,05 valida o modelo global).", "A percentagem de variação de Y explicada pelo modelo.", "O número total de outliers presentes na base.", "A soma dos quadrados dos resíduos."], "ans": 1, "exp": "Na tabela ANOVA, Significance F testa a hipótese nula global H0: β1 = β2 = ... = βk = 0. Se Significance F < 0,05, o modelo no seu conjunto é estatisticamente significativo.", "src": "Slides · Aula 9", "id": 100}, {"u": 4, "tema": "Significância (R², Teste t, p-value e ANOVA)", "q": "No relatório do Excel (Data Analysis > Regression), o campo \"Standard Error\" da secção Estatísticas de Regressão representa:", "c": "", "opts": ["O erro padrão da estimativa (desvio típico dos resíduos em torno da reta).", "A correlação entre X1 e X2.", "O número de graus de liberdade da regressão.", "O valor máximo de Y previsto pelo modelo.", "A probabilidade de o modelo ter overfitting."], "ans": 0, "exp": "Na secção 1 (Estatísticas de Regressão), Standard Error é o erro padrão da estimativa (medida típica da dispersão dos resíduos; função Excel =STEYX).", "src": "Slides · Aula 9", "id": 101}, {"u": 4, "tema": "Regressão no Excel (LINEST e Ferramentas)", "q": "Ao aplicar a fórmula =LINEST(D2:D6; A2:C6) no Excel para uma regressão linear múltipla com 3 variáveis independentes (X1 na col. A, X2 na col. B, X3 na col. C), em que ordem o Excel devolve os coeficientes nas 4 células horizontais?", "c": "", "opts": ["[a; b1; b2; b3] (intercepto primeiro, depois X1, X2, X3).", "[b1; b2; b3; a] (da esquerda para a direita na ordem das colunas).", "[b3; b2; b1; a] (ordem inversa das colunas de X, com o intercepto a sempre na última célula à direita).", "[R²; b1; b2; b3] (omitindo o intercepto).", "[b1; a; b2; b3] (intercalando o intercepto)."], "ans": 2, "exp": "Armadilha crítica do Excel: LINEST devolve os declives pela ordem INVERSA das colunas de X (b_k até b_1) e coloca sempre o intercepto a na última célula à direita.", "src": "Slides · Aula 9", "id": 102}, {"u": 4, "tema": "Regressão no Excel (LINEST e Ferramentas)", "q": "Para obter isoladamente a inclinação (b), o intercepto (a) e o coeficiente de determinação (R²) de uma regressão linear simples no Excel, que três funções em Inglês se utilizam respetivamente?", "c": "", "opts": ["=CORREL, =AVERAGE e =STDEV.S.", "=SLOPE, =INTERCEPT e =RSQ.", "=LINEST, =PEARSON e =VAR.S.", "=STEYX, =T.DIST.2T e =NORM.DIST.", "=INDEX, =MATCH e =SUMIF."], "ans": 1, "exp": "Na regressão linear simples: =SLOPE(y; x) dá a inclinação b, =INTERCEPT(y; x) dá o intercepto a e =RSQ(y; x) dá o R².", "src": "Slides · Aula 9", "id": 103}, {"u": 4, "tema": "Regressão no Excel (LINEST e Ferramentas)", "q": "Ao executar Data Analysis > Regression no Excel para uma regressão linear múltipla com 3 variáveis independentes, qual é uma restrição prática obrigatória para o campo \"Input X Range\"?", "c": "", "opts": ["As colunas das variáveis X têm de estar em folhas diferentes.", "As colunas das variáveis independentes X devem ser contíguas (adjacentes) na folha de cálculo.", "O intervalo X deve conter apenas valores binários 0 e 1.", "Não se pode incluir a linha de cabeçalhos (Labels).", "A variável Y tem de ficar obrigatoriamente na coluna A."], "ans": 1, "exp": "Na ferramenta Regression do Analysis ToolPak, todas as colunas independentes X selecionadas em Input X Range têm de estar dispostas de forma contígua (ex.: A1:C6).", "src": "Slides · Aula 9", "id": 104}, {"u": 4, "tema": "Regressão no Excel (LINEST e Ferramentas)", "q": "Num gráfico de dispersão (Scatter XY) no Excel, quais são os dois passos corretos para exibir diretamente a equação da reta de regressão linear e o valor de R²?", "c": "", "opts": ["Clicar com o botão direito num ponto → Add Trendline → Linear → marcar \"Display Equation on chart\" e \"Display R-squared value on chart\".", "Inserir uma Tabela Dinâmica e ativar uma Linha do Tempo (Timeline).", "Aplicar =CORREL diretamente sobre o eixo horizontal do gráfico.", "Executar o Solver com o método GRG Nonlinear sobre o gráfico.", "Converter o gráfico de dispersão num gráfico de setores (Pizza)."], "ans": 0, "exp": "Em gráficos de dispersão, Add Trendline (Linear) permite ativar as caixas \"Display Equation on chart\" e \"Display R-squared value on chart\".", "src": "Slides · Aula 9", "id": 105}, {"u": 4, "tema": "Outliers e Multicolinearidade na Regressão", "q": "O que acontece tipicamente a um modelo de regressão linear simples quando existe um único outlier extremo (por exemplo, um imóvel de 108 m² listado a 750 000 € no meio de casas de ~250 000 €)?", "c": "", "opts": ["Não produz qualquer alteração porque os mínimos quadrados são imunes a outliers.", "Puxa a reta na sua direção, distorcendo declive e intercepto, reduzindo o R² e inflacionando o Erro Padrão.", "Aumenta sempre o R² para 1,00.", "Converte automaticamente a regressão linear em regressão logística.", "Reduz o Erro Padrão da estimativa para zero."], "ans": 1, "exp": "Como os Mínimos Quadrados elevam os resíduos ao quadrado, um único outlier puxa fortemente a reta, distorce β0 e β1, reduz R² e aumenta o Erro Padrão.", "src": "Slides · Aula 9", "id": 106}, {"u": 4, "tema": "Outliers e Multicolinearidade na Regressão", "q": "O que é a multicolinearidade numa regressão linear múltipla?", "c": "", "opts": ["É quando a variável dependente Y tem distribuição normal.", "É quando duas ou mais variáveis independentes (X) estão fortemente correlacionadas entre si.", "É quando existem valores em falta na variável Y.", "É quando a regressão utiliza apenas uma variável independente.", "É quando todos os p-values individuais são inferiores a 0,001."], "ans": 1, "exp": "Multicolinearidade ocorre quando preditores (ex.: Gasto Marketing Total e Gasto Marketing Digital) apresentam correlação muito elevada entre si.", "src": "Slides · Aula 9", "id": 107}, {"u": 4, "tema": "Outliers e Multicolinearidade na Regressão", "q": "Numa regressão múltipla com forte multicolinearidade entre X1 e X2, qual é o sintoma clássico no output do Excel e qual a solução recomendada?", "c": "", "opts": ["R² próximo de 0 e p-values todos < 0,001; solução: duplicar as linhas da tabela.", "R² global elevado e Significance F baixo, mas erros padrão elevados, coeficientes instáveis e p-values individuais altos (≥ 0,05); solução: remover uma das variáveis redundantes ou aplicar PCA.", "Erro #DIV/0! em todas as células; solução: usar =IFERROR.", "Significance F igual a 1,00; solução: adicionar mais variáveis correlacionadas.", "Intercepto igual a zero; solução: trocar para gráfico de barras."], "ans": 1, "exp": "A multicolinearidade inflaciona os erros padrão e torna os coeficientes instáveis e individualmente não significativos (p ≥ 0,05) mesmo com R² global alto. Resolve-se removendo a variável redundante ou com PCA.", "src": "Slides · Aula 9", "id": 108}, {"u": 5, "tema": "Regressão Logística (Conceitos, Log-Odds e OR)", "q": "Numa regressão logística de uma campanha de marketing digital (Y = 1 comprou, 0 não comprou), os coeficientes obtidos foram b0 = −9,200, b1 (Idade) = 0,080 e b2 (Rendimento, em milhares de €) = 2,600 (ex.: 2 300 € = 2,3). O coeficiente β2 = 2,6 na variável Rendimento significa que:", "c": "", "opts": ["Cada aumento de 1 unidade em rendimento (ou seja, +1000 €) aumenta o log-odds de compra em 2,6.", "Cada 1 € a mais de rendimento aumenta a probabilidade de compra em 2,6%.", "Cada aumento de +1000 € aumenta diretamente a probabilidade de compra em 2,6%.", "Rendimento não tem influência, pois o valor é pequeno.", "Se o rendimento for 3 000 €, a probabilidade é sempre 100%."], "ans": 0, "exp": "A regressão logística é linear em log-odds: como Rendimento está em milhares de euros (1 unidade = +1000 €), aumentar 1 unidade soma 2,6 ao log-odds de compra.", "src": "Moodle Oficial · Aula 10", "id": 109}, {"u": 5, "tema": "Regressão Logística no Excel e Solver", "q": "Numa regressão logística com coeficientes b0 = −9,2, b1 (Idade) = 0,08 e b2 (Rendimento, em milhares de €) = 2,6, para um cliente com Idade = 37 e Rendimento = 2 300 € (= 2,3 milhares), qual fórmula usarias numa célula do Excel para calcular a probabilidade p?", "c": "", "opts": ["=1/(1+EXP(-(-9,2 + 0,08*37 + 2,6*2300)))", "=LN(p/(1-p))", "=1/(1+EXP(-(-9,2 + 0,08*37 + 2,6*2,3)))", "=IF(p>=0,5;1;0)", "=-9,2 + 0,08*37 + 2,6*2,3"], "ans": 2, "exp": "Usa-se a função sigmoide =1/(1+EXP(-(b0 + b1*X1 + b2*X2))) respeitando exatamente a escala de treino da variável Rendimento (2,3 milhares, e nunca 2300).", "src": "Moodle Oficial · Aula 10", "id": 110}, {"u": 5, "tema": "Regressão Logística (Limiar e Classificação)", "q": "A probabilidade prevista por uma regressão logística para um cliente é p = 0,79. Usando um limiar de decisão de 0,6, como seria esse cliente classificado?", "c": "", "opts": ["Depende do valor do rendimento apenas.", "Indeterminado.", "Classe = 0 (não vai comprar).", "Classe = 1 (vai comprar).", "Com esse limiar o Excel não pode classificar automaticamente."], "ans": 3, "exp": "Pela regra de classificação binária, se p ≥ limiar classifica-se como 1. Como 0,79 ≥ 0,6, o cliente é classificado na Classe = 1 (vai comprar).", "src": "Moodle Oficial · Aula 10", "id": 111}, {"u": 5, "tema": "Regressão Logística no Excel e Solver", "q": "Na regressão logística, a contribuição individual para a log-verossimilhança é LV = Y·ln(p) + (1 − Y)·ln(1 − p). Se para um cliente Y = 1 e p = 0,79, qual é o termo da log-verossimilhança para essa linha?", "c": "", "opts": ["ln(1 − 0,79)", "ln(0,79) + ln(1 − 0,79)", "0,79·ln(1)", "1 − ln(0,79)", "ln(0,79)"], "ans": 4, "exp": "Substituindo Y = 1 e p = 0,79: LV = 1·ln(0,79) + (1 − 1)·ln(1 − 0,79) = ln(0,79) + 0 = ln(0,79).", "src": "Moodle Oficial · Aula 10", "id": 112}, {"u": 5, "tema": "Regressão Logística (Conceitos, Log-Odds e OR)", "q": "Num modelo logístico em que o Rendimento está em milhares de euros (β2 = 2,6), o odds ratio associado ao Rendimento (por 1000 €) é OR = e^(2,6). Qual das afirmações é correta?", "c": "", "opts": ["O rendimento aumenta a probabilidade de compra em 260%.", "Um aumento de 1000 € multiplica os odds de compra por aproximadamente 13,46.", "Clientes com mais rendimento têm 2,6 vezes mais probabilidade de comprar.", "Este valor serve para calcular o limiar ideal.", "Se rendimento = 0, o cliente compra sempre."], "ans": 1, "exp": "e^(2,6) ≈ 13,46. O odds ratio (OR = e^β) atua multiplicativamente sobre os odds por cada +1 unidade na variável (+1000 €).", "src": "Moodle Oficial · Aula 10", "id": 113}, {"u": 5, "tema": "Regressão Logística (Conceitos, Log-Odds e OR)", "q": "Numa regressão logística para prever renovação de software (Y = 1 renovou, 0 cancelou), as variáveis X1 (Horas_de_uso), X2 (Tickets_suporte) e X3 (NPS) foram previamente normalizadas por Z-score: X_norm = (X − X̄)/σ(X). O modelo devolveu β0 = −0,75, β1 = 1,87, β2 = −1,42 e β3 = 2,60. O coeficiente β1 = 1,87 (Horas_de_uso) significa que:", "c": "", "opts": ["Usar mais horas reduz a variância dos coeficientes.", "A cada 1 desvio padrão adicional nas horas de uso, o log-odds de renovação aumenta 1,87.", "O efeito só é válido para X1 ≥ média.", "A cada +1 hora semanal, a probabilidade de renovação aumenta exatamente 1,87%.", "Se o cliente usar mais horas, o Excel força automaticamente Y = 1."], "ans": 1, "exp": "Como as variáveis entraram normalizadas via Z-score, +1 unidade na variável normalizada corresponde exatamente a +1 desvio padrão, somando 1,87 ao log-odds de renovação.", "src": "Moodle Oficial · Aula 10", "id": 114}, {"u": 5, "tema": "Regressão Logística no Excel e Solver", "q": "Num modelo logístico treinado com variáveis normalizadas (β0 = −0,75; β1 = 1,87; β2 = −1,42; β3 = 2,60), considere um novo cliente com: Horas_de_uso = 13 (média = 10; desvp = 2), Tickets_suporte = 4 (média = 5; desvp = 2) e NPS = 72 (média = 60; desvp = 10). Qual fórmula de Excel calcula a probabilidade prevista?", "c": "", "opts": ["=1/(1+EXP(-(-0,75 + 1,87*13 + -1,42*4 + 2,6*72)))", "=EXP(-0,75 + 1,87*X1 + -1,42*X2 + 2,6*X3)", "=1/(1+EXP(-(-0,75 + 1,87*(13-10)/2 + -1,42*(4-5)/2 + 2,6*(72-60)/10)))", "=IF(p>=0,6;1;0)", "=LN(p/(1-p))"], "ans": 2, "exp": "Como o modelo foi treinado com variáveis normalizadas, é obrigatório aplicar a mesma transformação (X − média)/desvp a cada atributo antes de inserir na função sigmoide.", "src": "Moodle Oficial · Aula 10", "id": 115}, {"u": 5, "tema": "Regressão Logística (Limiar e Classificação)", "q": "A matriz de confusão regista os verdadeiros e falsos versus positivos e negativos. O Excel calculou p = 0,57 para um cliente com Y real = 1. Com um limiar de decisão igual a 0,6, como é registado este cliente na matriz de confusão?", "c": "", "opts": ["Verdadeiro Positivo.", "Verdadeiro Negativo.", "Falso Positivo.", "Não pode ser classificado porque p > 0,5.", "Falso Negativo."], "ans": 4, "exp": "Com limiar = 0,6, como p = 0,57 < 0,6, o modelo prevê Ŷ = 0 (Negativo). Sendo Y real = 1 (Positivo), a previsão negativa está errada → Falso Negativo (FN).", "src": "Moodle Oficial · Aula 10", "id": 116}, {"u": 5, "tema": "Regressão Logística no Excel e Solver", "q": "Para evitar overfitting na regressão logística no Excel, adicionou-se ao Solver a regularização L2 (penalização quadrática dos coeficientes β1², β2², β3² com hiperparâmetro λ). O que é que a regularização L2 promove?", "c": "", "opts": ["Redução da dimensão da base de dados.", "Coeficientes maiores, para aumentar sensibilidade.", "Coeficientes mais próximos de zero, reduzindo variância do modelo.", "A regressão passa a ser linear simples.", "Aumento do limiar automaticamente."], "ans": 2, "exp": "A regularização L2 penaliza coeficientes elevados (LV_reg = LV − λ·Σβ_i²), puxando os coeficientes para mais próximo de zero, reduzindo a variância e prevenindo overfitting.", "src": "Moodle Oficial · Aula 10", "id": 117}, {"u": 5, "tema": "Regressão Logística (Conceitos, Log-Odds e OR)", "q": "No modelo de renovação de software em que a variável NPS foi previamente normalizada via Z-score (β3 = 2,60), o odds ratio associado ao NPS é OR = e^(2,60). Isto significa que:", "c": "", "opts": ["Se o NPS aumentar 1 desvio padrão, os odds de renovar multiplicam por cerca de 13,46.", "A regressão passa a ser linear múltipla.", "Se o NPS aumentar 1 unidade, a probabilidade de renovação aumenta 260%.", "Se o NPS for maior que 70, o cliente renova sempre.", "O NPS é irrelevante; o coeficiente é muito grande."], "ans": 0, "exp": "e^(2,60) ≈ 13,46. Como NPS foi normalizado (Z-score), aumentar 1 unidade equivale a +1 desvio padrão, multiplicando os odds de renovação por ~13,46.", "src": "Moodle Oficial · Aula 10", "id": 118}, {"u": 5, "tema": "Regressão Logística (Limiar e Classificação)", "q": "Num modelo de regressão logística já treinado, se aumentares o limiar de decisão de 0,6 para 0,9:", "c": "", "opts": ["O Excel recalcula automaticamente os coeficientes.", "A matriz de confusão não muda.", "Nenhuma das outras opções.", "Aumenta falsos negativos e diminui falsos positivos.", "Aumenta o número de falsos positivos e diminui falsos negativos."], "ans": 3, "exp": "Subir o limiar torna o modelo mais exigente para classificar como 1 (Positivo): menos previsões positivas reduzem Falsos Positivos (FP), mas aumentam os Falsos Negativos (FN), sem alterar os coeficientes β.", "src": "Moodle Oficial · Aula 10", "id": 119}, {"u": 5, "tema": "Validação e Reamostragem (Holdout, CV e Bootstrap)", "q": "Ao ajustar um modelo de regressão (linear ou logística), o principal objetivo de usar um conjunto de teste é:", "c": "", "opts": ["Estimar o erro de generalização em dados não vistos.", "Normalizar as variáveis independentes.", "Garantir que o erro de treino é mínimo possível.", "Reduzir o tempo de treino do modelo.", "Aumentar o número de parâmetros do modelo."], "ans": 0, "exp": "A regra de ouro da avaliação preditiva é avaliar sempre o modelo em dados nunca vistos (conjunto de teste) para estimar o erro real de generalização.", "src": "Moodle Oficial · Aula 11", "id": 120}, {"u": 5, "tema": "Validação e Reamostragem (Holdout, CV e Bootstrap)", "q": "No método holdout clássico para validação de modelos, o procedimento típico é:", "c": "", "opts": ["Dividir os dados em treino e teste apenas uma vez, por exemplo 70%/30%.", "Usar apenas uma única observação para teste (leave-one-out).", "Usar todos os dados para treino e testar com bootstrapping.", "Sortear repetidamente subconjuntos de treino e de teste.", "Dividir os dados em k partes e treinar k modelos diferentes."], "ans": 0, "exp": "O método Holdout realiza uma única divisão aleatória em treino e teste (ex.: 70%/30%), sendo recomendado para grandes conjuntos de dados.", "src": "Moodle Oficial · Aula 11", "id": 121}, {"u": 5, "tema": "Validação e Reamostragem (Holdout, CV e Bootstrap)", "q": "Na validação cruzada k-fold:", "c": "", "opts": ["O modelo é treinado apenas uma vez em todos os dados.", "O método não permite o uso de regressão logística.", "Os dados são divididos em k subconjuntos, e cada um é usado uma vez como teste.", "Cada partição contém sempre exatamente 50% dos dados.", "Não é possível calcular uma média do erro entre os folds."], "ans": 2, "exp": "Na validação cruzada k-fold, os dados são divididos em k dobras (folds); repete-se k vezes treinando em k−1 dobras e testando na dobra restante, usando cada dobra exatamente uma vez como teste.", "src": "Moodle Oficial · Aula 11", "id": 122}, {"u": 5, "tema": "Validação e Reamostragem (Holdout, CV e Bootstrap)", "q": "Qual das afirmações descreve melhor o método random subsampling (subamostragem aleatória)?", "c": "", "opts": ["Usa apenas uma observação como conjunto de teste em cada iteração.", "Usa todas as observações exatamente o mesmo número de vezes em treino e teste.", "Repetidamente divide aleatoriamente os dados em conjuntos de treino e teste.", "Garante que cada fold tem a mesma proporção de classes.", "Divide os dados em k folds de igual tamanho e testa em cada fold uma vez."], "ans": 2, "exp": "Random subsampling é a variação repetida do Holdout: repete várias vezes a divisão aleatória treino/teste numa proporção fixa e calcula a média das avaliações.", "src": "Moodle Oficial · Aula 11", "id": 123}, {"u": 5, "tema": "Métricas de Avaliação (Classificação e Regressão)", "q": "Qual das seguintes métricas NÃO é adequada para avaliar um modelo de regressão linear (variável alvo contínua)?", "c": "", "opts": ["Raiz do Erro Quadrático Médio (REQM).", "Coeficiente de Determinação (R²).", "Precisão.", "Erro Absoluto Médio (EAM).", "Erro Quadrático Médio (EQM)."], "ans": 2, "exp": "Precisão = VP/(VP+FP) é uma métrica de classificação binária; REQM, R², EAM e EQM avaliam regressão com variável alvo numérica contínua.", "src": "Moodle Oficial · Aula 11", "id": 124}, {"u": 5, "tema": "Métricas de Avaliação (Classificação e Regressão)", "q": "Para avaliar um modelo de regressão logística binária, qual das métricas NÃO é apropriada?", "c": "", "opts": ["Accuracy.", "Erro Quadrático Médio (EQM) da variável resposta original (0/1) sem limiarização.", "F1-score.", "Precisão.", "Matriz de confusão."], "ans": 1, "exp": "Accuracy, F1-score, Precisão e Matriz de confusão são as métricas oficiais de classificação binária; o EQM é uma métrica para variável alvo numérica contínua.", "src": "Moodle Oficial · Aula 11", "id": 125}, {"u": 5, "tema": "Métricas de Avaliação (Classificação e Regressão)", "q": "Num problema de classificação binária com forte desbalanceamento entre classes, qual métrica é geralmente mais informativa do que apenas a accuracy?", "c": "", "opts": ["EAM.", "REQM.", "F1-score.", "R².", "Accuracy."], "ans": 2, "exp": "Em classes fortemente desequilibradas a Accuracy pode ser enganadora; o F1-score (média harmónica de Precisão e Recall) avalia muito melhor o desempenho na classe positiva.", "src": "Moodle Oficial · Aula 11", "id": 126}, {"u": 5, "tema": "Métricas de Avaliação (Classificação e Regressão)", "q": "Ao comparar EAM e REQM para regressão, qual afirmação é correta?", "c": "", "opts": ["REQM só pode ser calculado se a variável alvo for binária.", "EAM só se aplica a regressão logística.", "EAM penaliza mais fortemente grandes erros do que o REQM.", "EAM e REQM penalizam grandes erros da mesma forma.", "REQM penaliza mais fortemente grandes erros do que o EAM."], "ans": 4, "exp": "Como o REQM eleva os erros ao quadrado antes de tirar a média e a raiz, desvios grandes (e outliers) têm peso muito superior ao que têm no EAM (que usa módulo |e_i|).", "src": "Moodle Oficial · Aula 11", "id": 127}, {"u": 5, "tema": "Validação e Reamostragem (Holdout, CV e Bootstrap)", "q": "Se um modelo de regressão apresenta erro muito baixo no treino, mas erro elevado na validação cruzada, isto indica:", "c": "", "opts": ["Que a métrica escolhida está errada.", "Que o conjunto de treino é demasiado pequeno e o de teste demasiado grande.", "Que o modelo é perfeitamente generalizável.", "Overfitting.", "Underfitting."], "ans": 3, "exp": "Erro muito baixo no treino combinado com erro elevado em dados não vistos (validação/teste) é a definição clássica de Overfitting (sobreajuste ao ruído do treino).", "src": "Moodle Oficial · Aula 11", "id": 128}, {"u": 5, "tema": "Regressão Logística no Excel e Solver", "q": "Na regressão logística, qual é a função de perda/otimização mais utilizada durante o treino do modelo?", "c": "", "opts": ["Erro Quadrático Médio (EQM).", "Accuracy.", "R² ajustado.", "Erro Absoluto Médio (EAM).", "Log-verossimilhança."], "ans": 4, "exp": "Os coeficientes da regressão logística são estimados por Máxima Verossimilhança (MLE), maximizando a função de Log-verossimilhança (no Excel via Solver GRG Nonlinear).", "src": "Moodle Oficial · Aula 10/11", "id": 129}, {"u": 5, "tema": "Regressão Logística no Excel e Solver", "q": "Ao configurar o Solver do Excel para ajustar uma Regressão Logística por Máxima Verossimilhança, qual configuração é obrigatória?", "c": "", "opts": ["Minimizar (Min) a Log-Verossimilhança com o método Simplex LP.", "Maximizar (Max) a soma da Log-Verossimilhança com o método GRG Nonlinear (e desmarcar \"Make Unconstrained Variables Non-Negative\" se não houver restrições negativas explícitas).", "Maximizar (Max) o R² com o método Evolutionary.", "Definir a célula objetivo igual a 1 e usar VLOOKUP.", "Manter sempre todos os coeficientes positivos (≥ 0)."], "ans": 1, "exp": "Na regressão logística maximizamos (Max) a soma da LV usando GRG Nonlinear (pois sigmoide e LN são não lineares) e permitimos coeficientes β negativos.", "src": "Slides · Aula 10", "id": 130}, {"u": 5, "tema": "Modelação (ML, Deep Learning e Séries Temporais)", "q": "Segundo os slides de Modelação de Dados (Aula 11), qual das seguintes opções lista EXCLUSIVAMENTE algoritmos de Aprendizagem Não Supervisionada (sem variável alvo Y)?", "c": "", "opts": ["Regressão Linear, Random Forests e Naive Bayes.", "K-Means, Análise de Componentes Principais (PCA), Agrupamento Hierárquico e DBSCAN.", "SVMs, KNN, Gradient Boosting Machines (GBM) e AdaBoost.", "Árvores de Decisão, Regressão Logística e Redes Neuronais.", "ARIMA, SARIMAX e Regressão Linear."], "ans": 1, "exp": "K-Means, PCA, Agrupamento Hierárquico, DBSCAN e EM Clustering são algoritmos Não Supervisionados; KNN, SVM, Random Forests, GBM, AdaBoost e Naive Bayes são Supervisionados.", "src": "Slides · Aula 11", "id": 131}, {"u": 5, "tema": "Modelação (ML, Deep Learning e Séries Temporais)", "q": "Nas arquiteturas de Aprendizagem Profunda (Deep Learning) apresentadas na Aula 11, qual correspondência entre arquitetura e aplicação principal está correta?", "c": "", "opts": ["CNNs → séries temporais financeiras; GANs → redução de dimensionalidade linear.", "CNNs → visão computacional/imagem; RNNs/LSTM → dados sequenciais (texto/áudio); GANs → gerar novos dados semelhantes; Transformers → processamento de linguagem natural (atenção).", "Transformers → apenas clustering de clientes; LSTM → apenas tabelas dinâmicas.", "RNNs → apenas classificação de imagens estáticas sem sequência.", "GANs → substituição do método holdout em regressão linear."], "ans": 1, "exp": "Slide 9 de Modelação de Dados: CNNs (imagem/visão), RNNs/LSTM (sequências/dependências longas), GANs (gerador vs. discriminador para gerar dados) e Transformers (atenção/PLN).", "src": "Slides · Aula 11", "id": 132}, {"u": 5, "tema": "Modelação (ML, Deep Learning e Séries Temporais)", "q": "Nos modelos gráficos e de séries temporais da Aula 11, qual afirmação caracteriza corretamente os Modelos de Markov e os modelos ARIMA/SARIMAX?", "c": "", "opts": ["Modelos de Markov exigem dados não temporais; ARIMA aplica-se apenas a classificação binária.", "Nos Modelos de Markov a probabilidade de um estado depende apenas do estado anterior; ARIMA e SARIMAX modelam dados sequenciais no tempo (com sazonalidade e variáveis exógenas no SARIMAX).", "SARIMAX é uma rede neuronal convolucional para imagens.", "Modelos de Markov são um tipo de tabela dinâmica do Excel.", "ARIMA serve apenas para calcular a matriz de confusão."], "ans": 1, "exp": "Modelos de Markov assumem dependência apenas do estado imediatamente anterior; ARMA/ARIMA (lineares) e SARIMAX (sazonais com variáveis exógenas) são modelos de Séries Temporais.", "src": "Slides · Aula 11", "id": 133}, {"u": 5, "tema": "Métricas de Avaliação (Classificação e Regressão)", "q": "Num conjunto de teste binário com 100 clientes obtiveram-se VP = 40, FN = 10, FP = 5 e VN = 45. Se uma Matriz Custo/Benefício atribuir +50 € a cada VP, +10 € a cada VN, −20 € a cada FP e −100 € a cada FN, qual é a Sensibilidade (Recall) e a Utilidade Total (totU), respetivamente?", "c": "", "opts": ["Recall = 88,9% e totU = +2 450 €.", "Recall = 80,0% e totU = +1 350 €.", "Recall = 85,0% e totU = +1 450 €.", "Recall = 80,0% e totU = −1 100 €.", "Recall = 40,0% e totU = +1 350 €."], "ans": 1, "exp": "Recall = VP / (VP + FN) = 40 / (40 + 10) = 0,80 (80,0%). Utilidade Total: totU = (40×50) + (45×10) + (5×(−20)) + (10×(−100)) = 2000 + 450 − 100 − 1000 = +1 350 €.", "src": "Slides · Aula 11", "id": 134}, {"u": 5, "tema": "Validação e Reamostragem (Holdout, CV e Bootstrap)", "q": "De acordo com o guia oficial de escolha de técnicas de reamostragem dos slides da Aula 11 (Slide 18), qual técnica é recomendada para PEQUENOS conjuntos de dados (< algumas centenas de observações) e qual a percentagem média de linhas originais únicas retidas em cada amostra?", "c": "", "opts": ["Holdout (70%–30%); retém 70%.", "Random Subsampling; retém 50%.", "Bootstrap (100–200 repetições, amostragem com reposição); cada amostra retém em média 63,2% das linhas originais (estimador ε_0,632).", "Validação Cruzada k-fold (K = 10); retém 90%.", "Avaliação direta sobre o conjunto de treino; retém 100%."], "ans": 2, "exp": "Guia do Slide 18: Pequenos (< centenas) → Bootstrap (100–200 repetições, com reposição, ~63,2% de linhas únicas e ε_0,632 = 0,368·ε_r + 0,632·ε_0); Médios → k-fold (K=10); Grandes → Holdout (70%–30%).", "src": "Slides · Aula 11", "id": 135}];
+  const DICAS = {"Big Data e Pirâmide DIKW": "Revê os 3 motores (Big Data, custo/FLOP, algoritmos), os 5 Vs (Veracidade = confiabilidade; Valor = retorno), Dados de Máquina/Sociais/Transacionais e a pirâmide Dados → Informação → Conhecimento.", "Qualidade dos Dados e da Informação": "Separa Qualidade dos Dados (Coerência, Integridade, Consistência, Atualidade) de Qualidade da Informação (Pertinência, Rapidez, Correção = verídica+verificada+válida+completa, Redução de Incerteza, Surpresa).", "Estruturação de Dados": "Linhas = registos/tuplos; Colunas = atributos/variáveis. JSON/XML/e-mails/TCP-IP/HTML são semiestruturados; imagens/áudio/vídeo/3D são não estruturados; Metadados EXIF garantem portabilidade.", "Taxonomia e Escalas de Medição": "Intervalo tem zero arbitrário (°C, datas — não há \"dobro de\"); Proporção tem zero absoluto (idade, peso, chamadas). Contagem = Discreta; Medição = Contínua; Nominal usa só Moda.", "Metodologia CRISP-DM": "Ordem geral: Negócio → Dados → Preparação → Modelação → Avaliação → Aplicação (iterativo). Fase 4 avalia mérito técnico; Fase 5 avalia objetivos do negócio; Fase 6 define validade e monitorização.", "Power Query (ETL, Merge e Append)": "ETL = Extrair, Transformar, Carregar em linguagem M (não altera origens). Append empilha linhas; Merge cruza colunas (Left Outer vs. Inner). Transform altera no sítio; Add Column cria nova coluna.", "Tabelas Estruturadas e Ferramentas Excel": "Referência estruturada: NomeDaTabela[Coluna]. Linha de Totais filtra dinamicamente via SUBTOTAL. Flash Fill (Ctrl+E) deduz padrões por exemplos; Text to Columns separa por delimitador.", "Funções Excel (Datas, Arredondamento e Texto)": "INT(-3,2) = -4 vs. TRUNC(-3,2) = -3. DATE(2025;3;0) = último dia de fev. DATEDIF \"YM\" dá meses restantes (#NUM! se fim < início). TRIM não remove quebras de linha CHAR(10).", "Funções Excel (Lógica, Pesquisa e Limpeza)": "INDEX(retorno; MATCH(procurado; chave; 0)) supera VLOOKUP. SUMIF(crit_range; crit; soma_range) vs. SUMIFS(soma_range primeiro!). ISBLANK dá FALSO em \"\". IFERROR captura tudo; ISNA só #N/D.", "Tabelas e Gráficos Dinâmicos": "Linhas/Colunas = categorias; Valores = agregações. PivotCache exige Refresh (Alt+F5). Slicer liga a vários gráficos via Report Connections; Timeline exige Data; Pizza só para 2–4 categorias.", "EDA e Amostragem": "Estratificada tira subamostra de TODOS os estratos; Conglomerados sorteia grupos inteiros. Conveniência, Julgamento e Bola de Neve são não probabilísticas. Sturges: k = 1 + 3,322·log10(n).", "Médias (Geométrica, Harmónica e Mediana)": "Taxas compostas → Geométrica (√(f1×f2) − 1); velocidades na mesma distância → Harmónica (2/(1/v1 + 1/v2)); outliers/assimétricas/ordinais → Mediana.", "Dispersão, Assimetria e Curtose": "Variância amostral divide por n−1; Cv = (S/x̄)×100% compara escalas diferentes. G > 0 é assimetria positiva (cauda direita). Curtose K < 0,263 é Leptocúrtica; K > 0,263 é Platicúrtica.", "Probabilidade e Teorema de Bayes": "União: P(A∪B) = P(A)+P(B)−P(A∩B). Sem reposição = dependentes. Bayes: P(D|+) = (Sens×Prev) / [Sens×Prev + (1−Espec)×(1−Prev)].", "Análise Combinatória": "Ordem não importa → Combinação C(n,k); ordem importa (k de n) → Arranjo A(n,k); ordem importa (todos os n com repetições) → Permutação com repetição n!/(n1!·n2!...).", "Distribuições Teóricas e TLC": "SE = σ/√n (diminui com n). TLC vale para n ≥ 30. NORM.DIST(...;TRUE) = acumulada P(X≤x); P(X>x) = 1 − NORM.DIST(...;TRUE). POISSON.DIST(x;λ;FALSE) = exata.", "Deteção de Outliers (Numéricos e Nominais)": "IQR [Q1−1,5×IQR; Q3+1,5×IQR] é robusto para assimétricos; |Z|>3 para simétricos. Multivariado = anómalo na combinação. Nominais = frequência <5% ou lista permitida (VLOOKUP).", "Correlação de Pearson": "r ∈ [−1, +1] (adimensional; matriz simétrica com 1 na diagonal). Sinal = direção; |r| = força (0,7–0,99 forte; 0,3–0,69 moderada). Correlação ≠ causalidade e não gera equação.", "Regressão Linear (Mínimos Quadrados e Previsão)": "Ŷ = a + bX minimiza Σ(Y_i − Ŷ_i)². Resíduo e_i = Y_i − Ŷ_i. Na múltipla, b_i é o efeito de +1 unidade em X_i mantendo as restantes variáveis constantes.", "Significância (R², Teste t, p-value e ANOVA)": "R² = r² na simples (sem sinal); na múltipla usa-se R² Ajustado. t = b_i / EP(b_i) (gl = n−2 na simples). p < 0,05 rejeita H0 (β_i = 0); Significance F testa o modelo global.", "Regressão no Excel (LINEST e Ferramentas)": "LINEST(Y; X) devolve coeficientes pela ordem INVERSA [b_k; ...; b_1; a]. Simples: SLOPE, INTERCEPT, RSQ, STEYX. Data Analysis > Regression exige colunas X contíguas.", "Outliers e Multicolinearidade na Regressão": "Outliers puxam a reta, reduzem R² e inflacionam Erro Padrão. Multicolinearidade (X fortemente correlacionados) gera R² alto mas EP altos e p-values individuais ≥ 0,05; resolve-se removendo variável ou PCA.", "Regressão Logística (Conceitos, Log-Odds e OR)": "Linear em log-odds ln(p/(1−p)). OR = e^β multiplica os odds por +1 unidade (se normalizado Z-score, +1 unidade = +1 desvio-padrão). Nunca interpretar β como % direta na probabilidade.", "Regressão Logística no Excel e Solver": "Sigmoide: =1/(1+EXP(-(z))) usando sempre a mesma escala/normalização do treino. LV = Y·ln(p) + (1−Y)·ln(1−p). Solver: To Max, GRG Nonlinear, permitir β negativos. L2 encolhe β para reduzir variância.", "Regressão Logística (Limiar e Classificação)": "Classifica 1 se p ≥ limiar, 0 se p < limiar. Subir o limiar (ex.: 0,6 → 0,9) reduz Falsos Positivos (FP), aumenta Falsos Negativos (FN) e não altera os coeficientes β.", "Modelação (ML, Deep Learning e Séries Temporais)": "Não Supervisionados: K-Means, PCA, Hierárquico, DBSCAN, EM. Deep Learning: CNN (imagem), RNN/LSTM (sequências), GAN (gerar dados), Transformers (atenção/NLP). Markov = depende só do estado anterior; ARIMA/SARIMAX = séries temporais.", "Métricas de Avaliação (Classificação e Regressão)": "Classificação: Accuracy, Precisão = VP/(VP+FP), Recall = VP/(VP+FN), F1 (ideal em desbalanceamento), totU = Σ(MC×MCB). Regressão: EQM, REQM (penaliza mais grandes erros), EAM, R², EQMN.", "Validação e Reamostragem (Holdout, CV e Bootstrap)": "Testar sempre em dados não vistos (erro baixo treino + alto validação = Overfitting). Guia por tamanho: Pequeno → Bootstrap (63,2%); Médio → k-fold CV (K=10); Grande → Holdout (70/30) ou Random Subsampling."};
+  const MODULOS = {
+    1: "Módulo 1 – Fundamentos, Qualidade e CRISP-DM (Aulas 1–2)",
+    2: "Módulo 2 – Power Query, Excel e Dinâmicas (Aulas 2–3, 6–7)",
+    3: "Módulo 3 – EDA, Estatística, Outliers e Probabilidade (Aulas 4–6)",
+    4: "Módulo 4 – Correlação e Regressão Linear (Aulas 8–9)",
+    5: "Módulo 5 – Logística, Modelação e Avaliação (Aulas 10–11)"
+  };
+
+  const QTD_EXAME = 45;
+  const LIMITE_SEGUNDOS = 45 * 60;
+  const STORAGE_KEY = "moodle_fad_simulador_final_135_v1";
+  const MIN_GRADE_KEY = "moodle_fad_min_pass_grade";
+  const TREINO_QTD_KEY = "moodle_fad_treino_qtd";
+  const DARK_KEY = "moodle_sim_dark_mode";
+
+  const Q_BY_ID = {};
+  BANCO_MESTRE.forEach(q => { Q_BY_ID[q.id] = q; });
+
+  let perguntasEmJogo = [];
+  let paginaAtual = 1;
+  let tempoSegundos = 0;
+  let modoAtual = "exame_equilibrado";
+  let temaFocoAtual = null;
+  let cronometro = null;
+  let dataInicio = null;
+  let revisao = false;
+  let flags = {};
+  let respostasUtilizador = {};
+
+  // Dashboard table state
+  let qTableFilter = "todas";
+  let qTablePage = 1;
+  const Q_PER_PAGE = 10;
+
+  function lerNotaMinima() {
+    try {
+      const v = parseFloat(localStorage.getItem(MIN_GRADE_KEY));
+      if (v === 8 || v === 9.5 || v === 10) return v;
+    } catch (e) {}
+    return 9.5;
+  }
+
+  function definirNotaMinima(val) {
+    try { localStorage.setItem(MIN_GRADE_KEY, String(val)); } catch (e) {}
+    atualizarPillsNotaMinima();
+    carregarDashboard();
+  }
+
+  function atualizarPillsNotaMinima() {
+    const minVal = lerNotaMinima();
+    document.querySelectorAll(".pass-pill").forEach(btn => {
+      const v = parseFloat(btn.getAttribute("data-min"));
+      btn.classList.toggle("active", v === minVal);
+    });
+  }
+
+  function lerQtdTreino() {
+    try {
+      const raw = localStorage.getItem(TREINO_QTD_KEY);
+      if (raw === "all") return "all";
+      const n = parseInt(raw, 10);
+      if (!isNaN(n) && n >= 1 && n <= BANCO_MESTRE.length) return n;
+    } catch (e) {}
+    return 15;
+  }
+
+  function guardarQtdTreino(val) {
+    try { localStorage.setItem(TREINO_QTD_KEY, String(val)); } catch (e) {}
+  }
+
+  function definirQtdTreino(val) {
+    if (val === "all") {
+      guardarQtdTreino("all");
+    } else {
+      const n = Math.max(1, Math.min(BANCO_MESTRE.length, parseInt(val, 10) || 15));
+      guardarQtdTreino(n);
+    }
+    atualizarPainelQtdTreino();
+  }
+
+  function aoDigitarQtdTreino(rawVal) {
+    const n = parseInt(rawVal, 10);
+    if (!isNaN(n) && n >= 1) {
+      const clamped = Math.min(BANCO_MESTRE.length, n);
+      guardarQtdTreino(clamped);
+      atualizarPainelQtdTreino(true);
+    }
+  }
+
+  function normalizarInputQtdTreino() {
+    const inp = document.getElementById("treino-qtd-input");
+    if (!inp) return;
+    const atual = lerQtdTreino();
+    if (atual === "all") {
+      inp.value = "";
+      inp.placeholder = "Todas";
+    } else {
+      inp.value = atual;
+    }
+    atualizarPainelQtdTreino();
+  }
+
+  function isModoTreino(m) {
+    return m === "treino_aleatorio" || m === "novas" || m === "erradas";
+  }
+
+  function atualizarPainelQtdTreino(fromInput = false) {
+    const modoEl = document.querySelector('input[name="modo_teste"]:checked');
+    const modoSel = modoEl ? modoEl.value : "exame_equilibrado";
+    const bar = document.getElementById("treino-qty-bar");
+    const inp = document.getElementById("treino-qtd-input");
+    const info = document.getElementById("treino-qtd-info");
+    if (!bar || !inp || !info) return;
+
+    const qtd = lerQtdTreino();
+
+    document.querySelectorAll(".qty-pill").forEach(btn => {
+      const v = btn.getAttribute("data-qty");
+      btn.classList.toggle("active", String(qtd) === v);
+    });
+
+    if (!fromInput) {
+      if (qtd === "all") {
+        inp.value = "";
+        inp.placeholder = "Todas";
+      } else {
+        inp.value = qtd;
+        inp.placeholder = "";
+      }
+    }
+
+    const hist = lerHistorico();
+    const st = agregarEstatisticas(hist);
+    const qtdLabel = qtd === "all" ? "todas as" : String(qtd);
+
+    const subLivre = document.getElementById("sub-treino-livre");
+    const subNovas = document.getElementById("sub-novas");
+    const subErradas = document.getElementById("sub-erradas");
+
+    if (subLivre) {
+      subLivre.innerText = qtd === "all"
+        ? `Faz todas as ${st.totalBanco} perguntas por ordem aleatória`
+        : `Sorteia ${qtd} pergunta${qtd !== 1 ? "s" : ""} aleatória${qtd !== 1 ? "s" : ""} das ${st.totalBanco}`;
+    }
+    if (subNovas) {
+      if (st.qPorVer > 0) {
+        const ef = qtd === "all" ? st.qPorVer : Math.min(qtd, st.qPorVer);
+        subNovas.innerText = `Faltam ${st.qPorVer} nunca vistas (vai sortear ${ef})`;
+      } else {
+        const ef = qtd === "all" ? st.totalBanco : Math.min(qtd, st.totalBanco);
+        subNovas.innerText = `Todas vistas! Vai sortear ${ef} de revisão`;
+      }
+    }
+    if (subErradas) {
+      if (st.qErradasAtivas.length > 0) {
+        const ef = qtd === "all" ? st.qErradasAtivas.length : Math.min(qtd, st.qErradasAtivas.length);
+        subErradas.innerText = `${st.qErradasAtivas.length} erradas ativas (vai sortear ${ef})`;
+      } else if (st.qJaErradas.length > 0) {
+        const ef = qtd === "all" ? st.qJaErradas.length : Math.min(qtd, st.qJaErradas.length);
+        subErradas.innerText = `0 ativas (${st.qJaErradas.length} no histórico · vai sortear ${ef})`;
+      } else {
+        subErradas.innerText = `Ainda sem questões erradas registadas`;
+      }
+    }
+
+    if (!isModoTreino(modoSel)) {
+      bar.classList.remove("visible");
+      return;
+    }
+
+    bar.classList.add("visible");
+    let disponiveis = st.totalBanco;
+    let descPool = "no banco";
+    if (modoSel === "novas") {
+      if (st.qPorVer > 0) {
+        disponiveis = st.qPorVer;
+        descPool = "nunca vistas";
+      } else {
+        disponiveis = st.totalBanco;
+        descPool = "para revisão";
+      }
+    } else if (modoSel === "erradas") {
+      if (st.qErradasAtivas.length > 0) {
+        disponiveis = st.qErradasAtivas.length;
+        descPool = "erradas ativas";
+      } else if (st.qJaErradas.length > 0) {
+        disponiveis = st.qJaErradas.length;
+        descPool = "no histórico de erros";
+      } else {
+        disponiveis = 0;
+        descPool = "erradas";
+      }
+    }
+
+    if (disponiveis === 0) {
+      info.innerText = "Ainda não tens questões erradas registadas.";
+    } else {
+      const efetivas = qtd === "all" ? disponiveis : Math.min(qtd, disponiveis);
+      info.innerText = `Vai iniciar com ${efetivas} pergunta${efetivas !== 1 ? "s" : ""} (${disponiveis} disponíveis ${descPool})`;
+    }
+  }
+
+  function fmt(n, casas = 1) {
+    return n.toFixed(casas).replace(".", ",");
+  }
+
+  function lerHistorico() {
+    try {
+      const v = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      return Array.isArray(v) ? v : [];
+    } catch (e) { return []; }
+  }
+
+  function guardarHistorico(hist) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(hist)); } catch (e) {}
+  }
+
+  function atualizarBotaoDarkMode() {
+    const isDark = document.documentElement.classList.contains("dark-mode");
+    const icon = document.getElementById("dark-mode-icon");
+    const label = document.getElementById("dark-mode-label");
+    if (icon && label) {
+      icon.innerText = isDark ? "☀️" : "🌙";
+      label.innerText = isDark ? "Modo Claro" : "Modo Escuro";
+    }
+  }
+
+  function toggleDarkMode() {
+    const isDark = document.documentElement.classList.toggle("dark-mode");
+    try { localStorage.setItem(DARK_KEY, isDark ? "true" : "false"); } catch (e) {}
+    atualizarBotaoDarkMode();
+  }
+
+  function escapeHtml(s) {
+    if (s === null || s === undefined) return "";
+    return String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
+  function formatarDataCurta(d) {
+    const dd = String(d.getDate()).padStart(2, "0");
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const yy = String(d.getFullYear()).slice(-2);
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mi = String(d.getMinutes()).padStart(2, "0");
+    return `${hh}:${mi} · ${dd}/${mm}/${yy}`;
+  }
+
+  function formatarTempoGasto(s) {
+    if (s < 60) return `${s} segundo${s !== 1 ? "s" : ""}`;
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${m} minuto${m !== 1 ? "s" : ""} e ${r} segundo${r !== 1 ? "s" : ""}`;
+  }
+
+  function formatarMMSS(s) {
+    const clamped = Math.max(0, s);
+    return `${String(Math.floor(clamped / 60)).padStart(2, "0")}:${String(clamped % 60).padStart(2, "0")}`;
+  }
+
+  function barra(p) {
+    const cor = p >= 75 ? "#2e8b57" : p >= 50 ? "#e09f1f" : "#d93025";
+    return `<div class="bar"><span style="width:${p}%;background:${cor}"></span></div>`;
+  }
+
+  function linhaTema(nome, c, t) {
+    const p = t > 0 ? Math.round((c / t) * 100) : 0;
+    return `<div class="tema-row"><div class="tema-head"><span>${escapeHtml(nome)}</span><b>${c}/${t} (${p}%)</b></div>${barra(p)}</div>`;
+  }
+
+  function baralhar(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function svgDonut(pctPrimary, colorPrimary, colorSecondary, size = 104, stroke = 14) {
+    const r = (size - stroke) / 2;
+    const circ = 2 * Math.PI * r;
+    const clamped = Math.max(0, Math.min(100, pctPrimary));
+    const dash = (clamped / 100) * circ;
+    return `
+      <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="transform:rotate(-90deg);flex-shrink:0;">
+        <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${colorSecondary}" stroke-width="${stroke}" />
+        <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${colorPrimary}" stroke-width="${stroke}"
+          stroke-dasharray="${dash.toFixed(2)} ${circ.toFixed(2)}" stroke-linecap="butt" />
+      </svg>
+    `;
+  }
+
+  function svgHeroGauge(score) {
+    const size = 196;
+    const stroke = 18;
+    const r = (size - stroke) / 2;
+    const circ = 2 * Math.PI * r;
+    const clamped = Math.max(0, Math.min(100, score));
+    const dash = (clamped / 100) * circ;
+    const cor = clamped >= 70 ? "#2e8b57" : clamped >= 45 ? "#e09f1f" : "#d93025";
+    return `
+      <div class="bc-gauge-wrap">
+        <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="transform:rotate(-90deg);">
+          <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--bc-donut-bg)" stroke-width="${stroke}" />
+          <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${cor}" stroke-width="${stroke}"
+            stroke-dasharray="${dash.toFixed(2)} ${circ.toFixed(2)}" stroke-linecap="round" />
+        </svg>
+        <div class="bc-gauge-center">
+          <div class="bc-gauge-num" style="color:${cor};">${clamped}</div>
+          <div class="bc-gauge-sub">Índice F.A.D</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function agregarEstatisticas(hist) {
+    const minGrade = lerNotaMinima();
+    const totalBanco = BANCO_MESTRE.length;
+
+    let testesAprov = 0;
+    let testesReprov = 0;
+    let testesExame = 0;
+    let testesTreino = 0;
+    let somaTempo = 0;
+    let somaNota20 = 0;
+    let melhorNota20 = 0;
+
+    let totalResp = 0;
+    let totalCertas = 0;
+    let totalErradas = 0;
+
+    // Per-question tracker built chronologically from hist
+    const qMap = {}; // id -> { seen, okCount, errCount, lastOk }
+    const modAgg = { 1: {c:0,t:0}, 2: {c:0,t:0}, 3: {c:0,t:0}, 4: {c:0,t:0}, 5: {c:0,t:0} };
+    const temaAgg = {};
+
+    hist.forEach(att => {
+      const nota20 = att.total > 0 ? (att.certas / att.total) * 20 : 0;
+      const passou = nota20 >= minGrade;
+      if (passou) testesAprov++; else testesReprov++;
+      if (att.modo === "exame_equilibrado" || att.modo === "exame_aleatorio") testesExame++;
+      else testesTreino++;
+
+      somaTempo += att.tempoSeg || 0;
+      somaNota20 += nota20;
+      if (nota20 > melhorNota20) melhorNota20 = nota20;
+
+      totalResp += att.total || 0;
+      totalCertas += att.certas || 0;
+      totalErradas += (att.total || 0) - (att.certas || 0);
+
+      if (Array.isArray(att.qResults)) {
+        att.qResults.forEach(r => {
+          const qObj = Q_BY_ID[r.id];
+          if (!qObj) return;
+          if (!qMap[r.id]) qMap[r.id] = { id: r.id, okCount: 0, errCount: 0, lastOk: false };
+          if (r.ok) qMap[r.id].okCount++; else qMap[r.id].errCount++;
+          qMap[r.id].lastOk = !!r.ok;
+
+          modAgg[qObj.u].t++;
+          if (r.ok) modAgg[qObj.u].c++;
+          if (!temaAgg[qObj.tema]) temaAgg[qObj.tema] = { u: qObj.u, c: 0, t: 0 };
+          temaAgg[qObj.tema].t++;
+          if (r.ok) temaAgg[qObj.tema].c++;
+        });
+      }
+    });
+
+    const qVistasList = Object.values(qMap);
+    const qVistas = qVistasList.length;
+    const qPorVer = totalBanco - qVistas;
+    const qErradasAtivas = qVistasList.filter(x => !x.lastOk).map(x => x.id);
+    const qJaErradas = qVistasList.filter(x => x.errCount > 0).map(x => x.id);
+
+    const pctTestes = hist.length ? Math.round((testesAprov / hist.length) * 100) : 0;
+    const pctQuestoes = totalResp ? Math.round((totalCertas / totalResp) * 100) : 0;
+    const pctVistas = Math.round((qVistas / totalBanco) * 100);
+
+    const temasComDados = Object.keys(temaAgg).map(k => ({
+      k, ...temaAgg[k], p: temaAgg[k].t > 0 ? temaAgg[k].c / temaAgg[k].t : 0
+    }));
+    const pctTemas = temasComDados.length
+      ? Math.round((temasComDados.reduce((s, x) => s + x.p, 0) / temasComDados.length) * 100)
+      : 0;
+
+    // Índice F.A.D (0–100) estilo Bom Condutor: combina testes, precisão, temas e cobertura do banco
+    const indice = hist.length
+      ? Math.round(0.25 * pctTestes + 0.35 * pctQuestoes + 0.20 * pctTemas + 0.20 * pctVistas)
+      : 0;
+
+    return {
+      minGrade, totalBanco,
+      totalTestes: hist.length, testesAprov, testesReprov, testesExame, testesTreino,
+      tempoMedioSeg: hist.length ? Math.round(somaTempo / hist.length) : 0,
+      mediaNota20: hist.length ? somaNota20 / hist.length : 0,
+      melhorNota20,
+      totalResp, totalCertas, totalErradas,
+      qMap, qVistasList, qVistas, qPorVer, qErradasAtivas, qJaErradas,
+      modAgg, temaAgg, temasComDados,
+      pctTestes, pctQuestoes, pctVistas, pctTemas, indice
+    };
+  }
+
+  function nomeModo(m, temaFoco) {
+    if (m === "exame_equilibrado") return "Exame Oficial (45m)";
+    if (m === "exame_aleatorio") return "Exame Aleatório (45m)";
+    if (m === "treino_aleatorio") return "Treino Livre";
+    if (m === "novas") return "Treino Novas";
+    if (m === "erradas") return "Treino Erradas";
+    if (m === "tema") return temaFoco ? `Tema: ${temaFoco}` : "Treino Temático";
+    return "Treino";
+  }
+
+  function carregarDashboard() {
+    const hist = lerHistorico();
+    const st = agregarEstatisticas(hist);
+
+    // Update mode subtitles and training quantity panel
+    atualizarPainelQtdTreino();
+
+    document.getElementById("btn-clear-all").style.display = hist.length ? "inline-block" : "none";
+    const req45 = Math.ceil((st.minGrade / 20) * QTD_EXAME);
+    document.getElementById("bc-min-badge").innerText = `Aprovação: ≥ ${fmt(st.minGrade, 1)} / 20 (≥ ${req45}/${QTD_EXAME})`;
+
+    // 1. Hero Gauge + 4 Satellites
+    document.getElementById("bc-hero").innerHTML = `
+      <div class="bc-sat-col">
+        <div class="bc-sat-circle" title="Percentagem de testes aprovados (≥ ${fmt(st.minGrade,1)}/20)">
+          <span class="bc-sat-label">Testes</span>
+          <span class="bc-sat-val">${st.pctTestes}%</span>
+        </div>
+        <div class="bc-sat-circle" title="Média de sucesso nos temas já treinados">
+          <span class="bc-sat-label">Temas</span>
+          <span class="bc-sat-val">${st.pctTemas}%</span>
+        </div>
+      </div>
+      ${svgHeroGauge(st.indice)}
+      <div class="bc-sat-col">
+        <div class="bc-sat-circle" title="Taxa global de respostas corretas">
+          <span class="bc-sat-label">Questões</span>
+          <span class="bc-sat-val">${st.pctQuestoes}%</span>
+        </div>
+        <div class="bc-sat-circle" title="Percentagem do banco de 135 questões já vistas">
+          <span class="bc-sat-label">Questões vistas</span>
+          <span class="bc-sat-val">${st.pctVistas}%</span>
+        </div>
+      </div>
+    `;
+
+    // Alert box
+    let alertHtml = "";
+    if (!hist.length) {
+      alertHtml = `Ainda tens <b>0 de Índice F.A.D</b>. Faz o teu primeiro <b>Exame Oficial (45 perguntas / 45 min)</b> para começares a medir a cobertura das 135 questões e a tua taxa de aprovação. Considera-se boa preparação a partir de <b>70</b> (e quanto mais perto de 100, melhor).`;
+    } else if (st.indice < 70) {
+      alertHtml = `Tens <b>${st.indice} de Índice F.A.D</b> — ainda tens margem para reforçar antes do teste de 2 de dezembro (meta recomendada: <b>≥ 70</b>). Já cobriste <b>${st.qVistas}/${st.totalBanco}</b> questões (${st.pctVistas}%)` +
+        (st.qErradasAtivas.length ? ` e tens <b>${st.qErradasAtivas.length} questões erradas ativas</b> por dominar.` : `. Continua a explorar questões novas para subir a cobertura.`);
+    } else {
+      alertHtml = `Excelente! Tens <b>${st.indice} de Índice F.A.D</b> (acima da referência de 70). Aprovaste em <b>${st.pctTestes}%</b> dos testes, com precisão global de <b>${st.pctQuestoes}%</b> e cobertura de <b>${st.qVistas}/${st.totalBanco}</b> questões.`;
+    }
+    document.getElementById("bc-alert").innerHTML = alertHtml;
+
+    // 2. Secção TESTES
+    if (!hist.length) {
+      document.getElementById("bc-testes-summary").innerHTML = `Ainda não efetuaste nenhum teste neste simulador.`;
+      document.getElementById("bc-testes-donuts").innerHTML = "";
+      document.getElementById("bc-testes-table-wrap").innerHTML = "";
+    } else {
+      document.getElementById("bc-testes-summary").innerHTML = `
+        <div>• Já efetuaste <b>${st.totalTestes}</b> teste${st.totalTestes !== 1 ? "s" : ""}, dos quais aprovaste em <b>${st.testesAprov}</b> e reprovaste em <b>${st.testesReprov}</b> (<b>${st.pctTestes}%</b> aprovação · nota mínima ${fmt(st.minGrade,1)}/20).</div>
+        <div>• Tempo médio por teste: <b>${formatarTempoGasto(st.tempoMedioSeg)}</b> · Nota média: <b>${fmt(st.mediaNota20, 1)} / 20</b> · Melhor nota: <b>${fmt(st.melhorNota20, 1)} / 20</b>.</div>
+      `;
+      const pctExameTipo = st.totalTestes ? Math.round((st.testesExame / st.totalTestes) * 100) : 0;
+      document.getElementById("bc-testes-donuts").innerHTML = `
+        <div class="bc-donut-card">
+          <div class="bc-donut-head"><span>Testes efetuados</span><span>${st.pctTestes}% aprov.</span></div>
+          <div class="bc-donut-body">
+            ${svgDonut(st.pctTestes, "#1d70b8", "#64748b")}
+            <div class="bc-donut-legend">
+              <div class="bc-legend-item"><span class="bc-dot" style="background:#1d70b8;"></span><span>Aprovados: <b>${st.testesAprov}</b></span></div>
+              <div class="bc-legend-item"><span class="bc-dot" style="background:#64748b;"></span><span>Reprovados: <b>${st.testesReprov}</b></span></div>
+            </div>
+          </div>
+        </div>
+        <div class="bc-donut-card">
+          <div class="bc-donut-head"><span>Tipos de testes efetuados</span><span>${st.totalTestes} total</span></div>
+          <div class="bc-donut-body">
+            ${svgDonut(pctExameTipo, "#2e8b57", "#64748b")}
+            <div class="bc-donut-legend">
+              <div class="bc-legend-item"><span class="bc-dot" style="background:#2e8b57;"></span><span>Exames (45 min): <b>${st.testesExame}</b></span></div>
+              <div class="bc-legend-item"><span class="bc-dot" style="background:#64748b;"></span><span>Treinos focados: <b>${st.testesTreino}</b></span></div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const rowsTestes = hist.slice().reverse().map(att => {
+        const nota20 = att.total > 0 ? (att.certas / att.total) * 20 : 0;
+        const passou = nota20 >= st.minGrade;
+        const err = att.total - att.certas;
+        return `
+          <tr>
+            <td>${escapeHtml(att.dataCurta || att.iniciada)}</td>
+            <td>${escapeHtml(nomeModo(att.modo, att.temaFoco))}</td>
+            <td>${att.certas} / ${att.total}</td>
+            <td>${err}</td>
+            <td><b>${fmt(nota20, 1)} / 20</b></td>
+            <td>${escapeHtml(att.tempoCurto || formatarMMSS(att.tempoSeg || 0))}</td>
+            <td style="text-align:center;">${passou ? '<span class="res-ok" title="Aprovado">✓</span>' : '<span class="res-no" title="Reprovado">✗</span>'}</td>
+            <td style="text-align:right;"><button type="button" class="btn-del-attempt" onclick="apagarTentativa(${att.id})">Apagar</button></td>
+          </tr>
+        `;
+      }).join("");
+
+      document.getElementById("bc-testes-table-wrap").innerHTML = `
+        <div class="bc-table-wrap">
+          <table class="bc-table">
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Tipo</th>
+                <th>Certas</th>
+                <th>Erradas</th>
+                <th>Nota</th>
+                <th>Tempo</th>
+                <th style="text-align:center;">Resultado</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>${rowsTestes}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    // 3. Secção QUESTÕES
+    const btnErradasLink = st.qErradasAtivas.length > 0
+      ? ` Podes fazer agora um <button type="button" class="bc-action-link" onclick="iniciarModoDireto('erradas')">teste de questões erradas (${st.qErradasAtivas.length})</button>.`
+      : (st.qPorVer > 0
+        ? ` Podes fazer um <button type="button" class="bc-action-link" onclick="iniciarModoDireto('novas')">treino de questões novas (${st.qPorVer} por ver)</button>.`
+        : ` Excelente — já dominaste todas as questões vistas!`);
+
+    document.getElementById("bc-questoes-summary").innerHTML = `
+      Respondeste a um total de <b>${st.totalResp}</b> questões, das quais <b>${st.totalCertas}</b> corretamente e <b>${st.totalErradas}</b> incorretamente. Já viste <b>${st.qVistas} de ${st.totalBanco}</b> questões únicas (${st.pctVistas}%) e tens <b>${st.qErradasAtivas.length}</b> questões erradas que ainda não voltaste a acertar.${btnErradasLink}
+    `;
+
+    document.getElementById("bc-questoes-donuts").innerHTML = `
+      <div class="bc-donut-card">
+        <div class="bc-donut-head"><span>Questões vistas (Cobertura)</span><span>${st.pctVistas}%</span></div>
+        <div class="bc-donut-body">
+          ${svgDonut(st.pctVistas, "#1d70b8", "#64748b")}
+          <div class="bc-donut-legend">
+            <div class="bc-legend-item"><span class="bc-dot" style="background:#1d70b8;"></span><span>Já respondidas: <b>${st.qVistas}</b></span></div>
+            <div class="bc-legend-item"><span class="bc-dot" style="background:#64748b;"></span><span>Por responder: <b>${st.qPorVer}</b></span></div>
+          </div>
+        </div>
+      </div>
+      <div class="bc-donut-card">
+        <div class="bc-donut-head"><span>Questões respondidas (Precisão)</span><span>${st.pctQuestoes}%</span></div>
+        <div class="bc-donut-body">
+          ${svgDonut(st.pctQuestoes, "#2e8b57", "#d93025")}
+          <div class="bc-donut-legend">
+            <div class="bc-legend-item"><span class="bc-dot" style="background:#2e8b57;"></span><span>Corretas: <b>${st.totalCertas}</b></span></div>
+            <div class="bc-legend-item"><span class="bc-dot" style="background:#d93025;"></span><span>Erradas: <b>${st.totalErradas}</b></span></div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    renderizarTabelaQuestoes(st);
+
+    // 4. Secção TEMAS
+    const boxTemas = document.getElementById("global-stats-content");
+    if (!hist.length) {
+      document.getElementById("bc-temas-summary").innerHTML = `Conclui pelo menos um teste para veres aqui o desempenho detalhado por módulo e por tema.`;
+      boxTemas.innerHTML = "";
+    } else {
+      const temasOrd = st.temasComDados.slice().sort((a, b) => a.p - b.p || b.t - a.t);
+      const piorTema = temasOrd[0];
+      if (piorTema && piorTema.p < 1) {
+        document.getElementById("bc-temas-summary").innerHTML = `
+          O tema onde tens menor taxa de sucesso é <b>"${escapeHtml(piorTema.k)}"</b> (${piorTema.c}/${piorTema.t} · ${Math.round(piorTema.p*100)}%). Podes fazer um <button type="button" class="bc-action-link" onclick="iniciarTreinoTema('${escapeHtml(piorTema.k).replace(/'/g, "\'")}')">teste temático neste tema</button>.
+        `;
+      } else {
+        document.getElementById("bc-temas-summary").innerHTML = `Estás com 100% em todos os temas já respondidos!`;
+      }
+
+      const modulosHtml = [1, 2, 3, 4, 5]
+        .filter(u => st.modAgg[u].t > 0)
+        .map(u => linhaTema(MODULOS[u], st.modAgg[u].c, st.modAgg[u].t))
+        .join("");
+
+      const temasHtml = temasOrd
+        .map(x => linhaTema(`${x.k} (M${x.u})`, x.c, x.t))
+        .join("");
+
+      boxTemas.innerHTML = `
+        <div class="stats-panel">
+          <h4>Desempenho por Módulo</h4>
+          ${modulosHtml}
+        </div>
+        <div class="stats-panel">
+          <h4>Taxa de Sucesso por Tema (do mais fraco ao mais forte)</h4>
+          ${temasHtml}
+        </div>
+      `;
+    }
+  }
+
+  function mudarFiltroQuestoes(filtro) {
+    qTableFilter = filtro;
+    qTablePage = 1;
+    carregarDashboard();
+  }
+
+  function mudarPaginaTabelaQuestoes(p) {
+    qTablePage = p;
+    carregarDashboard();
+  }
+
+  function renderizarTabelaQuestoes(st) {
+    const bar = document.getElementById("bc-q-filter-bar");
+    const pills = document.getElementById("bc-q-filter-pills");
+    const label = document.getElementById("bc-q-count-label");
+    const wrap = document.getElementById("bc-questoes-table-wrap");
+
+    if (!st.qVistasList.length) {
+      bar.style.display = "none";
+      wrap.innerHTML = "";
+      return;
+    }
+
+    bar.style.display = "flex";
+    const fDefs = [
+      { id: "todas", txt: `Todas vistas (${st.qVistasList.length})` },
+      { id: "ativas", txt: `Erradas ativas (${st.qErradasAtivas.length})` },
+      { id: "ja_erradas", txt: `Com erros (${st.qJaErradas.length})` },
+      { id: "corretas", txt: `Corretas na última (${st.qVistasList.filter(x => x.lastOk).length})` }
+    ];
+
+    pills.innerHTML = fDefs.map(f =>
+      `<button type="button" class="bc-pill ${qTableFilter === f.id ? "active" : ""}" onclick="mudarFiltroQuestoes('${f.id}')">${f.txt}</button>`
+    ).join("");
+
+    let lista = st.qVistasList.slice();
+    if (qTableFilter === "ativas") lista = lista.filter(x => !x.lastOk);
+    else if (qTableFilter === "ja_erradas") lista = lista.filter(x => x.errCount > 0);
+    else if (qTableFilter === "corretas") lista = lista.filter(x => x.lastOk);
+
+    // Sort: active wrong first, then more errors, then by id
+    lista.sort((a, b) => (a.lastOk === b.lastOk ? 0 : (a.lastOk ? 1 : -1)) || b.errCount - a.errCount || a.id - b.id);
+
+    const totalPages = Math.max(1, Math.ceil(lista.length / Q_PER_PAGE));
+    if (qTablePage > totalPages) qTablePage = totalPages;
+    const ini = (qTablePage - 1) * Q_PER_PAGE;
+    const slice = lista.slice(ini, ini + Q_PER_PAGE);
+
+    label.innerText = lista.length ? `A mostrar ${ini + 1}–${Math.min(ini + Q_PER_PAGE, lista.length)} de ${lista.length}` : "0 questões neste filtro";
+
+    if (!slice.length) {
+      wrap.innerHTML = `<div class="stats-panel"><p class="stats-empty">Nenhuma questão corresponde a este filtro.</p></div>`;
+      return;
+    }
+
+    const rows = slice.map(item => {
+      const q = Q_BY_ID[item.id];
+      const textoCurto = q.q.length > 105 ? q.q.slice(0, 102) + "..." : q.q;
+      return `
+        <tr>
+          <td><b>#${item.id}</b></td>
+          <td style="white-space:nowrap;">M${q.u} · ${escapeHtml(q.tema)}</td>
+          <td title="${escapeHtml(q.q)}">${escapeHtml(textoCurto)}</td>
+          <td style="text-align:center;"><b>${item.errCount}</b></td>
+          <td style="text-align:center;">${item.lastOk ? '<span class="res-ok">✓</span>' : '<span class="res-no">✗</span>'}</td>
+        </tr>
+      `;
+    }).join("");
+
+    let pagHtml = "";
+    if (totalPages > 1) {
+      const btns = [];
+      btns.push(`<button type="button" class="bc-page-btn" ${qTablePage === 1 ? "disabled" : ""} onclick="mudarPaginaTabelaQuestoes(${qTablePage - 1})">«</button>`);
+      for (let p = 1; p <= totalPages; p++) {
+        if (p === 1 || p === totalPages || Math.abs(p - qTablePage) <= 2) {
+          btns.push(`<button type="button" class="bc-page-btn ${p === qTablePage ? "active" : ""}" onclick="mudarPaginaTabelaQuestoes(${p})">${p}</button>`);
+        } else if (Math.abs(p - qTablePage) === 3) {
+          btns.push(`<span style="color:var(--text-muted);font-size:12px;">…</span>`);
+        }
+      }
+      btns.push(`<button type="button" class="bc-page-btn" ${qTablePage === totalPages ? "disabled" : ""} onclick="mudarPaginaTabelaQuestoes(${qTablePage + 1})">»</button>`);
+      pagHtml = `<div class="bc-pagination">${btns.join("")}</div>`;
+    }
+
+    wrap.innerHTML = `
+      <div class="bc-table-wrap">
+        <table class="bc-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Módulo / Tema</th>
+              <th>Questão</th>
+              <th style="text-align:center;">Erros</th>
+              <th style="text-align:center;">Última</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+        ${pagHtml}
+      </div>
+    `;
+  }
+
+  function apagarTentativa(id) {
+    if (!confirm("Tens a certeza de que desejas apagar esta tentativa? Todas as estatísticas e gráficos serão recalculados.")) return;
+    const hist = lerHistorico().filter(a => a.id !== id);
+    guardarHistorico(hist);
+    carregarDashboard();
+  }
+
+  function limparHistoricoTentativas() {
+    if (confirm("Tens a certeza de que desejas apagar todas as tentativas, estatísticas e histórico de questões deste simulador?")) {
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      qTablePage = 1;
+      carregarDashboard();
+    }
+  }
+
+  function prepararOpcoesBaralhadas(lista) {
+    return lista.map(q => {
+      const pares = baralhar(q.opts.map((t, i) => ({ t, ok: i === q.ans })));
+      return { ...q, opts: pares.map(p => p.t), ans: pares.findIndex(p => p.ok) };
+    });
+  }
+
+  function sortearPerguntas(modo, temaFoco = null) {
+    const hist = lerHistorico();
+    const st = agregarEstatisticas(hist);
+    const qtdConfig = lerQtdTreino();
+    const limiteTreino = qtdConfig === "all"
+      ? BANCO_MESTRE.length
+      : Math.max(1, Math.min(BANCO_MESTRE.length, qtdConfig));
+    let selecionadas = [];
+
+    if (modo === "exame_equilibrado") {
+      // 9 perguntas de cada um dos 5 módulos = 45 perguntas
+      for (let m = 1; m <= 5; m++) {
+        const pool = baralhar(BANCO_MESTRE.filter(q => q.u === m));
+        selecionadas.push(...pool.slice(0, 9));
+      }
+      selecionadas = baralhar(selecionadas);
+    } else if (modo === "exame_aleatorio") {
+      selecionadas = baralhar(BANCO_MESTRE).slice(0, QTD_EXAME);
+    } else if (modo === "treino_aleatorio") {
+      selecionadas = baralhar(BANCO_MESTRE).slice(0, limiteTreino);
+    } else if (modo === "novas") {
+      const vistasSet = new Set(Object.keys(st.qMap).map(Number));
+      const naoVistas = baralhar(BANCO_MESTRE.filter(q => !vistasSet.has(q.id)));
+      if (naoVistas.length > 0) {
+        selecionadas = naoVistas.slice(0, limiteTreino);
+      } else {
+        selecionadas = baralhar(BANCO_MESTRE).slice(0, limiteTreino);
+      }
+    } else if (modo === "erradas") {
+      let ids = st.qErradasAtivas.length ? st.qErradasAtivas : st.qJaErradas;
+      if (!ids.length) {
+        alert("Ainda não tens questões erradas registadas! A iniciar um Treino Rápido Aleatório com " + limiteTreino + " perguntas.");
+        modoAtual = "treino_aleatorio";
+        return sortearPerguntas("treino_aleatorio");
+      }
+      selecionadas = baralhar(ids.map(id => Q_BY_ID[id]).filter(Boolean)).slice(0, limiteTreino);
+    } else if (modo === "tema" && temaFoco) {
+      selecionadas = baralhar(BANCO_MESTRE.filter(q => q.tema === temaFoco));
+    }
+
+    return prepararOpcoesBaralhadas(selecionadas);
+  }
+
+  function iniciarModoDireto(modo) {
+    const radio = document.querySelector(`input[name="modo_teste"][value="${modo}"]`);
+    if (radio) radio.checked = true;
+    atualizarPainelQtdTreino();
+    iniciarTentativa(modo, null);
+  }
+
+  function iniciarTreinoTema(tema) {
+    iniciarTentativa("tema", tema);
+  }
+
+  function confirmarVoltar() {
+    if (document.getElementById("intro-wrapper").style.display !== "none") return;
+    if (revisao || confirm("Tens a certeza de que queres voltar? Todas as respostas inseridas serão perdidas.")) {
+      location.reload();
+    }
+  }
+
+  function iniciarTentativa(modoForcado = null, temaFoco = null) {
+    clearInterval(cronometro);
+    const modoEl = document.querySelector('input[name="modo_teste"]:checked');
+    modoAtual = modoForcado || (modoEl ? modoEl.value : "exame_equilibrado");
+    temaFocoAtual = temaFoco;
+
+    perguntasEmJogo = sortearPerguntas(modoAtual, temaFocoAtual);
+    if (!perguntasEmJogo.length) return;
+
+    dataInicio = new Date();
+    tempoSegundos = 0;
+    paginaAtual = 1;
+    revisao = false;
+    flags = {};
+    respostasUtilizador = {};
+
+    document.getElementById("main-layout").classList.remove("intro-centered");
+    document.getElementById("intro-wrapper").style.display = "none";
+    document.getElementById("quiz-sheet").style.display = "block";
+    document.getElementById("view-review").style.display = "none";
+    document.getElementById("view-summary").style.display = "none";
+    document.getElementById("quiz-form").style.display = "block";
+    document.getElementById("sidebar-container").style.display = "block";
+
+    const timerBox = document.getElementById("timer-box");
+    const timerLabel = document.getElementById("timer-label");
+    const timerVal = document.getElementById("timer");
+    timerBox.style.display = "block";
+    timerBox.classList.remove("timer-warn");
+    document.getElementById("link-finish").style.display = "block";
+
+    const isExame = (modoAtual === "exame_equilibrado" || modoAtual === "exame_aleatorio");
+    if (isExame) {
+      timerLabel.innerText = "Tempo restante:";
+      timerVal.innerText = formatarMMSS(LIMITE_SEGUNDOS);
+    } else {
+      timerLabel.innerText = "Tempo:";
+      timerVal.innerText = "00:00";
+    }
+
+    renderizarPerguntasHTML();
+    renderizarNavegacaoLateral();
+    irParaPagina(1);
+
+    cronometro = setInterval(() => {
+      tempoSegundos++;
+      if (isExame) {
+        const restante = LIMITE_SEGUNDOS - tempoSegundos;
+        timerVal.innerText = formatarMMSS(restante);
+        if (restante <= 300) timerBox.classList.add("timer-warn");
+        if (restante <= 0) {
+          clearInterval(cronometro);
+          alert("O tempo limite de 45 minutos terminou. O teste será submetido automaticamente.");
+          submeterTesteDefinitivo(true);
+        }
+      } else {
+        timerVal.innerText = formatarMMSS(tempoSegundos);
+      }
+    }, 1000);
+  }
+
+  function renderizarPerguntasHTML() {
+    const vp = document.getElementById("questions-viewport");
+    vp.innerHTML = "";
+    const letras = ["a", "b", "c", "d", "e"];
+
+    perguntasEmJogo.forEach((q, idx) => {
+      const num = idx + 1;
+      const d = document.createElement("div");
+      d.className = "q-page";
+      d.id = "page-" + num;
+      d.style.display = num === 1 ? "block" : "none";
+
+      const ops = q.opts.map((t, o) => `
+        <label>
+          <input type="radio" name="q_${num}" value="${o}" onchange="registarResposta(${num}, ${o})">
+          <span class="answernumber">${letras[o]}.</span>
+          <span class="answertext">${escapeHtml(t)}</span>
+        </label>
+      `).join("");
+
+      const codeHtml = q.c ? `<pre class="code-block">${escapeHtml(q.c)}</pre>` : "";
+
+      d.innerHTML = `
+        <div class="que">
+          <div class="info">
+            <h3 class="no">Pergunta <span class="qno">${num}</span></h3>
+            <div class="state" id="stat-${num}">Por responder</div>
+            <div class="grade">Nota: 1,00</div>
+            <div class="questionflag" id="flag-wrap-${num}" onclick="toggleFlag(${num})">
+              <span class="flag-ico" id="flag-icon-${num}">⚐</span>
+              <span id="flag-text-${num}">Marcar pergunta</span>
+            </div>
+          </div>
+          <div class="formulation">
+            <div class="q-meta-subtle">
+              <span>#${q.id} · ${escapeHtml(MODULOS[q.u])} · ${escapeHtml(q.tema)}</span>
+              <span>${escapeHtml(q.src)}</span>
+            </div>
+            <div class="qtext">${escapeHtml(q.q)}${codeHtml}</div>
+            <div class="answer">${ops}</div>
+            <div class="feedback-box" id="fb-${num}"></div>
+          </div>
+        </div>
+      `;
+      vp.appendChild(d);
+    });
+  }
+
+  function renderizarNavegacaoLateral() {
+    const g = document.getElementById("sidebar-nav-grid");
+    g.innerHTML = "";
+    for (let i = 1; i <= perguntasEmJogo.length; i++) {
+      const b = document.createElement("a");
+      b.className = "qnbutton" + (i === 1 ? " thispage" : "");
+      b.id = "nav-" + i;
+      b.innerText = i;
+      b.onclick = () => irParaPagina(i);
+      g.appendChild(b);
+    }
+  }
+
+  function irParaPagina(n) {
+    document.getElementById("view-summary").style.display = "none";
+    document.getElementById("quiz-form").style.display = "block";
+
+    const pa = document.getElementById("page-" + paginaAtual);
+    if (pa) pa.style.display = "none";
+    const na = document.getElementById("nav-" + paginaAtual);
+    if (na) na.classList.remove("thispage");
+
+    paginaAtual = n;
+    const pn = document.getElementById("page-" + n);
+    if (pn) pn.style.display = "block";
+    const nn = document.getElementById("nav-" + n);
+    if (nn) nn.classList.add("thispage");
+
+    const total = perguntasEmJogo.length;
+    const prev = document.getElementById("btn-prev");
+    const next = document.getElementById("btn-next");
+    prev.style.display = n === 1 ? "none" : "inline-block";
+
+    if (revisao) {
+      next.style.display = n === total ? "none" : "inline-block";
+      next.innerText = "Página seguinte";
+      next.onclick = () => mudarPagina(1);
+    } else if (n === total) {
+      next.style.display = "inline-block";
+      next.innerText = "Terminar tentativa...";
+      next.onclick = mostrarResumo;
+    } else {
+      next.style.display = "inline-block";
+      next.innerText = "Página seguinte";
+      next.onclick = () => mudarPagina(1);
+    }
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function mudarPagina(d) {
+    const p = paginaAtual + d;
+    if (p >= 1 && p <= perguntasEmJogo.length) irParaPagina(p);
+  }
+
+  function registarResposta(num, o) {
+    respostasUtilizador[num] = o;
+    document.getElementById("stat-" + num).innerText = "Resposta guardada";
+    document.getElementById("nav-" + num).classList.add("answersaved");
+  }
+
+  function toggleFlag(num) {
+    flags[num] = !flags[num];
+    document.getElementById("nav-" + num).classList.toggle("flagged", flags[num]);
+    document.getElementById("flag-wrap-" + num).classList.toggle("is-flagged", flags[num]);
+    document.getElementById("flag-text-" + num).innerText = flags[num] ? "Remover marcação" : "Marcar pergunta";
+    document.getElementById("flag-icon-" + num).innerText = flags[num] ? "⚑" : "⚐";
+  }
+
+  function mostrarResumo() {
+    document.getElementById("quiz-form").style.display = "none";
+    document.getElementById("view-summary").style.display = "block";
+    const tb = document.getElementById("summary-table-body");
+    tb.innerHTML = "";
+    for (let i = 1; i <= perguntasEmJogo.length; i++) {
+      const ok = respostasUtilizador[i] !== undefined;
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><a onclick="irParaPagina(${i})" style="color:#0d28c2;cursor:pointer;text-decoration:underline;">Pergunta ${i}</a></td>
+        <td style="${ok ? "color:#155724;font-weight:500;" : "color:#5c636a;"}">${ok ? "Resposta guardada" : "Ainda não respondida"}</td>
+      `;
+      tb.appendChild(tr);
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function voltarAoTeste() {
+    irParaPagina(paginaAtual);
+  }
+
+  function submeterTesteDefinitivo(autoSubmit = false) {
+    if (!autoSubmit && !confirm("Tem a certeza de que deseja submeter tudo e terminar?")) return;
+    clearInterval(cronometro);
+    const dataFim = new Date();
+    revisao = true;
+
+    document.querySelectorAll('#quiz-form input[type="radio"]').forEach(el => el.disabled = true);
+    document.getElementById("view-summary").style.display = "none";
+    document.getElementById("view-review").style.display = "block";
+    document.getElementById("quiz-form").style.display = "block";
+    document.getElementById("timer-box").style.display = "none";
+    document.getElementById("link-finish").style.display = "none";
+
+    const letras = ["a", "b", "c", "d", "e"];
+    const temas = {};
+    const unid = {};
+    const erradas = [];
+    const qResults = [];
+    let certas = 0;
+
+    perguntasEmJogo.forEach((q, idx) => {
+      const num = idx + 1;
+      const resp = respostasUtilizador[num];
+      const fb = document.getElementById("fb-" + num);
+      const nav = document.getElementById("nav-" + num);
+      const stat = document.getElementById("stat-" + num);
+
+      const t = temas[q.tema] = temas[q.tema] || { u: q.u, c: 0, t: 0 };
+      const un = unid[q.u] = unid[q.u] || { c: 0, t: 0 };
+      t.t++;
+      un.t++;
+      fb.style.display = "block";
+
+      const acertou = (resp === q.ans);
+      qResults.push({ id: q.id, ok: acertou });
+
+      if (acertou) {
+        certas++;
+        t.c++;
+        un.c++;
+        stat.innerText = "Correta";
+        nav.classList.add("correct-rev");
+        fb.className = "feedback-box fb-ok";
+        fb.innerHTML = `<b>Correto (+1,00):</b> ${escapeHtml(q.exp)}`;
+      } else {
+        erradas.push(num);
+        stat.innerText = resp === undefined ? "Sem resposta" : "Incorreta";
+        nav.classList.add("wrong-rev");
+        fb.className = "feedback-box fb-no";
+        fb.innerHTML = `<b>${resp === undefined ? "Sem resposta" : "Incorreto"} (0,00):</b> A opção correta é <b>${letras[q.ans]}. ${escapeHtml(q.opts[q.ans])}</b>.<br>${escapeHtml(q.exp)}`;
+      }
+    });
+
+    const total = perguntasEmJogo.length;
+    const nota20 = (certas / total) * 20;
+    const pct = Math.round((certas / total) * 100);
+    const minGrade = lerNotaMinima();
+    const passou = nota20 >= minGrade;
+    const badgePass = passou
+      ? `<span style="color:#155724;background:#d4edda;padding:2px 8px;border-radius:4px;font-size:12.5px;margin-left:8px;">✓ APROVADO (≥ ${fmt(minGrade,1)} val.)</span>`
+      : `<span style="color:#721c24;background:#f8d7da;padding:2px 8px;border-radius:4px;font-size:12.5px;margin-left:8px;">✗ REPROVADO (< ${fmt(minGrade,1)} val.)</span>`;
+
+    document.getElementById("review-score-text").innerHTML =
+      `Nota final: ${certas},00 / ${total},00 (${fmt(nota20, 1)} / 20 · ${pct}%)${badgePass}`;
+    document.getElementById("review-time-text").innerText =
+      `Tempo gasto: ${formatarTempoGasto(tempoSegundos)} · Modo: ${nomeModo(modoAtual, temaFocoAtual)}`;
+
+    const listaTemas = Object.keys(temas)
+      .map(k => ({ k, ...temas[k], p: temas[k].c / temas[k].t }))
+      .sort((a, b) => a.p - b.p);
+    const fracos = listaTemas.filter(x => x.p < 0.75).slice(0, 6);
+
+    let extraHtml = `<div class="rev-sec"><h3>Desempenho por Módulo</h3>` +
+      [1, 2, 3, 4, 5].filter(u => unid[u]).map(u => linhaTema(MODULOS[u], unid[u].c, unid[u].t)).join("") +
+      `</div>`;
+
+    extraHtml += `<div class="rev-sec"><h3>Desempenho por Tema</h3>` +
+      listaTemas.map(x => linhaTema(`${x.k} (M${x.u})`, x.c, x.t)).join("") +
+      `</div>`;
+
+    if (erradas.length) {
+      extraHtml += `<div class="rev-sec"><h3>Perguntas a rever (${erradas.length})</h3><div>` +
+        erradas.map(n => `<a class="link-q" onclick="irParaPagina(${n})">P${n}</a>`).join("") +
+        `</div></div>`;
+    }
+
+    if (fracos.length) {
+      extraHtml += `<div class="rev-sec"><h3>Pontos a reforçar</h3><ul>` +
+        fracos.map(x => `<li><b>${escapeHtml(x.k)} (M${x.u})</b> — ${x.c}/${x.t}: ${escapeHtml(DICAS[x.k])}</li>`).join("") +
+        `</ul></div>`;
+    } else if (erradas.length === 0) {
+      extraHtml += `<div class="rev-sec"><p style="margin:0;color:#155724;font-weight:700;">100% perfeito! Excelente domínio para o teste de 2 de dezembro.</p></div>`;
+    }
+
+    document.getElementById("review-extra").innerHTML = extraHtml;
+
+    const hist = lerHistorico();
+    const proximoNum = hist.length ? Math.max(...hist.map(a => a.numero)) + 1 : 1;
+    hist.push({
+      id: Date.now(),
+      numero: proximoNum,
+      modo: modoAtual,
+      temaFoco: temaFocoAtual,
+      dataCurta: formatarDataCurta(dataFim),
+      tempoCurto: formatarMMSS(tempoSegundos),
+      tempoSeg: tempoSegundos,
+      certas,
+      total,
+      qResults
+    });
+    guardarHistorico(hist);
+
+    irParaPagina(1);
+  }
+
+  document.addEventListener("keydown", function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (document.getElementById("quiz-form").style.display === "none" || !perguntasEmJogo.length) return;
+    const k = e.key.toLowerCase();
+    if (k === "arrowright") {
+      mudarPagina(1);
+    } else if (k === "arrowleft") {
+      mudarPagina(-1);
+    } else if (k === "f") {
+      toggleFlag(paginaAtual);
+    } else if (!revisao && ["a", "b", "c", "d", "e", "1", "2", "3", "4", "5"].includes(k)) {
+      const o = "abcde".includes(k) ? "abcde".indexOf(k) : parseInt(k, 10) - 1;
+      const r = document.querySelector(`input[name="q_${paginaAtual}"][value="${o}"]`);
+      if (r) {
+        r.checked = true;
+        registarResposta(paginaAtual, o);
+      }
+    }
+  });
+
+  window.onload = function () {
+    atualizarBotaoDarkMode();
+    atualizarPillsNotaMinima();
+    carregarDashboard();
+  };
+</script>
+</body>
+</html>

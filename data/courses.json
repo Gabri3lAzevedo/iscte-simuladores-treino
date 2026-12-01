@@ -6,5 +6,13 @@
     "semestre": "1.º Semestre",
     "cor": "#2563eb",
     "ficheiro": "data/prog.json"
+  },
+  {
+    "id": "fad",
+    "sigla": "F.A.D",
+    "nome": "Fundamentos de Análise de Dados",
+    "semestre": "1.º Semestre",
+    "cor": "#16a34a",
+    "ficheiro": "data/fad.json"
   }
 ]

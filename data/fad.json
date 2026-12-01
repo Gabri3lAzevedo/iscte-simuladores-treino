@@ -1,0 +1,14 @@
+[
+  {
+    "id": "fad-exame-fad-simuladorfinal-135perg-45exame-v2",
+    "titulo": "Simulador Final – F.A.D (45 de 135)",
+    "teste": "Exame",
+    "unidades": "Aulas 1 a 11",
+    "tipo": "Exame",
+    "autor": "Gabriel",
+    "numPerguntas": 45,
+    "caminho": "simuladores/fad/exame/FAD_SimuladorFinal_135perg_45exame_v2.html",
+    "storageKey": "moodle_fad_simulador_final_135_v1",
+    "suportaDarkMode": true
+  }
+]
