@@ -2682,6 +2682,165 @@
     });
 
     els.adminContent.addEventListener('click', async function (e) {
+      /* MOD_HANDLERS_V2 */
+      const delProfBtn = e.target.closest('[data-delete-profile-id]');
+      if (delProfBtn) {
+        e.stopPropagation();
+        const targetId = delProfBtn.getAttribute('data-delete-profile-id');
+        const target = state.admin.profiles.find(function (p) { return p.id === targetId; });
+        if (!target) return;
+        const typed = window.prompt(
+          `Eliminar permanentemente o perfil "${target.display_name}" (@${target.username}) e todas as suas tentativas?\n\n` +
+          `Escreve "${target.username}" para confirmar:`
+        );
+        if (typed === null) return;
+        if (typed.trim().toLowerCase() !== target.username.toLowerCase()) {
+          showToast('Eliminação cancelada (identificador não corresponde).');
+          return;
+        }
+        delProfBtn.disabled = true;
+        delProfBtn.textContent = 'A apagar...';
+        try {
+          await window.PortalDB.deleteProfile(targetId);
+          state.admin.profiles = state.admin.profiles.filter(function (p) { return p.id !== targetId; });
+          state.admin.attempts = state.admin.attempts.filter(function (a) { return a.user_id !== targetId; });
+          state.publicProfiles = (state.publicProfiles || []).filter(function (p) { return p.username !== target.username; });
+          showToast(`Perfil "@${target.username}" eliminado ✓`);
+          renderAdminPanel();
+        } catch (err) {
+          showToast(err.message || 'Erro ao eliminar perfil.');
+          delProfBtn.disabled = false;
+          delProfBtn.textContent = 'Apagar';
+        }
+        return;
+      }
+
+      const adminMatEdit = e.target.closest('[data-admin-mat-edit]');
+      if (adminMatEdit) {
+        e.stopPropagation();
+        const mid = adminMatEdit.getAttribute('data-admin-mat-edit');
+        const found = state.materials.find(function (m) { return m.id === mid; });
+        if (!found || !window.PortalMaterials) return;
+        const novoTitulo = window.prompt('Novo título do ficheiro:', found.titulo);
+        if (novoTitulo === null || !novoTitulo.trim()) return;
+        const novoGrupo = window.prompt('Grupo / Pasta:', found.grupo || 'Geral');
+        if (novoGrupo === null) return;
+        try {
+          const updated = await window.PortalMaterials.updateMaterialMeta(found.id, {
+            titulo: novoTitulo.trim(),
+            grupo: novoGrupo.trim() || 'Geral',
+          });
+          state.materials = state.materials.map(function (m) { return m.id === updated.id ? updated : m; });
+          showToast('Material atualizado ✓');
+          renderAdminMaterialsTab();
+        } catch (err) {
+          showToast(err.message || 'Erro ao atualizar material.');
+        }
+        return;
+      }
+
+      const adminMatDel = e.target.closest('[data-admin-mat-delete]');
+      if (adminMatDel) {
+        e.stopPropagation();
+        const mid = adminMatDel.getAttribute('data-admin-mat-delete');
+        const found = state.materials.find(function (m) { return m.id === mid; });
+        if (!found || !window.PortalMaterials) return;
+        if (!window.confirm(`Apagar permanentemente "${found.titulo}"?`)) return;
+        adminMatDel.disabled = true;
+        adminMatDel.textContent = 'A apagar...';
+        try {
+          await window.PortalMaterials.deleteMaterial(found);
+          state.materials = state.materials.filter(function (m) { return m.id !== mid; });
+          showToast('Material apagado ✓');
+          renderAdminMaterialsTab();
+        } catch (err) {
+          showToast(err.message || 'Erro ao apagar material.');
+          adminMatDel.disabled = false;
+          adminMatDel.textContent = 'Apagar';
+        }
+        return;
+      }
+
+      const editCourseBtn = e.target.closest('[data-edit-course]');
+      if (editCourseBtn) {
+        e.stopPropagation();
+        state.admin.editingCourseId = editCourseBtn.getAttribute('data-edit-course');
+        state.admin.courseError = '';
+        renderAdminCoursesTab();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
+      const delCourseBtn = e.target.closest('[data-delete-course-id]');
+      if (delCourseBtn) {
+        e.stopPropagation();
+        const cid = delCourseBtn.getAttribute('data-delete-course-id');
+        const c = state.courses.find(function (x) { return x.id === cid; });
+        if (!c) return;
+        const simCount = state.simulators.filter(function (s) { return s.courseId === cid; }).length;
+        const matCount = state.materials.filter(function (m) { return m.course_id === cid; }).length;
+        const hasContent = simCount > 0 || matCount > 0;
+
+        if (hasContent) {
+          const typed = window.prompt(
+            `ATENÇÃO: "${c.sigla}" tem ${simCount} simulador(es) e ${matCount} material(ais).\n` +
+            `Apagar vai remover permanentemente a disciplina e todos esses conteúdos do GitHub e do Supabase.\n\n` +
+            `Escreve "${c.sigla}" para confirmar:`
+          );
+          if (typed === null || typed.trim() !== c.sigla) {
+            if (typed !== null) showToast('Confirmação cancelada (sigla não corresponde).');
+            return;
+          }
+        } else {
+          if (!window.confirm(`Apagar a disciplina vazia "${c.sigla} · ${c.nome}"?`)) return;
+        }
+
+        delCourseBtn.disabled = true;
+        delCourseBtn.textContent = 'A apagar...';
+        try {
+          const res = await window.PortalDB.deleteCourse(cid, hasContent);
+          state.courses = (res && Array.isArray(res.courses))
+            ? res.courses
+            : state.courses.filter(function (x) { return x.id !== cid; });
+          state.simulators = state.simulators.filter(function (s) { return s.courseId !== cid; });
+          state.materials = state.materials.filter(function (m) { return m.course_id !== cid; });
+          if (state.activeCourseId === cid) {
+            state.activeCourseId = null;
+            state.adminReturnScreen = 'hub';
+            sessionRemove(SESSION_COURSE_KEY);
+          }
+          if (state.admin.editingCourseId === cid) state.admin.editingCourseId = null;
+          showToast(`Disciplina "${c.sigla}" removida ✓ (Pages atualiza em ~45s)`);
+          renderAdminCoursesTab();
+        } catch (err) {
+          showToast(err.message || 'Erro ao apagar disciplina.');
+          delCourseBtn.disabled = false;
+          delCourseBtn.textContent = 'Apagar';
+        }
+        return;
+      }
+
+      const delIdeaBtn = e.target.closest('[data-delete-idea-id]');
+      if (delIdeaBtn) {
+        e.stopPropagation();
+        const ideaId = delIdeaBtn.getAttribute('data-delete-idea-id');
+        const found = (state.featureIdeas || []).find(function (x) { return x.id === ideaId; });
+        if (!window.confirm(`Remover os pontos da ideia "${found ? found.titulo : ''}"?`)) return;
+        delIdeaBtn.disabled = true;
+        delIdeaBtn.textContent = 'A remover...';
+        try {
+          await window.PortalPodium.deleteFeatureIdea(ideaId);
+          state.featureIdeas = (state.featureIdeas || []).filter(function (x) { return x.id !== ideaId; });
+          showToast('Registo de ideia removido ✓');
+          renderAdminIdeasTab();
+        } catch (err) {
+          showToast(err.message || 'Erro ao remover ideia.');
+          delIdeaBtn.disabled = false;
+          delIdeaBtn.textContent = 'Remover';
+        }
+        return;
+      }
+
       const delBtn = e.target.closest('[data-delete-sim]');
       if (delBtn) {
         e.stopPropagation();
