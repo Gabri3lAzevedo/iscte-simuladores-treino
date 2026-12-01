@@ -3535,3 +3535,11 @@ body.comm-authed.chat-dock-minimized .version-badge {
 .notif-filters .comm-pill { flex-shrink: 0; white-space: nowrap; padding: 0.22rem 0.52rem; font-size: 0.72rem; }
 .chat-win-composer { align-items: center; }
 .chat-win-input { flex: 1; height: 36px; min-height: 36px; padding: 0 0.85rem; border-radius: 999px; font-size: 0.84rem; }
+
+/* V1.6 · Fix flexbox shrink nas Novidades e no Mini-Chat */
+.notif-popover { width: min(445px, calc(100vw - 1.5rem)); max-height: min(72vh, 560px); }
+.notif-head, .notif-filters, .notif-notice-form { flex-shrink: 0; }
+.notif-filters { align-items: center; overflow-x: auto; overflow-y: hidden; padding: 0.55rem 0.85rem; gap: 0.3rem; }
+.notif-filters .comm-pill { padding: 0.26rem 0.58rem; line-height: 1.25; }
+.notif-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.notif-item, .chat-msg, .chat-day-divider { flex-shrink: 0; }
