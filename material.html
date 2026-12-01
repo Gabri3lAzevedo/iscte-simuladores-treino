@@ -159,7 +159,7 @@
   <div class="shell">
     <header class="top-bar">
       <div class="top-left">
-        <a class="btn" href="index.html">&larr; Portal</a>
+        <a id="back-btn" class="btn" href="index.html">&larr; Portal</a>
         <span id="ext-badge" class="ext-badge hidden">DOC</span>
         <span id="mat-title" class="mat-title">A carregar material...</span>
       </div>
@@ -234,6 +234,19 @@
 
         const ext = String(item.file_ext || '').toLowerCase();
         document.title = `${item.titulo} · LTDIA Hub`;
+        const backBtn = document.getElementById("back-btn");
+        if (backBtn && item.course_id) {
+          const sec = item.section === "resumos" ? "resumos" : "powerpoint";
+          backBtn.href = `index.html?course=${encodeURIComponent(item.course_id)}&section=${encodeURIComponent(sec)}`;
+          backBtn.textContent = sec === "resumos" ? "← Resumos" : "← PowerPoints";
+          backBtn.addEventListener("click", function () {
+            try {
+              sessionStorage.setItem("portal_session_course", item.course_id);
+              sessionStorage.setItem("portal_session_section", sec);
+            } catch (e) {}
+          });
+        }
+
         els.matTitle.textContent = item.titulo;
         els.extBadge.textContent = ext.toUpperCase();
         els.extBadge.classList.remove('hidden');

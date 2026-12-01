@@ -771,6 +771,15 @@
       return;
     }
 
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramCourse = urlParams.get("course");
+    const paramSection = urlParams.get("section");
+    if (paramCourse && state.courses.some(function (c) { return c.id === paramCourse; })) {
+      try { window.history.replaceState(null, "", window.location.pathname); } catch (e) {}
+      openCourse(paramCourse, paramSection || null);
+      return;
+    }
+
     const savedScreen = sessionGet(SESSION_SCREEN_KEY);
     const savedCourseId = sessionGet(SESSION_COURSE_KEY);
     const savedSec = sessionGet(SESSION_SECTION_KEY);

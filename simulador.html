@@ -196,7 +196,7 @@
   <div class="wrapper-shell">
     <header class="top-bar">
       <div class="top-left">
-        <a class="back-link" href="index.html">&larr; Portal</a>
+        <a id="back-btn" class="back-link" href="index.html">&larr; Portal</a>
         <span id="sim-name" class="sim-name">A carregar simulador...</span>
       </div>
       <div class="top-right">
@@ -319,6 +319,18 @@
 
         const title = cleanTitle(sim.titulo);
         document.title = `${title} · LTDIA Hub`;
+        const backBtn = document.getElementById("back-btn");
+        if (backBtn && sim.courseId) {
+          const sec = String(sim.tipo || "").toLowerCase() === "exame" ? "exame" : "testes";
+          backBtn.href = `index.html?course=${encodeURIComponent(sim.courseId)}&section=${encodeURIComponent(sec)}`;
+          backBtn.addEventListener("click", function () {
+            try {
+              sessionStorage.setItem("portal_session_course", sim.courseId);
+              sessionStorage.setItem("portal_session_section", sec);
+            } catch (e) {}
+          });
+        }
+
         els.simName.textContent = `${sim.courseSigla} · ${title}`;
 
         if (profile) {
