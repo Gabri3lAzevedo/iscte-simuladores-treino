@@ -51,18 +51,6 @@
     "suportaDarkMode": false
   },
   {
-    "id": "fad-teste-moodle-fad-testeexemplo-30perg-simulador",
-    "titulo": "Simulador Oficial – Teste Exemplo F.A.D",
-    "teste": "Teste Moodle",
-    "unidades": "",
-    "tipo": "Banco Oficial",
-    "autor": "Gabriel",
-    "numPerguntas": 30,
-    "caminho": "simuladores/fad/teste_moodle/FAD_TesteExemplo_30perg_simulador.html",
-    "storageKey": "moodle_fad_teste_exemplo_30_attempts",
-    "suportaDarkMode": true
-  },
-  {
     "id": "fad-teste1-diagn-stico-m-dulo-4-probabilidades-excel",
     "titulo": "Diagnóstico Módulo 4 — Probabilidades & Excel",
     "teste": "Teste 1",
@@ -74,5 +62,17 @@
     "caminho": "simuladores/fad/teste1/diagn_stico_m_dulo_4_probabilidades_excel.html",
     "storageKey": "sim_fad_diagn-stico-m-dulo-4-probabilidades-excel",
     "suportaDarkMode": false
+  },
+  {
+    "id": "fad-teste-moodle-fad-testeexemplo-30perg-simulador",
+    "titulo": "Simulador Oficial – Teste Exemplo F.A.D",
+    "teste": "Teste Moodle",
+    "unidades": "",
+    "tipo": "Banco Oficial",
+    "autor": "Gabriel",
+    "numPerguntas": 30,
+    "caminho": "simuladores/fad/teste_moodle/FAD_TesteExemplo_30perg_simulador.html",
+    "storageKey": "moodle_fad_teste_exemplo_30_attempts",
+    "suportaDarkMode": true
   }
 ]
