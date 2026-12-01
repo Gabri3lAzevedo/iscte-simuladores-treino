@@ -22,5 +22,18 @@
     "caminho": "simuladores/fad/teste_moodle/FAD_TesteExemplo_30perg_simulador.html",
     "storageKey": "moodle_fad_teste_exemplo_30_attempts",
     "suportaDarkMode": true
+  },
+  {
+    "id": "fad-teste1-diagn-stico-interativo-an-lise-de-dados",
+    "titulo": "Diagnóstico: modulo1 — Análise de Dados",
+    "teste": "Teste 1",
+    "unidades": "modulo1",
+    "tipo": "Treino",
+    "autor": "Luís",
+    "authorId": "a1fb0d7b-86b5-4aec-b902-3ce106cd6943",
+    "numPerguntas": 0,
+    "caminho": "simuladores/fad/teste1/diagn_stico_interativo_an_lise_de_dados.html",
+    "storageKey": "sim_fad_diagn-stico-interativo-an-lise-de-dados",
+    "suportaDarkMode": false
   }
 ]

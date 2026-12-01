@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="pt-PT" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diagnóstico: Já sei fazer? — Análise de Dados</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter e JetBrains Mono para blocos de código/dados -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.25s ease-out forwards',
+                        'slide-up': 'slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideUp: {
+                            '0%': { opacity: '0', transform: 'translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+
+    <!-- Barra Superior -->
+    <header class="border-b border-slate-800/80 bg-slate-900/70 backdrop-blur-md sticky top-0 z-20">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 font-bold text-lg shadow-inner">
+                    ?
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-tight">
+                        Diagnóstico: <span class="text-indigo-400">Já sei fazer?</span>
+                    </h1>
+                    <p class="text-xs text-slate-400 hidden sm:block">Análise e Qualidade de Dados • Modo Interativo</p>
+                </div>
+            </div>
+
+            <!-- Indicadores Rápidos (Pontuação e Série) -->
+            <div class="flex items-center gap-2 sm:gap-3 text-xs sm:text-sm">
+                <div id="streak-badge" class="px-2.5 py-1 rounded-lg bg-slate-800/90 border border-slate-700/70 text-slate-300 font-medium flex items-center gap-1.5 transition-all">
+                    <span>🔥</span>
+                    <span>Série: <strong id="streak-count" class="text-white">0</strong></span>
+                </div>
+                <div class="px-2.5 py-1 rounded-lg bg-slate-800/90 border border-slate-700/70 text-slate-300 font-medium flex items-center gap-1.5">
+                    <span>🎯</span>
+                    <span>Acertos: <strong id="score-count" class="text-emerald-400">0</strong><span id="answered-total" class="text-slate-500">/0</span></span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col justify-between">
+        
+        <!-- Filtros de Tópico e Controlos de Sessão -->
+        <section id="controls-bar" class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex flex-wrap gap-1.5" id="topic-filters" role="group" aria-label="Filtrar por tópico">
+                <button type="button" data-topic="all" class="topic-btn active px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-indigo-600 text-white shadow-sm shadow-indigo-950">
+                    Todos (12)
+                </button>
+                <button type="button" data-topic="variaveis" class="topic-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-slate-900 text-slate-300 border border-slate-800 hover:border-slate-700 hover:text-white">
+                    1. Variáveis
+                </button>
+                <button type="button" data-topic="escalas" class="topic-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-slate-900 text-slate-300 border border-slate-800 hover:border-slate-700 hover:text-white">
+                    2. °C vs. kg
+                </button>
+                <button type="button" data-topic="estrutura" class="topic-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-slate-900 text-slate-300 border border-slate-800 hover:border-slate-700 hover:text-white">
+                    3. JSON / SQL
+                </button>
+                <button type="button" data-topic="qualidade" class="topic-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-slate-900 text-slate-300 border border-slate-800 hover:border-slate-700 hover:text-white">
+                    4. Qualidade
+                </button>
+            </div>
+
+            <div class="flex items-center gap-2 self-start sm:self-auto">
+                <button type="button" id="shuffle-toggle" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 text-slate-300 border border-slate-800 hover:border-slate-700 hover:text-white transition-all flex items-center gap-1.5" title="Baralhar ordem das perguntas">
+                    <span id="shuffle-icon">🔀</span>
+                    <span id="shuffle-label">Ordem Fixa</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Vista do Quiz Ativo -->
+        <section id="quiz-view" class="animate-fade-in">
+            <!-- Barra de Progresso -->
+            <div class="mb-5">
+                <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+                    <span id="question-counter" class="font-semibold text-slate-200">Pergunta 1 de 12</span>
+                    <span id="topic-tag" class="px-2.5 py-0.5 rounded-md bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 font-medium">
+                        Tipos de Variáveis
+                    </span>
+                </div>
+                <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-800/80">
+                    <div id="progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-violet-500 rounded-full transition-all duration-300" style="width: 8.33%"></div>
+                </div>
+            </div>
+
+            <!-- Cartão da Pergunta -->
+            <article class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 sm:p-7 shadow-xl shadow-black/30">
+                <!-- Metadados da Pergunta -->
+                <div class="flex items-center justify-between gap-2 mb-4">
+                    <span id="difficulty-badge" class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-md bg-amber-500/10 text-amber-300 border border-amber-500/20">
+                        ⚡ Rasteira Clássica
+                    </span>
+                    <span class="text-xs text-slate-500 hidden sm:inline">Atalhos: teclas <kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded text-slate-300 font-mono">A</kbd>–<kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded text-slate-300 font-mono">D</kbd></span>
+                </div>
+
+                <!-- Enunciado -->
+                <div id="question-text" class="text-base sm:text-lg font-semibold text-white leading-relaxed mb-4">
+                    <!-- Preenchido via JS -->
+                </div>
+
+                <!-- Bloco de Dados/Código Opcional -->
+                <div id="question-code-block" class="hidden mb-5 p-4 rounded-xl bg-slate-950 border border-slate-800 font-mono text-xs sm:text-sm text-slate-200 overflow-x-auto leading-relaxed">
+                    <!-- Preenchido via JS se a pergunta tiver contexto visual -->
+                </div>
+
+                <!-- Lista de Opções (A, B, C, D) -->
+                <div id="options-container" class="space-y-3" role="radiogroup" aria-label="Opções de resposta">
+                    <!-- Botões gerados dinamicamente -->
+                </div>
+
+                <!-- Caixa de Feedback e Explicação Detalhada -->
+                <div id="feedback-box" class="hidden mt-6 p-4 sm:p-5 rounded-xl border animate-slide-up">
+                    <div class="flex items-start gap-3">
+                        <div id="feedback-icon" class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 font-bold text-sm mt-0.5">
+                            ✓
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <h3 id="feedback-title" class="font-bold text-sm sm:text-base mb-1">
+                                Resposta Correta!
+                            </h3>
+                            <p id="feedback-explanation" class="text-xs sm:text-sm leading-relaxed text-slate-300">
+                                <!-- Explicação pedagógica -->
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Rodapé do Cartão (Navegação) -->
+                <div class="mt-6 pt-4 border-t border-slate-800/80 flex items-center justify-between gap-3">
+                    <span id="hint-status" class="text-xs text-slate-400">
+                        Seleciona uma opção para validar.
+                    </span>
+                    <button type="button" id="next-btn" disabled class="px-5 py-2.5 rounded-xl font-semibold text-sm transition-all flex items-center gap-2 bg-slate-800 text-slate-500 cursor-not-allowed">
+                        <span id="next-btn-text">Próxima Pergunta</span>
+                        <span>→</span>
+                    </button>
+                </div>
+            </article>
+        </section>
+
+        <!-- Vista de Resultados Finais e Checklist "Já sei fazer?" -->
+        <section id="results-view" class="hidden animate-slide-up space-y-6">
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-800">
+                    <div>
+                        <span class="text-xs font-semibold uppercase tracking-wider text-indigo-400">Relatório de Desempenho</span>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">Diagnóstico Concluído</h2>
+                        <p id="result-subtitle" class="text-sm text-slate-400 mt-1">Vê abaixo quais os pontos da tua checklist que já dominas.</p>
+                    </div>
+                    <div class="flex items-center gap-4 bg-slate-950 px-5 py-3.5 rounded-2xl border border-slate-800 self-start sm:self-auto">
+                        <div class="text-center">
+                            <div id="final-percentage" class="text-2xl sm:text-3xl font-extrabold text-indigo-400">0%</div>
+                            <div class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Precisão</div>
+                        </div>
+                        <div class="h-9 w-px bg-slate-800"></div>
+                        <div class="text-center">
+                            <div id="final-fraction" class="text-lg sm:text-xl font-bold text-white">0/12</div>
+                            <div class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Corretas</div>
+                        </div>
+                        <div class="h-9 w-px bg-slate-800"></div>
+                        <div class="text-center">
+                            <div id="final-best-streak" class="text-lg sm:text-xl font-bold text-amber-400">0</div>
+                            <div class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Melhor Série</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Checklist Interativa Espelhada da Imagem do Utilizador -->
+                <div class="mt-6">
+                    <h3 class="text-base font-bold text-white mb-3 flex items-center gap-2">
+                        <span>📋</span>
+                        <span>Estado atual da tua checklist: "Já sei fazer?"</span>
+                    </h3>
+                    <div id="checklist-summary" class="space-y-2.5">
+                        <!-- Preenchido via JS com base no desempenho por tópico -->
+                    </div>
+                </div>
+
+                <!-- Botões de Ação Pós-Teste -->
+                <div class="mt-7 pt-5 border-t border-slate-800 flex flex-wrap items-center gap-3">
+                    <button type="button" id="retry-missed-btn" class="hidden px-4 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 font-semibold text-sm transition-all flex items-center gap-2">
+                        <span>🎯</span>
+                        <span id="retry-missed-label">Repetir apenas as que errei (0)</span>
+                    </button>
+                    <button type="button" id="restart-all-btn" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition-all shadow-lg shadow-indigo-950/50 flex items-center gap-2">
+                        <span>↻</span>
+                        <span>Recomeçar Teste Completo</span>
+                    </button>
+                    <button type="button" id="toggle-review-btn" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-sm transition-all ml-auto">
+                        Ver Resumo das Respostas
+                    </button>
+                </div>
+            </div>
+
+            <!-- Lista de Revisão Detalhada (Oculta por defeito) -->
+            <div id="review-list" class="hidden space-y-3">
+                <!-- Preenchido via JS -->
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="max-w-4xl w-full mx-auto px-4 sm:px-6 py-4 text-center text-xs text-slate-600">
+        Dica: Usa as teclas <span class="text-slate-400 font-mono">A, B, C, D</span> para responder rapidamente e <span class="text-slate-400 font-mono">Enter</span> para avançar.
+    </footer>
+
+    <script>
+        /**
+         * Banco de Perguntas Desafiadoras (12 questões, 3 por tópico da checklist)
+         * Linguagem: Português de Portugal (pt-PT)
+         */
+        const QUESTIONS_DB = [
+            // --- TÓPICO 1: VARIÁVEIS (Nominal, Ordinal, Discreta, Contínua) ---
+            {
+                id: 1,
+                topic: 'variaveis',
+                topicLabel: '1. Tipos de Variáveis',
+                difficulty: 'Rasteira Clássica',
+                question: 'Numa base de dados de clientes em Portugal, recolheram-se três atributos. Como se classificam estas variáveis, respetivamente?',
+                code: `1) codigo_postal   -> "1495-132"\n2) escalao_irs     -> "4.º Escalão" (numa escala do 1.º ao 9.º)\n3) num_chamadas    -> 3 (chamadas efetuadas para o apoio no último mês)`,
+                options: [
+                    'Discreta, Ordinal, Discreta',
+                    'Nominal, Ordinal, Discreta',
+                    'Nominal, Discreta, Contínua',
+                    'Ordinal, Ordinal, Discreta'
+                ],
+                correctIndex: 1,
+                explanation: '<strong>Nominal, Ordinal, Discreta:</strong> Apesar de um código postal conter dígitos, funciona apenas como um rótulo geográfico (não faz sentido somar ou calcular médias de códigos postais), logo é <strong>qualitativa nominal</strong>. O escalão de IRS estabelece uma hierarquia ordenada de rendimentos, sendo <strong>qualitativa ordinal</strong>. O número de chamadas resulta de uma contagem inteira, sendo <strong>quantitativa discreta</strong>.'
+            },
+            {
+                id: 2,
+                topic: 'variaveis',
+                topicLabel: '1. Tipos de Variáveis',
+                difficulty: 'Atenção ao Detalhe',
+                question: 'Qual das seguintes métricas recolhidas durante a monitorização de um servidor tem natureza <strong>quantitativa discreta</strong>?',
+                code: null,
+                options: [
+                    'Taxa de conversão de uma página web (ex: 3,42%).',
+                    'Número de pacotes de rede descartados (packet loss) numa janela de 1 minuto.',
+                    'Latência média de resposta de uma API medida em milissegundos.',
+                    'Consumo energético instantâneo do processador medido em Watts.'
+                ],
+                correctIndex: 1,
+                explanation: 'O <strong>número de pacotes descartados</strong> resulta de uma contagem exata de unidades indivisíveis (0, 1, 2, 3... pacotes — não existem 2,4 pacotes), sendo por isso <strong>discreta</strong>. Taxas percentuais, tempo (latência) e potência elétrica (Watts) resultam de medições numa escala real com infinitos valores intermédios possíveis, sendo variáveis <strong>contínuas</strong>.'
+            },
+            {
+                id: 3,
+                topic: 'variaveis',
+                topicLabel: '1. Tipos de Variáveis',
+                difficulty: 'Nível Exame',
+                question: 'Classifica, respetivamente, as seguintes variáveis recolhidas num estudo operacional: (I) Grau de satisfação num inquérito (1 = Muito Insatisfeito a 5 = Muito Satisfeito), (II) Modalidade de trabalho (Presencial, Híbrido, Remoto) e (III) Tempo médio entre falhas de um disco (MTBF em horas).',
+                code: null,
+                options: [
+                    'Discreta, Nominal, Contínua',
+                    'Ordinal, Nominal, Discreta',
+                    'Ordinal, Nominal, Contínua',
+                    'Nominal, Ordinal, Contínua'
+                ],
+                correctIndex: 2,
+                explanation: '<strong>Ordinal, Nominal, Contínua:</strong> Numa escala de Likert (1 a 5), os números representam categorias com uma ordem clara, mas sem garantia de distâncias psicológicas iguais entre níveis — logo é <strong>ordinal</strong> (e não discreta!). A modalidade de trabalho é uma categoria sem ordem intrínseca (<strong>nominal</strong>), e o tempo até à falha é uma grandeza física medida no tempo (<strong>contínua</strong>).'
+            },
+
+            // --- TÓPICO 2: ESCALAS (°C de intervalo vs kg de proporção) ---
+            {
+                id: 4,
+                topic: 'escalas',
+                topicLabel: '2. Intervalo (°C) vs. Proporção (kg)',
+                difficulty: 'Conceito Fundamental',
+                question: 'Se ontem estiveram 10 °C e hoje estão 20 °C, é estatisticamente incorreto afirmar que "hoje está o dobro do calor de ontem", ao passo que uma caixa de 20 kg pesa exatamente o dobro de uma de 10 kg. Qual é a razão matemática desta diferença?',
+                code: null,
+                options: [
+                    'A escala Celsius admite valores negativos, enquanto a massa em quilogramas só admite valores positivos.',
+                    'O zero em °C é uma convenção arbitrária (ponto de congelação da água) e não representa ausência total de energia térmica, invalidando rácios multiplicativos.',
+                    'Os quilogramas são uma variável contínua, enquanto os graus Celsius funcionam apenas como uma escala ordinal.',
+                    'A diferença térmica entre 10 °C e 20 °C não equivale à diferença entre 20 °C e 30 °C.'
+                ],
+                correctIndex: 1,
+                explanation: 'Numa <strong>escala de proporção</strong> (como <code>kg</code> ou <code>Kelvin</code>), o valor <code>0</code> é um <strong>zero absoluto</strong> (ausência real da grandeza), o que permite calcular proporções e dizer "o dobro". Já em <strong>°C (escala de intervalo)</strong>, o <code>0 °C</code> é arbitrário (273,15 K), pelo que 20 °C (293,15 K) não é o dobro da energia térmica de 10 °C (283,15 K).'
+            },
+            {
+                id: 5,
+                topic: 'escalas',
+                topicLabel: '2. Intervalo (°C) vs. Proporção (kg)',
+                difficulty: 'Rasteira Clássica',
+                question: 'Qual dos seguintes pares contém <strong>exclusivamente</strong> variáveis medidas numa escala de intervalo (e não de proporção)?',
+                code: null,
+                options: [
+                    'Temperatura em Kelvin (K) e saldo bancário em euros (€).',
+                    'Ano de nascimento (no calendário gregoriano) e pontuação numa escala de QI (com média 100).',
+                    'Temperatura em Fahrenheit (°F) e tempo de execução de um algoritmo em segundos.',
+                    'Altitude em relação ao nível médio do mar (em metros) e distância percorrida (em quilómetros).'
+                ],
+                correctIndex: 1,
+                explanation: 'Tanto o <strong>ano do calendário gregoriano</strong> (o ano 0/1 é uma convenção histórica, não o início do tempo) como a <strong>pontuação de QI</strong> (onde o zero não significa ausência total de inteligência) possuem zeros arbitrários, sendo ambos <strong>escalas de intervalo</strong>. Kelvin, tempo em segundos e distância percorrida têm zero absoluto (proporção).'
+            },
+            {
+                id: 6,
+                topic: 'escalas',
+                topicLabel: '2. Intervalo (°C) vs. Proporção (kg)',
+                difficulty: 'Nível Exame',
+                question: 'Considerando as propriedades estatísticas das escalas de medida, que operações matemáticas são válidas numa variável medida em <strong>°C (intervalo)</strong> em comparação com <strong>kg (proporção)</strong>?',
+                code: null,
+                options: [
+                    'Em °C apenas se pode calcular a moda e a mediana; a média aritmética só é válida em kg.',
+                    'Em °C é válido calcular diferenças (ex: 20 °C − 10 °C = 10 °C) e médias aritméticas, mas apenas em kg é válido calcular rácios (ex: 20 kg / 10 kg = 2).',
+                    'Em ambas as escalas é válido calcular coeficientes de variação (desvio-padrão dividido pela média).',
+                    'Em °C não se pode afirmar que a variação de 10 °C para 15 °C tem a mesma amplitude que de 25 °C para 30 °C.'
+                ],
+                correctIndex: 1,
+                explanation: 'Numa <strong>escala de intervalo (°C)</strong>, os intervalos entre unidades são iguais e constantes, pelo que <strong>somas, subtrações e médias aritméticas</strong> são totalmente válidas. Contudo, a divisão (rácios e coeficientes de variação) exige um zero absoluto, sendo exclusiva da <strong>escala de proporção (kg)</strong>.'
+            },
+
+            // --- TÓPICO 3: ESTRUTURADO, SEMIESTRUTURADO E NÃO ESTRUTURADO ---
+            {
+                id: 7,
+                topic: 'estrutura',
+                topicLabel: '3. Estruturado, Semiestruturado e Não Estruturado',
+                difficulty: 'Conceito Fundamental',
+                question: 'Uma aplicação web armazena três tipos de artefactos. Como se classificam, respetivamente?',
+                code: `1) Tabela SQL "Encomendas" com colunas rígidas (id INT, valor DECIMAL, data DATE)\n2) Resposta JSON de uma API externa onde alguns clientes têm objetos "morada_secundaria" opcionais\n3) Fotografias de produtos em formato .jpg carregadas pelos vendedores`,
+                options: [
+                    'Estruturado, Estruturado, Semiestruturado',
+                    'Estruturado, Semiestruturado, Não estruturado',
+                    'Semiestruturado, Semiestruturado, Não estruturado',
+                    'Estruturado, Não estruturado, Não estruturado'
+                ],
+                correctIndex: 1,
+                explanation: '<strong>Estruturado, Semiestruturado, Não estruturado:</strong> A tabela SQL segue um modelo relacional tabular rígido (<em>schema-on-write</em>). O ficheiro JSON não cabe numa grelha fixa sem adaptações porque os campos podem variar por registo, mas usa chaves/etiquetas internas auto-descritivas (<strong>semiestruturado</strong>). Uma fotografia <code>.jpg</code> é uma matriz binária de píxeis sem modelo de dados interno (<strong>não estruturado</strong>).'
+            },
+            {
+                id: 8,
+                topic: 'estrutura',
+                topicLabel: '3. Estruturado, Semiestruturado e Não Estruturado',
+                difficulty: 'Atenção ao Detalhe',
+                question: 'O que distingue fundamentalmente dados <strong>semiestruturados</strong> (como JSON ou XML) de dados <strong>estruturados</strong> (como uma tabela relacional SQL)?',
+                code: null,
+                options: [
+                    'Os dados semiestruturados não podem ser consultados nem filtrados automaticamente por código.',
+                    'Os dados semiestruturados não obedecem a um esquema tabular fixo predefinido, mas contêm etiquetas ou chaves internas que organizam os elementos hierarquicamente.',
+                    'Os dados semiestruturados são sempre ficheiros binários, enquanto os estruturados são texto simples.',
+                    'Os dados semiestruturados não permitem representar números nem valores booleanos.'
+                ],
+                correctIndex: 1,
+                explanation: 'A grande vantagem dos dados <strong>semiestruturados</strong> é a flexibilidade de esquema (<em>schema-on-read</em>): cada registo carrega consigo as suas próprias etiquetas/chaves (ex: <code>"nome": "Ana"</code>), permitindo estruturas aninhadas e campos opcionais sem obrigar a colunas fixas como numa tabela SQL.'
+            },
+            {
+                id: 9,
+                topic: 'estrutura',
+                topicLabel: '3. Estruturado, Semiestruturado e Não Estruturado',
+                difficulty: 'Rasteira Clássica',
+                question: 'Classifica, respetivamente, os seguintes três ficheiros armazenados num Data Lake: (I) Gravação áudio de uma chamada em <code>.mp3</code>, (II) Exportação <code>.csv</code> uniforme onde todas as linhas respeitam exatamente as mesmas 6 colunas tipadas, e (III) Documento <code>.xml</code> de faturação eletrónica com nós opcionais aninhados.',
+                code: null,
+                options: [
+                    'Não estruturado, Semiestruturado, Estruturado',
+                    'Não estruturado, Estruturado, Não estruturado',
+                    'Não estruturado, Estruturado, Semiestruturado',
+                    'Semiestruturado, Estruturado, Semiestruturado'
+                ],
+                correctIndex: 2,
+                explanation: '<strong>Não estruturado, Estruturado, Semiestruturado:</strong> O áudio <code>.mp3</code> é dado bruto multimédia (<strong>não estruturado</strong>). Um <code>.csv</code> tabular uniforme e consistente mapeia diretamente para linhas e colunas fixas (<strong>estruturado</strong>). Já o <code>.xml</code> organiza os dados através de tags hierárquicas flexíveis (<strong>semiestruturado</strong>).'
+            },
+
+            // --- TÓPICO 4: QUALIDADE DE DADOS (Validade, Completude, Consistência) ---
+            {
+                id: 10,
+                topic: 'qualidade',
+                topicLabel: '4. Validade, Completude e Consistência',
+                difficulty: 'Nível Exame',
+                question: 'Numa auditoria a uma tabela de utilizadores, detetaram-se três anomalias distintas. Qual é a correspondência correta entre cada anomalia e a respetiva dimensão de qualidade de dados?',
+                code: `Anomalia X: data_nascimento = "2005-04-12" e data_registo = "2001-09-10" (registado 4 anos antes de nascer)\nAnomalia Y: campo idade = -7\nAnomalia Z: 18% dos registos têm o campo obrigatório telemovel a NULL`,
+                options: [
+                    'X: Validade | Y: Consistência | Z: Completude',
+                    'X: Consistência | Y: Validade | Z: Completude',
+                    'X: Completude | Y: Validade | Z: Consistência',
+                    'X: Consistência | Y: Completude | Z: Validade'
+                ],
+                correctIndex: 1,
+                explanation: '<strong>X: Consistência, Y: Validade, Z: Completude:</strong><br>• <strong>Consistência (X):</strong> Cada data isolada é válida, mas entram em contradição lógica entre si.<br>• <strong>Validade (Y):</strong> O valor <code>-7</code> viola a regra de domínio/intervalo permitido para uma idade (<code>>= 0</code>).<br>• <strong>Completude (Z):</strong> Faltam dados obrigatórios (valores <code>NULL</code> ou em branco).'
+            },
+            {
+                id: 11,
+                topic: 'qualidade',
+                topicLabel: '4. Validade, Completude e Consistência',
+                difficulty: 'Rasteira Clássica',
+                question: 'Num sistema empresarial, o cliente <code>ID_402</code> surge na tabela <code>Vendas</code> com o país <code>"Portugal"</code>, mas na tabela <code>Faturacao</code> o mesmo cliente surge com país <code>"Espanha"</code> e com um NIF português de apenas 5 dígitos (<code>12345</code>). Que dois problemas estão presentes aqui, respetivamente?',
+                code: null,
+                options: [
+                    'Completude e consistência.',
+                    'Validade e completude.',
+                    'Consistência e validade.',
+                    'Dois problemas de completude.'
+                ],
+                correctIndex: 2,
+                explanation: '<strong>Consistência e validade:</strong> A divergência de país para o mesmo cliente <code>ID_402</code> entre duas tabelas do sistema é um problema de <strong>consistência</strong> (informação contraditória entre fontes). Já um NIF português com apenas 5 dígitos (em vez de 9 dígitos com dígito de controlo) viola as regras de formato/domínio, sendo um problema de <strong>validade</strong>.'
+            },
+            {
+                id: 12,
+                topic: 'qualidade',
+                topicLabel: '4. Validade, Completude e Consistência',
+                difficulty: 'Atenção ao Detalhe',
+                question: 'Num formulário de encomenda online, um utilizador preenche o campo numérico <code>codigo_postal</code> com o texto <code>"N/A"</code> para conseguir submeter o formulário. Porque é que este registo representa um problema de <strong>Validade</strong> e não de <strong>Completude</strong>?',
+                code: null,
+                options: [
+                    'Porque o problema ocorreu apenas numa tabela e não em duas tabelas diferentes.',
+                    'Porque o campo não está ausente (não é NULL nem vazio), mas o valor presente viola o tipo de dados e o formato de domínio esperados.',
+                    'Porque problemas de completude só se aplicam a chaves primárias numéricas.',
+                    'Porque "N/A" contradiz o campo da morada escrita anteriormente.'
+                ],
+                correctIndex: 1,
+                explanation: 'Esta é uma rasteira muito comum na limpeza de dados: do ponto de vista técnico da base de dados, o campo está preenchido (não é <code>NULL</code>), logo passa numa verificação ingénua de <strong>completude</strong>. No entanto, <code>"N/A"</code> não respeita a máscara/formato de um código postal (<code>XXXX-XXX</code>), configurando uma falha de <strong>validade</strong>.'
+            }
+        ];
+
+        // Mapeamento dos 4 tópicos exatos da checklist do utilizador
+        const CHECKLIST_ITEMS = [
+            {
+                topic: 'variaveis',
+                text: 'Classifico uma variável como nominal, ordinal, discreta ou contínua.'
+            },
+            {
+                topic: 'escalas',
+                text: 'Explico porque °C é de intervalo e kg é de proporção.'
+            },
+            {
+                topic: 'estrutura',
+                text: 'Classifico JSON, tabela SQL e fotografias como semiestruturado, estruturado e não estruturado.'
+            },
+            {
+                topic: 'qualidade',
+                text: 'Dou um exemplo de problema de validade, de completude e de consistência.'
+            }
+        ];
+
+        // Estado Global da Aplicação
+        const state = {
+            selectedTopic: 'all',
+            shuffle: false,
+            activeQuestions: [],
+            currentIndex: 0,
+            selectedOptionIndex: null,
+            isAnswered: false,
+            streak: 0,
+            bestStreak: 0,
+            history: [] // { questionId, topic, isCorrect, chosenIndex }
+        };
+
+        // Referências DOM
+        const els = {
+            streakCount: document.getElementById('streak-count'),
+            streakBadge: document.getElementById('streak-badge'),
+            scoreCount: document.getElementById('score-count'),
+            answeredTotal: document.getElementById('answered-total'),
+            topicFilters: document.getElementById('topic-filters'),
+            shuffleToggle: document.getElementById('shuffle-toggle'),
+            shuffleLabel: document.getElementById('shuffle-label'),
+            controlsBar: document.getElementById('controls-bar'),
+            quizView: document.getElementById('quiz-view'),
+            resultsView: document.getElementById('results-view'),
+            questionCounter: document.getElementById('question-counter'),
+            topicTag: document.getElementById('topic-tag'),
+            progressBar: document.getElementById('progress-bar'),
+            difficultyBadge: document.getElementById('difficulty-badge'),
+            questionText: document.getElementById('question-text'),
+            questionCodeBlock: document.getElementById('question-code-block'),
+            optionsContainer: document.getElementById('options-container'),
+            feedbackBox: document.getElementById('feedback-box'),
+            feedbackIcon: document.getElementById('feedback-icon'),
+            feedbackTitle: document.getElementById('feedback-title'),
+            feedbackExplanation: document.getElementById('feedback-explanation'),
+            hintStatus: document.getElementById('hint-status'),
+            nextBtn: document.getElementById('next-btn'),
+            nextBtnText: document.getElementById('next-btn-text'),
+            // Resultados
+            finalPercentage: document.getElementById('final-percentage'),
+            finalFraction: document.getElementById('final-fraction'),
+            finalBestStreak: document.getElementById('final-best-streak'),
+            resultSubtitle: document.getElementById('result-subtitle'),
+            checklistSummary: document.getElementById('checklist-summary'),
+            retryMissedBtn: document.getElementById('retry-missed-btn'),
+            retryMissedLabel: document.getElementById('retry-missed-label'),
+            restartAllBtn: document.getElementById('restart-all-btn'),
+            toggleReviewBtn: document.getElementById('toggle-review-btn'),
+            reviewList: document.getElementById('review-list')
+        };
+
+        // Utilitário para baralhar arrays (Fisher-Yates)
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        // Inicializar ou reiniciar uma sessão de quiz
+        function startSession(customQuestions = null) {
+            let pool;
+            if (customQuestions) {
+                pool = customQuestions;
+            } else if (state.selectedTopic === 'all') {
+                pool = [...QUESTIONS_DB];
+            } else {
+                pool = QUESTIONS_DB.filter(q => q.topic === state.selectedTopic);
+            }
+
+            if (state.shuffle) {
+                pool = shuffleArray(pool);
+            }
+
+            state.activeQuestions = pool;
+            state.currentIndex = 0;
+            state.selectedOptionIndex = null;
+            state.isAnswered = false;
+            state.streak = 0;
+            state.bestStreak = 0;
+            state.history = [];
+
+            // Alternar vistas
+            els.resultsView.classList.add('hidden');
+            els.reviewList.classList.add('hidden');
+            els.toggleReviewBtn.textContent = 'Ver Resumo das Respostas';
+            els.quizView.classList.remove('hidden');
+            els.controlsBar.classList.remove('hidden');
+
+            updateTopCounters();
+            renderQuestion();
+        }
+
+        // Atualizar contadores do cabeçalho
+        function updateTopCounters() {
+            const correctCount = state.history.filter(h => h.isCorrect).length;
+            els.scoreCount.textContent = correctCount;
+            els.answeredTotal.textContent = `/${state.history.length}`;
+            els.streakCount.textContent = state.streak;
+
+            if (state.streak >= 3) {
+                els.streakBadge.classList.remove('border-slate-700/70', 'text-slate-300');
+                els.streakBadge.classList.add('border-amber-500/50', 'bg-amber-500/10', 'text-amber-300');
+            } else {
+                els.streakBadge.classList.add('border-slate-700/70', 'text-slate-300');
+                els.streakBadge.classList.remove('border-amber-500/50', 'bg-amber-500/10', 'text-amber-300');
+            }
+        }
+
+        // Renderizar a pergunta atual
+        function renderQuestion() {
+            const q = state.activeQuestions[state.currentIndex];
+            const total = state.activeQuestions.length;
+            state.selectedOptionIndex = null;
+            state.isAnswered = false;
+
+            // Atualizar progresso
+            els.questionCounter.textContent = `Pergunta ${state.currentIndex + 1} de ${total}`;
+            els.topicTag.textContent = q.topicLabel;
+            const pct = ((state.currentIndex + 1) / total) * 100;
+            els.progressBar.style.width = `${pct}%`;
+
+            // Dificuldade e enunciado
+            els.difficultyBadge.textContent = `⚡ ${q.difficulty}`;
+            els.questionText.innerHTML = q.question;
+
+            // Bloco de código/contexto opcional
+            if (q.code) {
+                els.questionCodeBlock.textContent = q.code;
+                els.questionCodeBlock.classList.remove('hidden');
+            } else {
+                els.questionCodeBlock.classList.add('hidden');
+            }
+
+            // Ocultar feedback e bloquear botão Seguinte
+            els.feedbackBox.classList.add('hidden');
+            els.hintStatus.textContent = 'Seleciona uma opção para validar.';
+            els.nextBtn.disabled = true;
+            els.nextBtn.className = 'px-5 py-2.5 rounded-xl font-semibold text-sm transition-all flex items-center gap-2 bg-slate-800 text-slate-500 cursor-not-allowed';
+            els.nextBtnText.textContent = (state.currentIndex === total - 1) ? 'Ver Diagnóstico Final' : 'Próxima Pergunta';
+
+            // Gerar botões das 4 opções
+            const letters = ['A', 'B', 'C', 'D'];
+            els.optionsContainer.innerHTML = '';
+
+            q.options.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.dataset.index = idx;
+                btn.className = 'option-card w-full text-left p-4 rounded-xl border border-slate-800 bg-slate-950/60 hover:bg-slate-800/70 hover:border-slate-700 transition-all flex items-start gap-3.5 group focus:outline-none focus:ring-2 focus:ring-indigo-500/50';
+                btn.innerHTML = `
+                    <span class="option-letter w-7 h-7 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 group-hover:border-indigo-500/50 group-hover:text-indigo-300 font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 transition-colors">
+                        ${letters[idx]}
+                    </span>
+                    <span class="text-sm sm:text-base text-slate-200 leading-snug flex-1">${optText}</span>
+                `;
+                btn.addEventListener('click', () => handleSelectOption(idx));
+                els.optionsContainer.appendChild(btn);
+            });
+        }
+
+        // Processar escolha do utilizador
+        function handleSelectOption(chosenIdx) {
+            if (state.isAnswered) return;
+            state.isAnswered = true;
+            state.selectedOptionIndex = chosenIdx;
+
+            const q = state.activeQuestions[state.currentIndex];
+            const isCorrect = chosenIdx === q.correctIndex;
+
+            // Atualizar estatísticas e histórico
+            if (isCorrect) {
+                state.streak += 1;
+                if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+            } else {
+                state.streak = 0;
+            }
+
+            state.history.push({
+                question: q,
+                chosenIndex: chosenIdx,
+                isCorrect
+            });
+
+            updateTopCounters();
+
+            // Estilizar opções após resposta
+            const optionBtns = els.optionsContainer.querySelectorAll('.option-card');
+            optionBtns.forEach((btn, idx) => {
+                btn.disabled = true;
+                btn.classList.remove('hover:bg-slate-800/70', 'hover:border-slate-700');
+                const letterSpan = btn.querySelector('.option-letter');
+
+                if (idx === q.correctIndex) {
+                    btn.classList.remove('border-slate-800', 'bg-slate-950/60');
+                    btn.classList.add('border-emerald-500/60', 'bg-emerald-500/10');
+                    letterSpan.classList.remove('bg-slate-900', 'border-slate-700', 'text-slate-300');
+                    letterSpan.classList.add('bg-emerald-500', 'border-emerald-400', 'text-slate-950');
+                    letterSpan.textContent = '✓';
+                } else if (idx === chosenIdx && !isCorrect) {
+                    btn.classList.remove('border-slate-800', 'bg-slate-950/60');
+                    btn.classList.add('border-rose-500/60', 'bg-rose-500/10');
+                    letterSpan.classList.remove('bg-slate-900', 'border-slate-700', 'text-slate-300');
+                    letterSpan.classList.add('bg-rose-500', 'border-rose-400', 'text-white');
+                    letterSpan.textContent = '✕';
+                } else {
+                    btn.classList.add('opacity-50');
+                }
+            });
+
+            // Mostrar caixa de explicação
+            els.feedbackBox.classList.remove('hidden', 'border-emerald-500/30', 'bg-emerald-950/30', 'border-rose-500/30', 'bg-rose-950/30');
+            els.feedbackIcon.classList.remove('bg-emerald-500/20', 'text-emerald-400', 'bg-rose-500/20', 'text-rose-400');
+
+            if (isCorrect) {
+                els.feedbackBox.classList.add('border-emerald-500/30', 'bg-emerald-950/25');
+                els.feedbackIcon.classList.add('bg-emerald-500/20', 'text-emerald-400');
+                els.feedbackIcon.textContent = '✓';
+                els.feedbackTitle.textContent = 'Excelente! Acertaste.';
+                els.feedbackTitle.className = 'font-bold text-sm sm:text-base mb-1 text-emerald-300';
+            } else {
+                els.feedbackBox.classList.add('border-rose-500/30', 'bg-rose-950/25');
+                els.feedbackIcon.classList.add('bg-rose-500/20', 'text-rose-400');
+                els.feedbackIcon.textContent = '!';
+                els.feedbackTitle.textContent = 'Atenção à rasteira!';
+                els.feedbackTitle.className = 'font-bold text-sm sm:text-base mb-1 text-rose-300';
+            }
+
+            els.feedbackExplanation.innerHTML = q.explanation;
+
+            // Ativar botão Seguinte
+            els.hintStatus.textContent = 'Lê a explicação e avança quando estiveres pronto.';
+            els.nextBtn.disabled = false;
+            els.nextBtn.className = 'px-5 py-2.5 rounded-xl font-semibold text-sm transition-all flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-950/50 cursor-pointer';
+        }
+
+        // Avançar para a próxima pergunta ou mostrar resultados
+        function handleNext() {
+            if (!state.isAnswered) return;
+
+            if (state.currentIndex < state.activeQuestions.length - 1) {
+                state.currentIndex += 1;
+                renderQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        // Mostrar ecrã final com a checklist "Já sei fazer?" preenchida
+        function showResults() {
+            els.quizView.classList.add('hidden');
+            els.controlsBar.classList.add('hidden');
+            els.resultsView.classList.remove('hidden');
+
+            const total = state.history.length;
+            const correct = state.history.filter(h => h.isCorrect).length;
+            const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+
+            els.finalPercentage.textContent = `${pct}%`;
+            els.finalFraction.textContent = `${correct}/${total}`;
+            els.finalBestStreak.textContent = state.bestStreak;
+
+            if (pct >= 85) {
+                els.resultSubtitle.textContent = 'Domínio sólido! Estás pronto para perguntas de exame sobre estes temas.';
+            } else if (pct >= 60) {
+                els.resultSubtitle.textContent = 'Bom caminho, mas caíste em algumas rasteiras. Revê os pontos assinalados abaixo.';
+            } else {
+                els.resultSubtitle.textContent = 'Vale a pena consolidar os conceitos antes do teste. Usa o botão para repetir as falhadas.';
+            }
+
+            // Construir checklist dos 4 tópicos
+            els.checklistSummary.innerHTML = '';
+            CHECKLIST_ITEMS.forEach(item => {
+                const topicAttempts = state.history.filter(h => h.question.topic === item.topic);
+                const topicCorrect = topicAttempts.filter(h => h.isCorrect).length;
+                const topicTotal = topicAttempts.length;
+
+                let statusBadge = '';
+                let boxVisual = '';
+                let rowStyle = '';
+
+                if (topicTotal === 0) {
+                    // Caso o utilizador tenha filtrado apenas 1 tópico
+                    statusBadge = `<span class="text-xs px-2.5 py-1 rounded-md bg-slate-800 text-slate-400 font-medium">Não testado</span>`;
+                    boxVisual = `<div class="w-5 h-5 rounded border border-slate-700 bg-slate-900 shrink-0"></div>`;
+                    rowStyle = 'border-slate-800 bg-slate-950/40 text-slate-400';
+                } else {
+                    const ratio = topicCorrect / topicTotal;
+                    if (ratio >= 0.66) {
+                        statusBadge = `<span class="text-xs px-2.5 py-1 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-semibold">✅ Dominado (${topicCorrect}/${topicTotal})</span>`;
+                        boxVisual = `<div class="w-5 h-5 rounded bg-emerald-500 text-slate-950 flex items-center justify-center font-bold text-xs shrink-0">✓</div>`;
+                        rowStyle = 'border-emerald-500/30 bg-emerald-950/15 text-slate-100';
+                    } else {
+                        statusBadge = `<span class="text-xs px-2.5 py-1 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold">⚠️ Rever (${topicCorrect}/${topicTotal})</span>`;
+                        boxVisual = `<div class="w-5 h-5 rounded border-2 border-amber-400/70 bg-slate-900 shrink-0"></div>`;
+                        rowStyle = 'border-amber-500/30 bg-amber-950/15 text-slate-200';
+                    }
+                }
+
+                const row = document.createElement('div');
+                row.className = `p-3.5 sm:p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${rowStyle}`;
+                row.innerHTML = `
+                    <div class="flex items-start sm:items-center gap-3">
+                        ${boxVisual}
+                        <span class="text-sm font-medium leading-snug">${item.text}</span>
+                    </div>
+                    <div class="self-end sm:self-auto shrink-0">${statusBadge}</div>
+                `;
+                els.checklistSummary.appendChild(row);
+            });
+
+            // Botão "Repetir apenas as que errei"
+            const missed = state.history.filter(h => !h.isCorrect).map(h => h.question);
+            if (missed.length > 0) {
+                els.retryMissedBtn.classList.remove('hidden');
+                els.retryMissedLabel.textContent = `Repetir apenas as que errei (${missed.length})`;
+                els.retryMissedBtn.onclick = () => startSession(missed);
+            } else {
+                els.retryMissedBtn.classList.add('hidden');
+            }
+
+            // Construir lista de revisão completa
+            const letters = ['A', 'B', 'C', 'D'];
+            els.reviewList.innerHTML = '';
+            state.history.forEach((entry, index) => {
+                const q = entry.question;
+                const card = document.createElement('div');
+                card.className = `p-4 rounded-xl border ${entry.isCorrect ? 'border-slate-800 bg-slate-900/60' : 'border-rose-500/30 bg-rose-950/10'}`;
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <span class="text-xs font-semibold text-slate-400">${index + 1}. ${q.topicLabel}</span>
+                        <span class="text-xs font-bold ${entry.isCorrect ? 'text-emerald-400' : 'text-rose-400'}">
+                            ${entry.isCorrect ? '✓ Correta' : '✕ Errada'}
+                        </span>
+                    </div>
+                    <p class="text-sm font-medium text-white mb-2">${q.question}</p>
+                    <div class="text-xs space-y-1 text-slate-300">
+                        <div>Tua resposta: <strong class="${entry.isCorrect ? 'text-emerald-300' : 'text-rose-300'}">${letters[entry.chosenIndex]}) ${q.options[entry.chosenIndex]}</strong></div>
+                        ${!entry.isCorrect ? `<div>Resposta certa: <strong class="text-emerald-300">${letters[q.correctIndex]}) ${q.options[q.correctIndex]}</strong></div>` : ''}
+                    </div>
+                `;
+                els.reviewList.appendChild(card);
+            });
+        }
+
+        // Eventos dos Filtros de Tópico
+        els.topicFilters.addEventListener('click', (e) => {
+            const btn = e.target.closest('.topic-btn');
+            if (!btn) return;
+
+            state.selectedTopic = btn.dataset.topic;
+
+            // Atualizar visual dos botões
+            els.topicFilters.querySelectorAll('.topic-btn').forEach(b => {
+                b.className = 'topic-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-slate-900 text-slate-300 border border-slate-800 hover:border-slate-700 hover:text-white';
+            });
+            btn.className = 'topic-btn active px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-indigo-600 text-white shadow-sm shadow-indigo-950';
+
+            startSession();
+        });
+
+        // Alternar modo baralhado
+        els.shuffleToggle.addEventListener('click', () => {
+            state.shuffle = !state.shuffle;
+            if (state.shuffle) {
+                els.shuffleLabel.textContent = 'Baralhado';
+                els.shuffleToggle.classList.add('border-indigo-500/50', 'text-indigo-300', 'bg-indigo-500/10');
+            } else {
+                els.shuffleLabel.textContent = 'Ordem Fixa';
+                els.shuffleToggle.classList.remove('border-indigo-500/50', 'text-indigo-300', 'bg-indigo-500/10');
+            }
+            startSession();
+        });
+
+        // Eventos dos botões de ação
+        els.nextBtn.addEventListener('click', handleNext);
+        els.restartAllBtn.addEventListener('click', () => startSession());
+        els.toggleReviewBtn.addEventListener('click', () => {
+            const isHidden = els.reviewList.classList.toggle('hidden');
+            els.toggleReviewBtn.textContent = isHidden ? 'Ver Resumo das Respostas' : 'Ocultar Resumo das Respostas';
+        });
+
+        // Atalhos de Teclado (A-D ou 1-4 para escolher; Enter para avançar)
+        document.addEventListener('keydown', (e) => {
+            if (els.quizView.classList.contains('hidden')) return;
+
+            const key = e.key.toUpperCase();
+            const map = { 'A': 0, '1': 0, 'B': 1, '2': 1, 'C': 2, '3': 2, 'D': 3, '4': 3 };
+
+            if (key in map && !state.isAnswered) {
+                handleSelectOption(map[key]);
+            } else if (e.key === 'Enter' && state.isAnswered) {
+                e.preventDefault();
+                handleNext();
+            }
+        });
+
+        // Arrancar o teste no carregamento
+        window.addEventListener('DOMContentLoaded', () => {
+            startSession();
+        });
+    </script>
+</body>
+</html>
