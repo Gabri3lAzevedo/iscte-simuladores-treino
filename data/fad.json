@@ -48,5 +48,18 @@
     "caminho": "simuladores/fad/teste_moodle/FAD_TesteExemplo_30perg_simulador.html",
     "storageKey": "moodle_fad_teste_exemplo_30_attempts",
     "suportaDarkMode": true
+  },
+  {
+    "id": "fad-teste1-diagn-stico-m-dulo-3-estat-stica-descritiva-outliers",
+    "titulo": "Diagnóstico Módulo 3 — Estatística Descritiva & Outliers",
+    "teste": "Teste 1",
+    "unidades": "modulo3",
+    "tipo": "Treino",
+    "autor": "Luís",
+    "authorId": "a1fb0d7b-86b5-4aec-b902-3ce106cd6943",
+    "numPerguntas": 0,
+    "caminho": "simuladores/fad/teste1/diagn_stico_m_dulo_3_estat_stica_descritiva_outliers.html",
+    "storageKey": "sim_fad_diagn-stico-m-dulo-3-estat-stica-descritiva-outliers",
+    "suportaDarkMode": false
   }
 ]

@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="pt-PT" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diagnóstico Módulo 3 — Estatística Descritiva & Outliers</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tipografia Inter & JetBrains Mono (estilo Linear / Notion) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.22s ease-out forwards',
+                        'slide-up': 'slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideUp: {
+                            '0%': { opacity: '0', transform: 'translateY(8px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Formatação limpa para símbolos estatísticos como x̄ */
+        .xbar {
+            text-decoration: overline;
+            text-decoration-thickness: 1.5px;
+        }
+    </style>
+</head>
+<body class="bg-[#0b0d12] text-[#f3f4f6] min-h-screen flex flex-col antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+
+    <!-- Cabeçalho Fixo Estilo Linear/Notion -->
+    <header class="border-b border-[#232732] bg-[#111318]/90 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Identidade do Módulo -->
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-indigo-500/15 border border-indigo-500/35 flex items-center justify-center text-indigo-400 font-mono font-bold text-sm shadow-inner">
+                    M3
+                </div>
+                <div>
+                    <h1 class="text-sm sm:text-base font-bold tracking-tight text-white leading-tight">
+                        Diagnóstico Módulo 3 — <span class="text-indigo-400">Estatística &amp; Outliers</span>
+                    </h1>
+                    <p class="text-[11px] sm:text-xs text-[#9ca3af]">
+                        Parte A (Qui 26) &amp; Parte B (Sex 27) • 15 Questões de Exame
+                    </p>
+                </div>
+            </div>
+
+            <!-- Placar ao Vivo + Botão Calculadora/Rascunho -->
+            <div class="flex items-center gap-2 sm:gap-2.5 text-xs">
+                <div id="streak-badge" class="px-2.5 py-1.5 rounded-lg bg-[#161922] border border-[#262b38] text-[#9ca3af] font-medium flex items-center gap-1.5 transition-all">
+                    <span>🔥</span>
+                    <span class="hidden sm:inline">Série:</span>
+                    <strong id="streak-count" class="text-white font-mono">0</strong>
+                </div>
+
+                <div class="px-2.5 py-1.5 rounded-lg bg-[#161922] border border-[#262b38] text-[#9ca3af] font-medium flex items-center gap-1.5">
+                    <span>🎯</span>
+                    <strong id="score-count" class="text-emerald-400 font-mono">0</strong>
+                    <span class="text-[#6b7280]">/</span>
+                    <span id="answered-total" class="text-white font-mono">0</span>
+                </div>
+
+                <button type="button" id="toggle-calc-btn" class="px-3 py-1.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/35 font-semibold transition-all flex items-center gap-1.5" title="Abrir/Fechar Calculadora e Rascunho">
+                    <span>🧮</span>
+                    <span>Calculadora</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Painel Recolhível: Rascunho / Calculadora Rápida (Canto Superior Direito) -->
+        <div id="calc-drawer" class="hidden max-w-5xl mx-auto px-4 sm:px-6 relative">
+            <div class="sm:w-96 w-full sm:ml-auto mt-2 mb-3 p-4 rounded-2xl bg-[#161922] border border-[#2e3444] shadow-2xl shadow-black/70 animate-slide-up">
+                <div class="flex items-center justify-between pb-2.5 mb-3 border-b border-[#232732]">
+                    <div class="flex items-center gap-2">
+                        <span class="text-sm">🧮</span>
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-white">Rascunho &amp; Calculadora Rápida</h2>
+                    </div>
+                    <button type="button" id="close-calc-btn" class="text-xs text-[#9ca3af] hover:text-white px-2 py-0.5 rounded hover:bg-[#232732] transition-colors">
+                        Fechar ✕
+                    </button>
+                </div>
+
+                <!-- Expressão Matemática -->
+                <div class="space-y-2">
+                    <div class="flex gap-1.5">
+                        <input type="text" id="calc-input" placeholder="Ex: sqrt(10) ou 2/(1/60 + 1/30)" class="flex-1 bg-[#0b0d12] border border-[#2a303d] focus:border-indigo-500 rounded-lg px-3 py-2 text-xs font-mono text-white placeholder-[#6b7280] focus:outline-none">
+                        <button type="button" id="calc-eval-btn" class="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-mono text-xs font-bold transition-colors">
+                            =
+                        </button>
+                    </div>
+
+                    <!-- Teclas Rápidas -->
+                    <div class="grid grid-cols-6 gap-1 font-mono text-xs">
+                        <button type="button" data-insert="sqrt(" class="calc-key py-1.5 rounded bg-[#0b0d12] hover:bg-[#232732] border border-[#232732] text-indigo-300">√(</button>
+                        <button type="button" data-insert="^2" class="calc-key py-1.5 rounded bg-[#0b0d12] hover:bg-[#232732] border border-[#232732] text-indigo-300">x²</button>
+                        <button type="button" data-insert="(" class="calc-key py-1.5 rounded bg-[#0b0d12] hover:bg-[#232732] border border-[#232732] text-[#d1d5db]">(</button>
+                        <button type="button" data-insert=")" class="calc-key py-1.5 rounded bg-[#0b0d12] hover:bg-[#232732] border border-[#232732] text-[#d1d5db]">)</button>
+                        <button type="button" data-insert="/" class="calc-key py-1.5 rounded bg-[#0b0d12] hover:bg-[#232732] border border-[#232732] text-[#d1d5db]">÷</button>
+                        <button type="button" id="calc-clear-btn" class="py-1.5 rounded bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-semibold">C</button>
+                    </div>
+
+                    <!-- Resultado Imediato -->
+                    <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-[#0b0d12] border border-[#232732] font-mono text-xs">
+                        <span class="text-[#9ca3af]">Resultado:</span>
+                        <strong id="calc-output" class="text-emerald-400 text-sm select-all">—</strong>
+                    </div>
+                </div>
+
+                <!-- Mini Rascunho para ordenar listas ou apontar desvios -->
+                <div class="mt-3 pt-3 border-t border-[#232732]">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="scratchpad-notes" class="text-[11px] font-semibold text-[#9ca3af]">Rascunho livre (cola números para ordenar):</label>
+                        <button type="button" id="sort-numbers-btn" class="text-[11px] px-2 py-0.5 rounded bg-[#232732] hover:bg-indigo-500/20 text-indigo-300 font-mono transition-colors" title="Ordenar números escritos no rascunho">
+                            Ordenar ↑
+                        </button>
+                    </div>
+                    <textarea id="scratchpad-notes" rows="2" placeholder="Ex: 14, 22, 18, 95, 20, 18, 25" class="w-full bg-[#0b0d12] border border-[#2a303d] focus:border-indigo-500 rounded-lg px-2.5 py-1.5 text-xs font-mono text-[#e5e7eb] placeholder-[#6b7280] focus:outline-none resize-none"></textarea>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col justify-between">
+
+        <!-- Barra de Filtros por Parte (A/B), Tópicos da Checklist e Baralhar -->
+        <section id="controls-bar" class="mb-6 space-y-2.5">
+            <!-- Linha 1: Grupos Gerais (Todas, Parte A, Parte B) + Baralhar -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar por módulo ou parte">
+                    <button type="button" data-filter="all" class="filter-btn active px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-indigo-600 text-white shadow-sm">
+                        Todas (15)
+                    </button>
+                    <button type="button" data-filter="parteA" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-[#161922] text-[#9ca3af] border border-[#262b38] hover:border-indigo-500/40 hover:text-white">
+                        Parte A • Qui 26 (9)
+                    </button>
+                    <button type="button" data-filter="parteB" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-[#161922] text-[#9ca3af] border border-[#262b38] hover:border-indigo-500/40 hover:text-white">
+                        Parte B • Sex 27 (6)
+                    </button>
+                </div>
+
+                <button type="button" id="shuffle-toggle" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#161922] text-[#9ca3af] border border-[#262b38] hover:border-indigo-500/40 hover:text-white transition-all flex items-center gap-1.5">
+                    <span>🔀</span>
+                    <span id="shuffle-label">Baralhar: Off</span>
+                </button>
+            </div>
+
+            <!-- Linha 2: Os 5 Tópicos Específicos da Checklist -->
+            <div class="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por tópico específico">
+                <button type="button" data-filter="centro" class="filter-btn px-2.5 py-1 rounded-md text-[11px] font-medium transition-all bg-[#111318] text-[#9ca3af] border border-[#232732] hover:border-[#374151] hover:text-white">
+                    1. Média, Mediana &amp; Moda (3)
+                </button>
+                <button type="button" data-filter="variancia" class="filter-btn px-2.5 py-1 rounded-md text-[11px] font-medium transition-all bg-[#111318] text-[#9ca3af] border border-[#232732] hover:border-[#374151] hover:text-white">
+                    2. Variância &amp; Desvio em 5 Passos (3)
+                </button>
+                <button type="button" data-filter="iqr" class="filter-btn px-2.5 py-1 rounded-md text-[11px] font-medium transition-all bg-[#111318] text-[#9ca3af] border border-[#232732] hover:border-[#374151] hover:text-white">
+                    3. Quartis &amp; 1,5 × IQR (3)
+                </button>
+                <button type="button" data-filter="zscore" class="filter-btn px-2.5 py-1 rounded-md text-[11px] font-medium transition-all bg-[#111318] text-[#9ca3af] border border-[#232732] hover:border-[#374151] hover:text-white">
+                    4. Valor Z &amp; |Z| &gt; 3 (3)
+                </button>
+                <button type="button" data-filter="medias_esp" class="filter-btn px-2.5 py-1 rounded-md text-[11px] font-medium transition-all bg-[#111318] text-[#9ca3af] border border-[#232732] hover:border-[#374151] hover:text-white">
+                    5. Harmónica &amp; Geométrica (3)
+                </button>
+            </div>
+        </section>
+
+        <!-- Vista do Teste Ativo -->
+        <section id="quiz-view" class="animate-fade-in">
+            <!-- Barra de Progresso -->
+            <div class="mb-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[#9ca3af] mb-2">
+                    <span id="question-counter" class="font-semibold text-white">Pergunta 1 de 15</span>
+                    <div class="flex items-center gap-2">
+                        <span id="part-tag" class="px-2 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30 font-mono text-[11px] font-semibold">
+                            Parte A • Qui 26
+                        </span>
+                        <span id="topic-tag" class="px-2.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 font-medium text-[11px]">
+                            1. Média, Mediana &amp; Moda
+                        </span>
+                    </div>
+                </div>
+                <div class="w-full h-1.5 bg-[#161922] rounded-full overflow-hidden border border-[#232732]">
+                    <div id="progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-violet-500 rounded-full transition-all duration-300" style="width: 6.66%"></div>
+                </div>
+            </div>
+
+            <!-- Cartão Principal da Questão -->
+            <article class="bg-[#111318] border border-[#232732] rounded-2xl p-5 sm:p-7 shadow-2xl">
+                <!-- Cabeçalho do Cartão -->
+                <div class="flex items-center justify-between gap-2 mb-4">
+                    <span id="difficulty-badge" class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-md bg-amber-500/10 text-amber-300 border border-amber-500/25">
+                        ⚡ Rasteira de Exame
+                    </span>
+                    <span class="text-xs text-[#6b7280] hidden sm:inline">
+                        Teclado: <kbd class="px-1.5 py-0.5 bg-[#161922] border border-[#262b38] rounded text-[#d1d5db] font-mono">A</kbd>–<kbd class="px-1.5 py-0.5 bg-[#161922] border border-[#262b38] rounded text-[#d1d5db] font-mono">D</kbd> responder • <kbd class="px-1.5 py-0.5 bg-[#161922] border border-[#262b38] rounded text-[#d1d5db] font-mono">Enter</kbd> / <kbd class="px-1.5 py-0.5 bg-[#161922] border border-[#262b38] rounded text-[#d1d5db] font-mono">→</kbd> avançar
+                    </span>
+                </div>
+
+                <!-- Enunciado -->
+                <div id="question-text" class="text-base sm:text-[17px] font-semibold text-white leading-relaxed mb-4">
+                    <!-- Injetado via JS -->
+                </div>
+
+                <!-- Bloco de Dados / Fórmulas Opcional -->
+                <div id="question-code-block" class="hidden mb-5 p-4 rounded-xl bg-[#0b0d12] border border-[#232732] font-mono text-xs sm:text-sm text-[#e5e7eb] overflow-x-auto leading-relaxed">
+                    <!-- Injetado via JS -->
+                </div>
+
+                <!-- Opções (A, B, C, D) -->
+                <div id="options-container" class="space-y-2.5" role="radiogroup" aria-label="Opções de resposta">
+                    <!-- Gerado via JS -->
+                </div>
+
+                <!-- Caixa de Feedback Passo a Passo + Destaque da Armadilha -->
+                <div id="feedback-box" class="hidden mt-6 p-4 sm:p-5 rounded-xl border animate-slide-up">
+                    <div class="flex items-start gap-3.5">
+                        <div id="feedback-icon" class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 font-bold text-sm mt-0.5">
+                            ✓
+                        </div>
+                        <div class="flex-1 min-w-0 space-y-2.5">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h3 id="feedback-title" class="font-bold text-sm sm:text-base">
+                                    Correto!
+                                </h3>
+                                <span id="feedback-badge" class="text-[11px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-[#0b0d12] border border-[#262b38] text-[#9ca3af]">
+                                    Resolução Passo a Passo
+                                </span>
+                            </div>
+
+                            <!-- Resolução Matemática -->
+                            <div id="feedback-explanation" class="text-xs sm:text-sm leading-relaxed text-[#d1d5db] space-y-1.5">
+                                <!-- Injetado via JS -->
+                            </div>
+
+                            <!-- Destaque Explícito da Armadilha de Exame -->
+                            <div id="feedback-trap" class="p-3 rounded-lg bg-[#0b0d12]/90 border border-amber-500/25 text-xs text-amber-200/90 leading-relaxed">
+                                <!-- Injetado via JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Rodapé de Navegação -->
+                <div class="mt-6 pt-4 border-t border-[#232732] flex items-center justify-between gap-3">
+                    <span id="hint-status" class="text-xs text-[#9ca3af]">
+                        Seleciona uma opção para validar o cálculo.
+                    </span>
+                    <button type="button" id="next-btn" disabled class="px-5 py-2.5 rounded-xl font-semibold text-sm transition-all flex items-center gap-2 bg-[#1c202b] text-[#6b7280] cursor-not-allowed">
+                        <span id="next-btn-text">Próxima Pergunta</span>
+                        <span>→</span>
+                    </button>
+                </div>
+            </article>
+        </section>
+
+        <!-- Vista de Resultados Finais & Checklist "Já sei fazer?" -->
+        <section id="results-view" class="hidden animate-slide-up space-y-6">
+            <div class="bg-[#111318] border border-[#232732] rounded-2xl p-6 sm:p-8 shadow-2xl">
+                <!-- Cabeçalho do Relatório -->
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-[#232732]">
+                    <div>
+                        <span class="text-xs font-mono font-semibold uppercase tracking-wider text-indigo-400">Relatório Final • Módulo 3</span>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">Diagnóstico Concluído</h2>
+                        <p id="result-subtitle" class="text-sm text-[#9ca3af] mt-1">Verifica abaixo o teu desempenho por parte e o estado automático da tua checklist.</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-3 sm:gap-4 bg-[#0b0d12] px-5 py-3.5 rounded-2xl border border-[#232732] self-start lg:self-auto">
+                        <div class="text-center">
+                            <div id="final-percentage" class="text-2xl sm:text-3xl font-extrabold text-indigo-400 font-mono">0%</div>
+                            <div class="text-[11px] uppercase tracking-wider text-[#9ca3af] font-semibold">Global</div>
+                        </div>
+                        <div class="h-9 w-px bg-[#232732]"></div>
+                        <div class="text-center">
+                            <div id="final-fraction" class="text-lg sm:text-xl font-bold text-white font-mono">0/15</div>
+                            <div class="text-[11px] uppercase tracking-wider text-[#9ca3af] font-semibold">Acertos</div>
+                        </div>
+                        <div class="h-9 w-px bg-[#232732]"></div>
+                        <div class="text-center">
+                            <div id="final-best-streak" class="text-lg sm:text-xl font-bold text-amber-400 font-mono">0</div>
+                            <div class="text-[11px] uppercase tracking-wider text-[#9ca3af] font-semibold">Melhor Série</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Desempenho Dividido: Parte A (Qui 26) vs Parte B (Sex 27) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mt-6">
+                    <div class="p-4 rounded-xl bg-[#0b0d12] border border-[#232732] flex items-center justify-between">
+                        <div>
+                            <span class="text-[11px] font-mono uppercase tracking-wider text-violet-400 font-semibold">Parte A • Qui 26</span>
+                            <p class="text-xs text-[#9ca3af] mt-0.5">Média, mediana, moda, variância, desvio padrão e IQR</p>
+                        </div>
+                        <div class="text-right font-mono">
+                            <div id="part-a-score" class="text-lg font-bold text-white">—</div>
+                            <div id="part-a-pct" class="text-xs text-[#9ca3af]">—</div>
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-xl bg-[#0b0d12] border border-[#232732] flex items-center justify-between">
+                        <div>
+                            <span class="text-[11px] font-mono uppercase tracking-wider text-indigo-400 font-semibold">Parte B • Sex 27</span>
+                            <p class="text-xs text-[#9ca3af] mt-0.5">Valor Z, outliers (|Z| &gt; 3), média harmónica e geométrica</p>
+                        </div>
+                        <div class="text-right font-mono">
+                            <div id="part-b-score" class="text-lg font-bold text-white">—</div>
+                            <div id="part-b-pct" class="text-xs text-[#9ca3af]">—</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Checklist Exata do Utilizador: "Já sei fazer?" -->
+                <div class="mt-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <h3 class="text-lg font-bold text-white">Já sei fazer?</h3>
+                        <span class="text-xs text-[#9ca3af]">Preenchido automaticamente se acertares ≥ 2/3 no tópico</span>
+                    </div>
+                    <div id="checklist-summary" class="space-y-2.5">
+                        <!-- Os 5 itens da checklist são renderizados aqui -->
+                    </div>
+                </div>
+
+                <!-- Botões de Ação -->
+                <div class="mt-7 pt-5 border-t border-[#232732] flex flex-wrap items-center gap-3">
+                    <button type="button" id="retry-missed-btn" class="hidden px-4 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/35 font-semibold text-sm transition-all flex items-center gap-2">
+                        <span>🎯</span>
+                        <span id="retry-missed-label">Treinar apenas as que errei (0)</span>
+                    </button>
+                    <button type="button" id="restart-all-btn" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition-all shadow-lg flex items-center gap-2">
+                        <span>↻</span>
+                        <span>Recomeçar Tudo</span>
+                    </button>
+                    <button type="button" id="toggle-review-btn" class="px-4 py-2.5 rounded-xl bg-[#0b0d12] hover:bg-[#1a1e29] text-white border border-[#232732] font-medium text-sm transition-all sm:ml-auto">
+                        Ver Revisão das Respostas
+                    </button>
+                </div>
+            </div>
+
+            <!-- Lista de Revisão Detalhada (Oculta por defeito) -->
+            <div id="review-list" class="hidden space-y-3">
+                <!-- Preenchido via JS -->
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-4 text-center text-xs text-[#6b7280]">
+        Dica: Usa a <span class="text-[#9ca3af] font-mono">Calculadora</span> no topo para raízes quadradas e frações • Teclas <span class="text-[#9ca3af] font-mono">A–D</span> para responder e <span class="text-[#9ca3af] font-mono">Enter</span> para avançar.
+    </footer>
+
+    <script>
+        /**
+         * Banco de 15 Perguntas Desafiadoras de Nível Universitário (pt-PT)
+         * Módulo 3: Parte A (9 questões) e Parte B (6 questões)
+         */
+        const QUESTIONS_DB = [
+            // =========================================================================
+            // TÓPICO 1 [PARTE A]: Média, Mediana, Moda & Escolha da Medida de Centro (3)
+            // =========================================================================
+            {
+                id: 1,
+                part: 'parteA',
+                partLabel: 'Parte A • Qui 26',
+                topic: 'centro',
+                topicLabel: '1. Média, Mediana & Moda',
+                difficulty: 'Rasteira de Ordenação',
+                question: 'Considera o seguinte conjunto de dados <strong>não ordenado</strong> recolhido numa amostra: <code>[14, 22, 18, 95, 20, 18, 25]</code>. Calcula a <strong>mediana</strong>, a <strong>moda</strong> e indica a sua relação correta com a <strong>média aritmética</strong>.',
+                code: `Amostra bruta (n = 7): [ 14,  22,  18,  95,  20,  18,  25 ]`,
+                options: [
+                    'Mediana = 95, Moda = 18 e Média ≈ 30,29 (Média < Mediana).',
+                    'Mediana = 20, Moda = 18 e Média ≈ 30,29 (Média > Mediana).',
+                    'Mediana = 20, Moda = 18 e Média = 20,00 (Distribuição simétrica).',
+                    'Mediana = 19, Moda = 18 e Média ≈ 30,29 (Média > Mediana).'
+                ],
+                correctIndex: 1,
+                explanation: `
+                    <div><strong>1. Ordenar os dados:</strong> <code>[14, 18, 18, <strong>20</strong>, 22, 25, 95]</code>.</div>
+                    <div><strong>2. Mediana:</strong> Como <code>n = 7</code> (ímpar), o elemento central é o 4.º valor ordenado = <strong>20</strong>.</div>
+                    <div><strong>3. Moda:</strong> O valor mais frequente é <strong>18</strong> (ocorre 2 vezes).</div>
+                    <div><strong>4. Média (<span class="xbar">x</span>):</strong> <code>(14 + 18 + 18 + 20 + 22 + 25 + 95) / 7 = 212 / 7 ≈ <strong>30,29</strong></code>. Como existe um outlier alto (95), a média é puxada para cima (<code>30,29 &gt; 20</code>).</div>
+                `,
+                trap: '⚠️ <strong>Armadilha clássica:</strong> Pegar diretamente no 4.º número da lista original sem a ordenar primeiro daria <code>95</code> (justamente o outlier!). Ordena sempre antes de calcular a mediana.'
+            },
+            {
+                id: 2,
+                part: 'parteA',
+                partLabel: 'Parte A • Qui 26',
+                topic: 'centro',
+                topicLabel: '1. Média, Mediana & Moda',
+                difficulty: 'n Par & Assimetria',
+                question: 'Monitorizaram-se 6 tempos de resposta (em ms) de um microserviço: <code>[120, 115, 130, 125, 140, 980]</code>. Qual é o valor da <strong>mediana</strong>, o da <strong>média</strong> e qual a medida mais adequada para reportar o tempo de resposta típico?',
+                code: `Latências registadas (ms, n = 6): [ 120,  115,  130,  125,  140,  980 ]`,
+                options: [
+                    'Mediana = 127,5 ms; Média ≈ 268,3 ms; usar a Mediana devido à assimetria positiva (à direita).',
+                    'Mediana = 127,5 ms; Média ≈ 268,3 ms; usar a Média porque aproveita todos os 6 valores.',
+                    'Mediana = 125,0 ms; Média ≈ 268,3 ms; usar a Mediana devido à assimetria negativa (à esquerda).',
+                    'Mediana = 130,0 ms; Média ≈ 245,0 ms; usar a Moda.'
+                ],
+                correctIndex: 0,
+                explanation: `
+                    <div><strong>1. Ordenar (n = 6, par):</strong> <code>[115, 120, <strong>125, 130</strong>, 140, 980]</code>.</div>
+                    <div><strong>2. Mediana:</strong> Média aritmética dos dois valores centrais (3.º e 4.º): <code>(125 + 130) / 2 = <strong>127,5 ms</strong></code>.</div>
+                    <div><strong>3. Média (<span class="xbar">x</span>):</strong> <code>(115 + 120 + 125 + 130 + 140 + 980) / 6 = 1610 / 6 ≈ <strong>268,3 ms</strong></code>.</div>
+                    <div><strong>4. Escolha:</strong> O pico isolado de <code>980 ms</code> cria uma forte <strong>assimetria à direita (positiva)</strong>, inflacionando a média para mais do dobro da realidade típica. A <strong>mediana (127,5 ms)</strong> é resistente a este extremo.</div>
+                `,
+                trap: '⚠️ <strong>Armadilha de exame:</strong> Quando <code>n</code> é par, não existe um único elemento central — tens de fazer a média dos dois centrais (<code>125</code> e <code>130</code>) após ordenar.'
+            },
+            {
+                id: 3,
+                part: 'parteA',
+                partLabel: 'Parte A • Qui 26',
+                topic: 'centro',
+                topicLabel: '1. Média, Mediana & Moda',
+                difficulty: 'Assimetria Negativa',
+                question: 'Num exame considerado acessível, quase todos os alunos obtiveram notas entre <code>17</code> e <code>19</code> valores (com pico nos 18), mas dois alunos faltaram à preparação e tiveram <code>2</code> e <code>4</code> valores. Que tipo de assimetria apresenta esta distribuição, qual a relação esperada entre as medidas de centro e qual representa melhor o aluno típico?',
+                code: null,
+                options: [
+                    'Assimetria à direita (positiva); Moda < Mediana < Média; escolher a Média.',
+                    'Assimetria à esquerda (negativa); Média < Mediana < Moda; escolher a Mediana.',
+                    'Assimetria à esquerda (negativa); Moda < Mediana < Média; escolher a Mediana.',
+                    'Distribuição simétrica; Média ≈ Mediana ≈ Moda; escolher a Média.'
+                ],
+                correctIndex: 1,
+                explanation: `
+                    <div><strong>1. Direção da cauda:</strong> A cauda longa aponta para os valores baixos (<code>2</code> e <code>4</code>, à esquerda no eixo numérico), logo é uma <strong>assimetria à esquerda (negativa)</strong>.</div>
+                    <div><strong>2. Ordem das medidas:</strong> Os outliers baixos puxam fortemente a <strong>Média</strong> para baixo, deslocam ligeiramente a <strong>Mediana</strong> e deixam a <strong>Moda</strong> intacta no pico elevado (18): <code><strong>Média &lt; Mediana &lt; Moda</strong></code>.</div>
+                    <div><strong>3. Medida típica:</strong> Havendo valores extremos, a <strong>Mediana</strong> é o indicador recomendado para o centro típico.</div>
+                `,
+                trap: '⚠️ <strong>Armadilha de direção:</strong> Muitos alunos pensam que "assimétrica à esquerda" significa que a maioria dos dados está à esquerda. É o oposto: o nome da assimetria segue sempre o lado da <strong>cauda longa</strong> (dos outliers).'
+            },
+
+            // =========================================================================
+            // TÓPICO 2 [PARTE A]: Variância Amostral (s²) e Desvio Padrão (s) em 5 Passos (3)
+            // =========================================================================
+            {
+                id: 4,
+                part: 'parteA',
+                partLabel: 'Parte A • Qui 26',
+                topic: 'variancia',
+                topicLabel: '2. Variância & Desvio em 5 Passos',
+                difficulty: 'Cálculo em 5 Passos',
+                question: 'Calcula a <strong>variância amostral (s²)</strong> e o <strong>desvio-padrão amostral (s)</strong> para a amostra <code>[4, 6, 8, 10, 12]</code> seguindo os 5 passos.',
+                code: `Amostra (n = 5): [ 4,  6,  8,  10,  12 ]`,
+                options: [
+                    's² = 8,00 e s ≈ 2,83',
+                    's² = 10,00 e s ≈ 3,16',
+                    's² = 40,00 e s ≈ 6,32',
+                    's² = 2,50 e s ≈ 1,58'
+                ],
+                correctIndex: 1,
+                explanation: `
+                    <div><strong>Passo 1 (Média):</strong> <code><span class="xbar">x</span> = (4 + 6 + 8 + 10 + 12) / 5 = 40 / 5 = <strong>8</strong></code>.</div>
+                    <div><strong>Passo 2 (Desvios xᵢ − <span class="xbar">x</span>):</strong> <code>[-4, -2, 0, +2, +4]</code> (a soma dá sempre 0).</div>
+                    <div><strong>Passo 3 (Quadrados dos desvios):</strong> <code>[16, 4, 0, 4, 16]</code> → Soma = <strong>40</strong>.</div>
+                    <div><strong>Passo 4 (Variância amostral s²):</strong> Dividir por <code>n − 1 = 4</code> → <code>s² = 40 / 4 = <strong>10</strong></code>.</div>
+                    <div><strong>Passo 5 (Desvio-padrão s):</strong> <code>s = √10 ≈ <strong>3,16</strong></code>.</div>
+                `,
+                trap: '⚠️ <strong>Armadilha n vs. n − 1:</strong> O distrator <code>s² = 8</code> resulta de dividir <code>40</code> por <code>n = 5</code> (fórmula populacional <code>σ²</code>). Para uma <strong>amostra</strong>, divide-se sempre por <code>n − 1</code>!'
+            },
+            {
+                id: 5,
+                part: 'parteA',
+                partLabel: 'Parte A • Qui 26',
+                topic: 'variancia',
+                topicLabel: '2. Variância & Desvio em 5 Passos',
+                difficulty: 'Cálculo em 5 Passos',
+                question: 'Para a amostra <code>[3, 5, 7, 13]</code>, quais são, respetivamente, a <strong>variância amostral (s²)</strong> e o <strong>desvio-padrão amostral (s)</strong>?',
+                code: `Amostra (n = 4): [ 3,  5,  7,  13 ]`,
+                options: [
+                    's² = 14,00 e s ≈ 3,74',
+                    's² ≈ 18,67 e s ≈ 4,32',
+                    's² ≈ 18,67 e s ≈ 18,67',
+                    's² ≈ 11,20 e s ≈ 3,35'
+                ],
+                correctIndex: 1,
+                explanation: `
+                    <div><strong>Passo 1 (Média):</strong> <code><span class="xbar">x</span> = (3 + 5 + 7 + 13) / 4 = 28 / 4 = <strong>7</strong></code>.</div>
+                    <div><strong>Passo 2 (Desvios):</strong> <code>[3−7, 5−7, 7−7, 13−7] = [-4, -2, 0, +6]</code>.</div>
+                    <div><strong>Passo 3 (Quadrados):</strong> <code>[16, 4, 0, 36]</code> → Soma = <strong>56</strong>.</div>
+                    <div><strong>Passo 4 (Variância amostral):</strong> <code>s² = 56 / (4 − 1) = 56 / 3 ≈ <strong>18,67</strong></code>.</div>
+                    <div><strong>Passo 5 (Desvio-padrão):</strong> <code>s = √(56 / 3) = √18,666... ≈ <strong>4,32</strong></code>.</div>
+                `,
+                trap: '⚠️ <strong>Duas armadilhas comuns:</strong> Dividir <code>56</code> por <code>4</code> dá <code>14,00</code> (variância populacional), e esquecer a raiz quadrada no Passo 5 confunde <code>s²</code> (unidades ao quadrado) com <code>s</code> (unidades originais).'
+            },
+            {
+                id: 6,
+                part: 'parteA',
+                partLabel: 'Parte A • Qui 26',
+                topic: 'variancia',
+                topicLabel: '2. Variância & Desvio em 5 Passos',
+                difficulty: 'Conceitual & Invariância',
+                question: 'Na fórmula da variância amostral <code>s²</code>, dividimos a soma dos quadrados dos desvios por <code>n − 1</code> em vez de <code>n</code>. Além disso, o que acontece ao desvio-padrão <code>s</code> se somarmos uma constante <code>+10</code> a todos os elementos de um dataset?',
+                code: null,
+                options: [
+                    'Divide-se por n − 1 para evitar divisão por zero quando n = 1; somar +10 aumenta s em +10.',
+                    'Divide-se por n − 1 (correção de Bessel / graus de liberdade) para obter um estimador não enviesado da variância populacional; somar +10 mantém s rigorosamente igual.',
+                    'Divide-se por n − 1 apenas quando há outliers; somar +10 multiplica s por 10.',
+                    'Divide-se por n − 1 porque a mediana consome um grau de liberdade; somar +10 reduz s.'
+                ],
+                correctIndex: 1,
+                explanation: `
+                    <div><strong>1. Porquê n − 1?</strong> Como usamos a média da própria amostra (<span class="xbar">x</span>) em vez da média verdadeira da população (μ), os desvios amostrais são ligeiramente menores do que os desvios reais (restam <code>n − 1</code> graus de liberdade). Dividir por <code>n − 1</code> corrige esse subdimensionamento (<strong>estimador não enviesado</strong>).</div>
+                    <div><strong>2. Translação (+10):</strong> Se todos os dados sobem <code>+10</code>, a média <span class="xbar">x</span> também sobe <code>+10</code>. Assim, as diferenças <code>(xᵢ + 10) − (<span class="xbar">x</span> + 10) = xᵢ − <span class="xbar">x</span></code> não mudam, e <code>s</code> permanece <strong>rigorosamente igual</strong>!</div>
+                `,
+                trap: '⚠️ <strong>Armadilha de translação:</strong> Adicionar uma constante desloca a posição (média e mediana sobem +10), mas <strong>não altera a dispersão</strong> (variância, desvio-padrão e IQR ficam idênticos).'
+            },
+
+            // =========================================================================
+            // TÓPICO 3 [PARTE A]: Quartis, IQR e Limites 1,5 × IQR (3)
+            // =========================================================================
+            {
+                id: 7,
+                part: 'parteA',
+                partLabel: 'Parte A • Qui 26',
+                topic: 'iqr',
+                topicLabel: '3. Quartis & 1,5 × IQR',
+                difficulty: 'Regra de Tukey (n Par)',
+                question: 'Dado o conjunto já ordenado <code>[10, 12, 14, 15, 18, 20, 22, 45]</code>, calcula <code>Q1</code>, <code>Q3</code>, o <code>IQR</code> e o <strong>limite superior</strong> pela regra <code>1,5 × IQR</code> para decidir se <code>45</code> é outlier.',
+                code: `Dataset ordenado (n = 8): [ 10,  12,  14,  15,  18,  20,  22,  45 ]`,
+                options: [
+                    'Q1 = 13; Q3 = 21; IQR = 8; Limite superior = 33 → 45 é outlier.',
+                    'Q1 = 12; Q3 = 22; IQR = 10; Limite superior = 37 → 45 é outlier.',
+                    'Q1 = 13; Q3 = 21; IQR = 8; Limite superior = 29 → 45 é outlier.',
+                    'Q1 = 14; Q3 = 20; IQR = 6; Limite superior = 29 → 45 não é outlier.'
+                ],
+                correctIndex: 0,
+                explanation: `
+                    <div><strong>1. Dividir ao meio (n = 8):</strong></div>
+                    <div>• Metade inferior: <code>[10, <strong>12, 14</strong>, 15]</code> → <code>Q1 = (12 + 14) / 2 = <strong>13</strong></code>.</div>
+                    <div>• Metade superior: <code>[18, <strong>20, 22</strong>, 45]</code> → <code>Q3 = (20 + 22) / 2 = <strong>21</strong></code>.</div>
+                    <div><strong>2. Amplitude Interquartil:</strong> <code>IQR = Q3 − Q1 = 21 − 13 = <strong>8</strong></code>.</div>
+                    <div><strong>3. Limites 1,5 × IQR:</strong> <code>1,5 × 8 = 12</code>. Limite superior = <code>Q3 + 12 = 21 + 12 = <strong>33</strong></code> (limite inferior = <code>13 − 12 = 1</code>). Como <code>45 &gt; 33</code>, <strong>45 é outlier</strong>.</div>
+                `,
+                trap: '⚠️ <strong>Armadilha no limite superior:</strong> O acréscimo <code>1,5 × IQR</code> (<code>12</code>) soma-se a <strong>Q3</strong> (<code>21 + 12 = 33</code>), e nunca à mediana (<code>16,5 + 12 = 28,5</code>).'
+            },
+            {
+                id: 8,
+                part: 'parteA',
+                partLabel: 'Parte A • Qui 26',
+                topic: 'iqr',
+                topicLabel: '3. Quartis & 1,5 × IQR',
+                difficulty: 'n Ímpar (Exclusão da Mediana)',
+                question: 'Considera o conjunto ordenado com <code>n = 9</code> observações: <code>[5, 7, 8, 9, 10, 11, 12, 14, 26]</code>. Aplicando o método padrão de exclusão da mediana central para obter as duas metades, qual é o <strong>IQR</strong>, o <strong>limite superior</strong> e a classificação do valor <code>26</code>?',
+                code: `Dataset ordenado (n = 9): [ 5,  7,  8,  9,  (10),  11,  12,  14,  26 ]`,
+                options: [
+                    'Q1 = 7,5; Q3 = 13; IQR = 5,5; Limite superior = 21,25 → 26 é outlier.',
+                    'Q1 = 8; Q3 = 12; IQR = 4; Limite superior = 18 → 26 é outlier.',
+                    'Q1 = 7,5; Q3 = 13; IQR = 5,5; Limite superior = 27,25 → 26 não é outlier.',
+                    'Q1 = 7; Q3 = 14; IQR = 7; Limite superior = 24,5 → 26 é outlier.'
+                ],
+                correctIndex: 0,
+                explanation: `
+                    <div><strong>1. Mediana (5.º valor):</strong> <code>Q2 = 10</code> (excluída de ambas as metades).</div>
+                    <div><strong>2. Quartis das metades de 4 elementos:</strong></div>
+                    <div>• Inferior <code>[5, <strong>7, 8</strong>, 9]</code> → <code>Q1 = (7 + 8) / 2 = <strong>7,5</strong></code>.</div>
+                    <div>• Superior <code>[11, <strong>12, 14</strong>, 26]</code> → <code>Q3 = (12 + 14) / 2 = <strong>13</strong></code>.</div>
+                    <div><strong>3. IQR &amp; Limite Superior:</strong> <code>IQR = 13 − 7,5 = <strong>5,5</strong></code>. Limite superior = <code>13 + 1,5 × 5,5 = 13 + 8,25 = <strong>21,25</strong></code>. Como <code>26 &gt; 21,25</code>, <strong>26 é outlier</strong>.</div>
+                `,
+                trap: '⚠️ <strong>Armadilha quando n é ímpar:</strong> Não incluas a mediana (<code>10</code>) nas metades inferior e superior; se a incluísses, ficarias com 5 valores em cada lado e obterias <code>Q1 = 8</code> e <code>Q3 = 12</code>.'
+            },
+            {
+                id: 9,
+                part: 'parteA',
+                partLabel: 'Parte A • Qui 26',
+                topic: 'iqr',
+                topicLabel: '3. Quartis & 1,5 × IQR',
+                difficulty: 'Fronteira Estrita dos Limites',
+                question: 'Numa distribuição de tempos de entrega, sabe-se que <code>Q1 = 24 min</code>, <code>Q2 = 30 min</code> e <code>Q3 = 36 min</code>. Entre os quatro registos candidatos <code>{5, 6, 54, 55}</code>, quais são classificados como <strong>outliers</strong> pela regra <code>1,5 × IQR</code>?',
+                code: `Quartis conhecidos: Q1 = 24  |  Q2 = 30  |  Q3 = 36\nCandidatos a testar: 5, 6, 54 e 55`,
+                options: [
+                    'Todos os quatro valores (5, 6, 54 e 55) são outliers.',
+                    'Apenas 5 e 55 são outliers (os limites são [6, 54] e a condição de outlier é estrita: < 6 ou > 54).',
+                    'Apenas 54 e 55 são outliers superiores; 5 e 6 são normais.',
+                    'Apenas 5 é outlier; 55 está dentro do limite superior.'
+                ],
+                correctIndex: 1,
+                explanation: `
+                    <div><strong>1. Calcular IQR:</strong> <code>IQR = Q3 − Q1 = 36 − 24 = <strong>12</strong></code>.</div>
+                    <div><strong>2. Calcular margem 1,5 × IQR:</strong> <code>1,5 × 12 = <strong>18</strong></code>.</div>
+                    <div><strong>3. Limites (cercas de Tukey):</strong></div>
+                    <div>• Limite inferior = <code>24 − 18 = <strong>6</strong></code>.</div>
+                    <div>• Limite superior = <code>36 + 18 = <strong>54</strong></code>.</div>
+                    <div><strong>4. Decisão:</strong> Um valor só é outlier se estiver <strong>estritamente fora</strong> do intervalo <code>[6, 54]</code> (<code>x &lt; 6</code> ou <code>x &gt; 54</code>). Logo, <code>6</code> e <code>54</code> estão na fronteira (aceites), e apenas <strong>5 e 55</strong> são outliers.</div>
+                `,
+                trap: '⚠️ <strong>Armadilha de fronteira:</strong> Valores exatamente iguais ao limite inferior (<code>6</code>) ou superior (<code>54</code>) <strong>não</strong> são outliers; pertencem aos bigodes (whiskers) do boxplot.'
+            },
+
+            // =========================================================================
+            // TÓPICO 4 [PARTE B]: Valor Z (Z-score) e Decisão de Outlier com |Z| > 3 (3)
+            // =========================================================================
+            {
+                id: 10,
+                part: 'parteB',
+                partLabel: 'Parte B • Sex 27',
+                topic: 'zscore',
+                topicLabel: '4. Valor Z & |Z| > 3',
+                difficulty: 'Cálculo Simétrico de Z',
+                question: 'Num lote industrial, o peso médio das peças é <code><span class="xbar">x</span> = 50 g</code> com desvio-padrão <code>s = 4 g</code>. Calcula o <strong>valor Z</strong> para duas peças suspeitas: <code>x₁ = 63 g</code> e <code>x₂ = 37 g</code>, e indica a decisão correta pelo critério <code>|Z| &gt; 3</code>.',
+                code: `Parâmetros: x̄ = 50 g  |  s = 4 g\nPeças: x₁ = 63 g  e  x₂ = 37 g`,
+                options: [
+                    'Z₁ = +3,25 e Z₂ = −3,25 → Ambos são outliers pois |Z| = 3,25 > 3.',
+                    'Z₁ = +3,25 e Z₂ = −3,25 → Apenas x₁ é outlier pois Z₂ é negativo.',
+                    'Z₁ = +2,60 e Z₂ = −2,60 → Nenhum é outlier pois |Z| < 3.',
+                    'Z₁ = +13,0 e Z₂ = −13,0 → Ambos são outliers.'
+                ],
+                correctIndex: 0,
+                explanation: `
+                    <div><strong>1. Fórmula do Z-score:</strong> <code>Z = (x − <span class="xbar">x</span>) / s</code>.</div>
+                    <div><strong>2. Para x₁ = 63 g:</strong> <code>Z₁ = (63 − 50) / 4 = +13 / 4 = <strong>+3,25</strong></code> (está 3,25 desvios-padrão acima da média).</div>
+                    <div><strong>3. Para x₂ = 37 g:</strong> <code>Z₂ = (37 − 50) / 4 = −13 / 4 = <strong>−3,25</strong></code> (está 3,25 desvios-padrão abaixo da média).</div>
+                    <div><strong>4. Critério |Z| &gt; 3:</strong> Como <code>|±3,25| = 3,25 &gt; 3</code>, <strong>ambos são outliers</strong>.</div>
+                `,
+                trap: '⚠️ <strong>Atenção à ordem da subtração:</strong> É sempre <code>x − <span class="xbar">x</span></code> (observação menos média) para que valores acima da média tenham <code>Z &gt; 0</code> e valores abaixo tenham <code>Z &lt; 0</code>.'
+            },
+            {
+                id: 11,
+                part: 'parteB',
+                partLabel: 'Parte B • Sex 27',
+                topic: 'zscore',
+                topicLabel: '4. Valor Z & |Z| > 3',
+                difficulty: 'Rasteira do Sinal Negativo',
+                question: 'Um sensor de temperatura tem leitura média <code><span class="xbar">x</span> = 100 ms</code> e desvio-padrão <code>s = 12 ms</code>. Num instante específico regista <code>x = 62 ms</code>. Qual é o valor de <code>Z</code> e deve este registo ser considerado outlier pelo critério <code>|Z| &gt; 3</code>?',
+                code: `x̄ = 100 ms  |  s = 12 ms  |  Observação x = 62 ms`,
+                options: [
+                    'Z ≈ −3,17; NÃO é outlier porque −3,17 é menor que 3.',
+                    'Z ≈ −3,17; SIM, é outlier porque |Z| = |−3,17| = 3,17 > 3.',
+                    'Z ≈ +3,17; SIM, é outlier porque 3,17 > 3.',
+                    'Z ≈ −2,85; NÃO é outlier porque |Z| < 3.'
+                ],
+                correctIndex: 1,
+                explanation: `
+                    <div><strong>1. Calcular Z:</strong> <code>Z = (62 − 100) / 12 = −38 / 12 ≈ <strong>−3,17</strong></code>.</div>
+                    <div><strong>2. Aplicar o módulo |Z|:</strong> O sinal negativo apenas indica que o valor está <em>abaixo</em> da média. A distância em desvios-padrão é dada pelo valor absoluto: <code>|−3,17| = <strong>3,17</strong></code>.</div>
+                    <div><strong>3. Decisão:</strong> Como <code>3,17 &gt; 3</code>, trata-se de um <strong>outlier inferior</strong>.</div>
+                `,
+                trap: '⚠️ <strong>Armadilha mortal:</strong> Comparar diretamente <code>−3,17 &gt; 3</code> sem aplicar o módulo <code>|Z|</code> leva ao erro clássico de achar que valores extremamente baixos nunca são outliers!'
+            },
+            {
+                id: 12,
+                part: 'parteB',
+                partLabel: 'Parte B • Sex 27',
+                topic: 'zscore',
+                topicLabel: '4. Valor Z & |Z| > 3',
+                difficulty: 'Z Relativo & Mascaramento',
+                question: 'O <strong>Aluno A</strong> teve <code>16</code> valores numa turma com média <code>12</code> e <code>s = 2</code>; o <strong>Aluno B</strong> teve <code>17</code> valores noutra turma com média <code>14</code> e <code>s = 2,5</code>. Quem teve melhor desempenho relativo e porque é que o método <code>IQR</code> é mais robusto do que o <code>Z-score</code> quando já existem outliers extremos na amostra?',
+                code: `Aluno A: x = 16, x̄ = 12, s = 2,0\nAluno B: x = 17, x̄ = 14, s = 2,5`,
+                options: [
+                    'Aluno B (Z = +1,2 > +2,0); o IQR é mais robusto porque usa apenas a moda.',
+                    'Aluno A (Z = +2,0 vs Z = +1,2 do Aluno B); o IQR é mais robusto porque outliers extremos distorcem x̄ e s (efeito de mascaramento), enquanto Q1 e Q3 resistem aos extremos.',
+                    'Aluno A (Z = +2,0 vs Z = +1,2); o Z-score é sempre mais robusto que o IQR em distribuições assimétricas.',
+                    'Empate técnico (ambos têm Z = +1,5); ambos os métodos têm exatamente a mesma sensibilidade a outliers.'
+                ],
+                correctIndex: 1,
+                explanation: `
+                    <div><strong>1. Comparação padronizada:</strong></div>
+                    <div>• <code>Z_A = (16 − 12) / 2,0 = <strong>+2,0</strong></code> (2 desvios-padrão acima da média da sua turma).</div>
+                    <div>• <code>Z_B = (17 − 14) / 2,5 = 3 / 2,5 = <strong>+1,2</strong></code>.</div>
+                    <div>Logo, o <strong>Aluno A</strong> destacou-se mais relativamente aos colegas.</div>
+                    <div><strong>2. Vantagem do IQR:</strong> O Z-score depende de <code><span class="xbar">x</span></code> e <code>s</code> — se existir um outlier gigantesco, ele inflaciona tanto <code>s</code> que faz o <code>|Z|</code> de todos os outros pontos parecer pequeno (<strong>efeito de mascaramento</strong>). Já <code>Q1</code> e <code>Q3</code> ignoram as pontas.</div>
+                `,
+                trap: '⚠️ <strong>Armadilha do valor bruto:</strong> Olhar apenas para <code>17 &gt; 16</code> ignora que a segunda turma teve média mais alta e maior dispersão. O Z-score serve precisamente para comparar escalas ou turmas distintas.'
+            },
+
+            // =========================================================================
+            // TÓPICO 5 [PARTE B]: Média Harmónica (H) e Média Geométrica (G) (3)
+            // =========================================================================
+            {
+                id: 13,
+                part: 'parteB',
+                partLabel: 'Parte B • Sex 27',
+                topic: 'medias_esp',
+                topicLabel: '5. Harmónica & Geométrica',
+                difficulty: 'Rasteira da Velocidade Média',
+                question: 'Um veículo comercial percorre <code>30 km</code> na ida a uma velocidade constante de <code>60 km/h</code> e regressa pelos mesmos <code>30 km</code> a <code>30 km/h</code> devido ao trânsito. Qual é a <strong>velocidade média real</strong> da viagem completa e que média deve ser usada?',
+                code: `Ida:   d₁ = 30 km a v₁ = 60 km/h\nVolta: d₂ = 30 km a v₂ = 30 km/h`,
+                options: [
+                    '45,0 km/h, calculada pela Média Aritmética: (60 + 30) / 2.',
+                    '42,4 km/h, calculada pela Média Geométrica: √(60 × 30).',
+                    '40,0 km/h, calculada pela Média Harmónica: H = 2 / (1/60 + 1/30).',
+                    '36,0 km/h, calculada pela Média Harmónica ponderada.'
+                ],
+                correctIndex: 2,
+                explanation: `
+                    <div><strong>1. Porquê Média Harmónica (H)?</strong> Porque a distância percorrida (numerador da taxa <code>km/h</code>) é igual nos dois troços, mas o carro passa o <strong>dobro do tempo</strong> à velocidade mais lenta (0,5 h na ida + 1,0 h na volta = 1,5 h para 60 km → <code>60 / 1,5 = 40 km/h</code>).</div>
+                    <div><strong>2. Fórmula direta:</strong> <code>H = 2 / (1/60 + 1/30) = 2 / (1/60 + 2/60) = 2 / (3/60) = 120 / 3 = <strong>40 km/h</strong></code>.</div>
+                `,
+                trap: '⚠️ <strong>Armadilha clássica:</strong> Fazer <code>(60 + 30) / 2 = 45 km/h</code> só estaria certo se o veículo viajasse durante o <em>mesmo tempo</em> a cada velocidade, e não na <em>mesma distância</em>.'
+            },
+            {
+                id: 14,
+                part: 'parteB',
+                partLabel: 'Parte B • Sex 27',
+                topic: 'medias_esp',
+                topicLabel: '5. Harmónica & Geométrica',
+                difficulty: 'Taxas Compostas',
+                question: 'Um fundo de investimento teve uma rentabilidade de <code>+100%</code> no Ano 1 e uma queda de <code>−50%</code> no Ano 2. Usando a <strong>média geométrica (G)</strong> sobre os fatores de crescimento, qual foi a <strong>taxa média anual composta</strong> nos dois anos?',
+                code: `Ano 1: +100% → fator de crescimento = 1 + 1,00 = 2,0\nAno 2:  −50% → fator de crescimento = 1 − 0,50 = 0,5`,
+                options: [
+                    '+25,0% ao ano, porque (+100% − 50%) / 2 = +25%.',
+                    '0,0% ao ano, porque G = √(2,0 × 0,5) = √1,0 = 1,0 (fator 1,0 → 0% de variação média).',
+                    '−20,0% ao ano, porque a média harmónica de 2,0 e 0,5 é 0,8.',
+                    '+10,0% ao ano, porque √(100 × 50) ≈ 70,7.'
+                ],
+                correctIndex: 1,
+                explanation: `
+                    <div><strong>1. Intuição financeira:</strong> Se investires <code>100 €</code>, após +100% ficas com <code>200 €</code>; após −50% no ano seguinte, perdes metade dos 200 € e voltas exatamente aos <code>100 €</code> iniciais (lucro acumulado = <strong>0%</strong>).</div>
+                    <div><strong>2. Cálculo pela Média Geométrica (G):</strong></div>
+                    <div><code>G = √(2,0 × 0,5) = √1,0 = <strong>1,0</strong></code>.</div>
+                    <div>Subtraindo 1 para obter a taxa: <code>1,0 − 1 = <strong>0,0% ao ano</strong></code>.</div>
+                `,
+                trap: '⚠️ <strong>Dupla armadilha:</strong> (1) Nunca uses média aritmética em percentagens acumuladas; (2) Na média geométrica multiplica sempre os <strong>fatores</strong> (<code>1 + taxa</code>, ex: <code>2,0</code> e <code>0,5</code>), nunca as percentagens cruas (<code>+100</code> e <code>−50</code>, cuja raiz daria número imaginário!).'
+            },
+            {
+                id: 15,
+                part: 'parteB',
+                partLabel: 'Parte B • Sex 27',
+                topic: 'medias_esp',
+                topicLabel: '5. Harmónica & Geométrica',
+                difficulty: 'Escolha do Tipo de Média',
+                question: 'Associa cada problema prático à medida de tendência central matematicamente correta: <strong>(I)</strong> Calcular a taxa média anual de crescimento do PIB ao longo de 5 anos; <strong>(II)</strong> Calcular a velocidade média de processamento (pedidos/segundo) de dois servidores que processam o mesmo lote de 10.000 pedidos cada; <strong>(III)</strong> Calcular a temperatura média diária registada ao meio-dia durante uma semana.',
+                code: null,
+                options: [
+                    '(I) Média Geométrica; (II) Média Harmónica; (III) Média Aritmética.',
+                    '(I) Média Harmónica; (II) Média Geométrica; (III) Média Aritmética.',
+                    '(I) Média Aritmética; (II) Média Harmónica; (III) Média Geométrica.',
+                    '(I) Média Geométrica; (II) Média Aritmética; (III) Média Harmónica.'
+                ],
+                correctIndex: 0,
+                explanation: `
+                    <div><strong>• (I) Crescimento composto → Média Geométrica (G):</strong> Sempre que os valores se <em>multiplicam</em> em cadeia ao longo do tempo (juros, inflação, crescimento de utilizadores/PIB), usa-se <code>G = (∏ xᵢ)^(1/n)</code>.</div>
+                    <div><strong>• (II) Taxas com trabalho/distância fixa → Média Harmónica (H):</strong> Velocidades (<code>km/h</code>), débitos (<code>pedidos/s</code>) ou rácios financeiros (<code>P/E</code>) com o mesmo numerador exigem <code>H = n / ∑(1/xᵢ)</code>.</div>
+                    <div><strong>• (III) Grandezas aditivas sem extremos → Média Aritmética (<span class="xbar">x</span>):</strong> Temperaturas, alturas ou notas somam-se linearmente.</div>
+                `,
+                trap: '⚠️ <strong>Regra de ouro para o exame:</strong> Vês <em>crescimento composto / fatores multiplicativos</em> → <strong>Geométrica</strong>; vês <em>velocidades / rácios / taxas</em> → <strong>Harmónica</strong>; vês <em>valores aditivos simétricos</em> → <strong>Aritmética</strong>.'
+            }
+        ];
+
+        // Os 5 itens exatos da checklist "Já sei fazer?" do utilizador (imagens 4 e 5)
+        const CHECKLIST_ITEMS = [
+            {
+                topic: 'centro',
+                partLabel: 'Parte A',
+                text: 'Calculo média, mediana e moda e sei quando a mediana é melhor.'
+            },
+            {
+                topic: 'variancia',
+                partLabel: 'Parte A',
+                text: 'Calculo a variância amostral e o desvio padrão em 5 passos.'
+            },
+            {
+                topic: 'iqr',
+                partLabel: 'Parte A',
+                text: 'Calculo o IQR e os limites 1,5 × IQR.'
+            },
+            {
+                topic: 'zscore',
+                partLabel: 'Parte B',
+                text: 'Calculo Z e decido se há outlier com |Z| > 3.'
+            },
+            {
+                topic: 'medias_esp',
+                partLabel: 'Parte B',
+                text: 'Sei quando usar a média harmónica e quando usar a geométrica, e faço a conta.'
+            }
+        ];
+
+        // Estado Global
+        const state = {
+            activeFilter: 'all', // 'all', 'parteA', 'parteB', ou um dos 5 tópicos
+            shuffle: false,
+            activeQuestions: [],
+            currentIndex: 0,
+            selectedOptionIndex: null,
+            isAnswered: false,
+            streak: 0,
+            bestStreak: 0,
+            history: [] // { question, chosenIndex, isCorrect }
+        };
+
+        // Referências DOM
+        const els = {
+            streakCount: document.getElementById('streak-count'),
+            streakBadge: document.getElementById('streak-badge'),
+            scoreCount: document.getElementById('score-count'),
+            answeredTotal: document.getElementById('answered-total'),
+            // Calculadora
+            toggleCalcBtn: document.getElementById('toggle-calc-btn'),
+            closeCalcBtn: document.getElementById('close-calc-btn'),
+            calcDrawer: document.getElementById('calc-drawer'),
+            calcInput: document.getElementById('calc-input'),
+            calcEvalBtn: document.getElementById('calc-eval-btn'),
+            calcClearBtn: document.getElementById('calc-clear-btn'),
+            calcOutput: document.getElementById('calc-output'),
+            scratchpadNotes: document.getElementById('scratchpad-notes'),
+            sortNumbersBtn: document.getElementById('sort-numbers-btn'),
+            // Filtros e Quiz
+            controlsBar: document.getElementById('controls-bar'),
+            shuffleToggle: document.getElementById('shuffle-toggle'),
+            shuffleLabel: document.getElementById('shuffle-label'),
+            quizView: document.getElementById('quiz-view'),
+            resultsView: document.getElementById('results-view'),
+            questionCounter: document.getElementById('question-counter'),
+            partTag: document.getElementById('part-tag'),
+            topicTag: document.getElementById('topic-tag'),
+            progressBar: document.getElementById('progress-bar'),
+            difficultyBadge: document.getElementById('difficulty-badge'),
+            questionText: document.getElementById('question-text'),
+            questionCodeBlock: document.getElementById('question-code-block'),
+            optionsContainer: document.getElementById('options-container'),
+            feedbackBox: document.getElementById('feedback-box'),
+            feedbackIcon: document.getElementById('feedback-icon'),
+            feedbackTitle: document.getElementById('feedback-title'),
+            feedbackBadge: document.getElementById('feedback-badge'),
+            feedbackExplanation: document.getElementById('feedback-explanation'),
+            feedbackTrap: document.getElementById('feedback-trap'),
+            hintStatus: document.getElementById('hint-status'),
+            nextBtn: document.getElementById('next-btn'),
+            nextBtnText: document.getElementById('next-btn-text'),
+            // Resultados
+            finalPercentage: document.getElementById('final-percentage'),
+            finalFraction: document.getElementById('final-fraction'),
+            finalBestStreak: document.getElementById('final-best-streak'),
+            resultSubtitle: document.getElementById('result-subtitle'),
+            partAScore: document.getElementById('part-a-score'),
+            partAPct: document.getElementById('part-a-pct'),
+            partBScore: document.getElementById('part-b-score'),
+            partBPct: document.getElementById('part-b-pct'),
+            checklistSummary: document.getElementById('checklist-summary'),
+            retryMissedBtn: document.getElementById('retry-missed-btn'),
+            retryMissedLabel: document.getElementById('retry-missed-label'),
+            restartAllBtn: document.getElementById('restart-all-btn'),
+            toggleReviewBtn: document.getElementById('toggle-review-btn'),
+            reviewList: document.getElementById('review-list')
+        };
+
+        // --- LÓGICA DA CALCULADORA RÁPIDA & RASCUNHO ---
+        function evaluateMathExpression() {
+            const raw = els.calcInput.value.trim();
+            if (!raw) {
+                els.calcOutput.textContent = '—';
+                return;
+            }
+            try {
+                // Normalizar vírgulas decimais, símbolos de raiz e potências
+                let expr = raw
+                    .replace(/,/g, '.')
+                    .replace(/×/g, '*')
+                    .replace(/÷/g, '/')
+                    .replace(/−/g, '-')
+                    .replace(/√\s*\(/g, 'Math.sqrt(')
+                    .replace(/√(\d+(\.\d+)?)/g, 'Math.sqrt($1)')
+                    .replace(/\bsqrt\s*\(/gi, 'Math.sqrt(')
+                    .replace(/\^/g, '**');
+
+                // Validar que apenas caracteres matemáticos seguros estão presentes
+                const sanitizedCheck = expr.replace(/Math\.sqrt/g, '');
+                if (!/^[0-9+\-*/().\s*]+$/.test(sanitizedCheck)) {
+                    els.calcOutput.textContent = 'Expressão inválida';
+                    return;
+                }
+
+                const result = Function(`"use strict"; return (${expr});`)();
+                if (typeof result === 'number' && Number.isFinite(result)) {
+                    // Formatar com vírgula decimal portuguesa e até 4 casas decimais limpas
+                    const formatted = Number.isInteger(result)
+                        ? result.toString()
+                        : result.toFixed(4).replace(/\.?0+$/, '').replace('.', ',');
+                    els.calcOutput.textContent = formatted;
+                } else {
+                    els.calcOutput.textContent = 'Erro matemático';
+                }
+            } catch {
+                els.calcOutput.textContent = 'Erro de sintaxe';
+            }
+        }
+
+        els.toggleCalcBtn.addEventListener('click', () => {
+            const isHidden = els.calcDrawer.classList.toggle('hidden');
+            if (!isHidden) {
+                els.calcInput.focus();
+            }
+        });
+        els.closeCalcBtn.addEventListener('click', () => els.calcDrawer.classList.add('hidden'));
+        els.calcEvalBtn.addEventListener('click', evaluateMathExpression);
+        els.calcInput.addEventListener('input', evaluateMathExpression);
+        els.calcInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                evaluateMathExpression();
+            }
+        });
+        els.calcClearBtn.addEventListener('click', () => {
+            els.calcInput.value = '';
+            els.calcOutput.textContent = '—';
+            els.calcInput.focus();
+        });
+
+        document.querySelectorAll('.calc-key').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const token = btn.dataset.insert;
+                const start = els.calcInput.selectionStart || els.calcInput.value.length;
+                const end = els.calcInput.selectionEnd || els.calcInput.value.length;
+                const current = els.calcInput.value;
+                els.calcInput.value = current.slice(0, start) + token + current.slice(end);
+                els.calcInput.focus();
+                els.calcInput.setSelectionRange(start + token.length, start + token.length);
+                evaluateMathExpression();
+            });
+        });
+
+        // Botão auxiliar no rascunho para ordenar números escritos pelo utilizador
+        els.sortNumbersBtn.addEventListener('click', () => {
+            const text = els.scratchpadNotes.value;
+            const matches = text.match(/-?\d+(?:[.,]\d+)?/g);
+            if (!matches || matches.length === 0) return;
+            const nums = matches
+                .map(s => parseFloat(s.replace(',', '.')))
+                .sort((a, b) => a - b)
+                .map(n => n.toString().replace('.', ','));
+            els.scratchpadNotes.value = `Ordenado (n=${nums.length}): [ ${nums.join(', ')} ]`;
+        });
+
+        // --- LÓGICA DO TESTE DIAGNÓSTICO ---
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function getFilteredQuestions() {
+            if (state.activeFilter === 'all') return [...QUESTIONS_DB];
+            if (state.activeFilter === 'parteA' || state.activeFilter === 'parteB') {
+                return QUESTIONS_DB.filter(q => q.part === state.activeFilter);
+            }
+            return QUESTIONS_DB.filter(q => q.topic === state.activeFilter);
+        }
+
+        function startSession(customQuestions = null) {
+            let pool = customQuestions ? [...customQuestions] : getFilteredQuestions();
+            if (state.shuffle) {
+                pool = shuffleArray(pool);
+            }
+
+            state.activeQuestions = pool;
+            state.currentIndex = 0;
+            state.selectedOptionIndex = null;
+            state.isAnswered = false;
+            state.streak = 0;
+            state.bestStreak = 0;
+            state.history = [];
+
+            els.resultsView.classList.add('hidden');
+            els.reviewList.classList.add('hidden');
+            els.toggleReviewBtn.textContent = 'Ver Revisão das Respostas';
+            els.quizView.classList.remove('hidden');
+            els.controlsBar.classList.remove('hidden');
+
+            updateTopCounters();
+            renderQuestion();
+        }
+
+        function updateTopCounters() {
+            const correctCount = state.history.filter(h => h.isCorrect).length;
+            els.scoreCount.textContent = correctCount;
+            els.answeredTotal.textContent = state.history.length;
+            els.streakCount.textContent = state.streak;
+
+            if (state.streak >= 3) {
+                els.streakBadge.classList.remove('border-[#262b38]', 'text-[#9ca3af]');
+                els.streakBadge.classList.add('border-amber-500/45', 'bg-amber-500/10', 'text-amber-300');
+            } else {
+                els.streakBadge.classList.add('border-[#262b38]', 'text-[#9ca3af]');
+                els.streakBadge.classList.remove('border-amber-500/45', 'bg-amber-500/10', 'text-amber-300');
+            }
+        }
+
+        function renderQuestion() {
+            const q = state.activeQuestions[state.currentIndex];
+            const total = state.activeQuestions.length;
+            state.selectedOptionIndex = null;
+            state.isAnswered = false;
+
+            els.questionCounter.textContent = `Pergunta ${state.currentIndex + 1} de ${total}`;
+            els.partTag.textContent = q.partLabel;
+            els.partTag.className = q.part === 'parteA'
+                ? 'px-2 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30 font-mono text-[11px] font-semibold'
+                : 'px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30 font-mono text-[11px] font-semibold';
+
+            els.topicTag.textContent = q.topicLabel;
+            const pct = ((state.currentIndex + 1) / total) * 100;
+            els.progressBar.style.width = `${pct}%`;
+
+            els.difficultyBadge.textContent = `⚡ ${q.difficulty}`;
+            els.questionText.innerHTML = q.question;
+
+            if (q.code) {
+                els.questionCodeBlock.innerHTML = q.code.replace(/\n/g, '<br>');
+                els.questionCodeBlock.classList.remove('hidden');
+            } else {
+                els.questionCodeBlock.classList.add('hidden');
+            }
+
+            els.feedbackBox.classList.add('hidden');
+            els.hintStatus.textContent = 'Seleciona uma opção para validar o cálculo.';
+            els.nextBtn.disabled = true;
+            els.nextBtn.className = 'px-5 py-2.5 rounded-xl font-semibold text-sm transition-all flex items-center gap-2 bg-[#1c202b] text-[#6b7280] cursor-not-allowed';
+            els.nextBtnText.textContent = (state.currentIndex === total - 1) ? 'Concluir Diagnóstico' : 'Próxima Pergunta';
+
+            const letters = ['A', 'B', 'C', 'D'];
+            els.optionsContainer.innerHTML = '';
+
+            q.options.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.dataset.index = idx;
+                btn.className = 'option-card w-full text-left p-4 rounded-xl border border-[#232732] bg-[#0b0d12]/80 hover:bg-[#181c26] hover:border-indigo-500/50 transition-all flex items-start gap-3.5 group focus:outline-none focus:ring-2 focus:ring-indigo-500/40';
+                btn.innerHTML = `
+                    <span class="option-letter w-7 h-7 rounded-lg bg-[#161922] border border-[#2a303d] text-[#9ca3af] group-hover:border-indigo-500 group-hover:text-white font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 transition-colors">
+                        ${letters[idx]}
+                    </span>
+                    <span class="text-sm sm:text-[15px] text-[#f3f4f6] leading-snug flex-1">${optText}</span>
+                `;
+                btn.addEventListener('click', () => handleSelectOption(idx));
+                els.optionsContainer.appendChild(btn);
+            });
+        }
+
+        function handleSelectOption(chosenIdx) {
+            if (state.isAnswered) return;
+            state.isAnswered = true;
+            state.selectedOptionIndex = chosenIdx;
+
+            const q = state.activeQuestions[state.currentIndex];
+            const isCorrect = chosenIdx === q.correctIndex;
+
+            if (isCorrect) {
+                state.streak += 1;
+                if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+            } else {
+                state.streak = 0;
+            }
+
+            state.history.push({
+                question: q,
+                chosenIndex: chosenIdx,
+                isCorrect
+            });
+
+            updateTopCounters();
+
+            // Colorir opções
+            const optionBtns = els.optionsContainer.querySelectorAll('.option-card');
+            optionBtns.forEach((btn, idx) => {
+                btn.disabled = true;
+                btn.classList.remove('hover:bg-[#181c26]', 'hover:border-indigo-500/50');
+                const letterSpan = btn.querySelector('.option-letter');
+
+                if (idx === q.correctIndex) {
+                    btn.classList.remove('border-[#232732]', 'bg-[#0b0d12]/80');
+                    btn.classList.add('border-emerald-500/70', 'bg-emerald-500/10');
+                    letterSpan.classList.remove('bg-[#161922]', 'border-[#2a303d]', 'text-[#9ca3af]');
+                    letterSpan.classList.add('bg-emerald-500', 'border-emerald-400', 'text-[#0b0d12]');
+                    letterSpan.textContent = '✓';
+                } else if (idx === chosenIdx && !isCorrect) {
+                    btn.classList.remove('border-[#232732]', 'bg-[#0b0d12]/80');
+                    btn.classList.add('border-rose-500/70', 'bg-rose-500/10');
+                    letterSpan.classList.remove('bg-[#161922]', 'border-[#2a303d]', 'text-[#9ca3af]');
+                    letterSpan.classList.add('bg-rose-500', 'border-rose-400', 'text-white');
+                    letterSpan.textContent = '✕';
+                } else {
+                    btn.classList.add('opacity-45');
+                }
+            });
+
+            // Configurar feedback
+            els.feedbackBox.classList.remove('hidden', 'border-emerald-500/35', 'bg-emerald-950/25', 'border-rose-500/35', 'bg-rose-950/25');
+            els.feedbackIcon.classList.remove('bg-emerald-500/20', 'text-emerald-400', 'bg-rose-500/20', 'text-rose-400');
+
+            if (isCorrect) {
+                els.feedbackBox.classList.add('border-emerald-500/35', 'bg-emerald-950/25');
+                els.feedbackIcon.classList.add('bg-emerald-500/20', 'text-emerald-400');
+                els.feedbackIcon.textContent = '✓';
+                els.feedbackTitle.textContent = 'Correto!';
+                els.feedbackTitle.className = 'font-bold text-sm sm:text-base text-emerald-400';
+            } else {
+                els.feedbackBox.classList.add('border-rose-500/35', 'bg-rose-950/25');
+                els.feedbackIcon.classList.add('bg-rose-500/20', 'text-rose-400');
+                els.feedbackIcon.textContent = '!';
+                els.feedbackTitle.textContent = 'Armadilha!';
+                els.feedbackTitle.className = 'font-bold text-sm sm:text-base text-rose-400';
+            }
+
+            els.feedbackExplanation.innerHTML = q.explanation;
+            els.feedbackTrap.innerHTML = q.trap;
+
+            // Ativar botão seguinte
+            els.hintStatus.textContent = 'Revê os passos da conta e carrega em Enter ou → para avançar.';
+            els.nextBtn.disabled = false;
+            els.nextBtn.className = 'px-5 py-2.5 rounded-xl font-semibold text-sm transition-all flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg cursor-pointer';
+        }
+
+        function handleNext() {
+            if (!state.isAnswered) return;
+            if (state.currentIndex < state.activeQuestions.length - 1) {
+                state.currentIndex += 1;
+                renderQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            els.quizView.classList.add('hidden');
+            els.controlsBar.classList.add('hidden');
+            els.resultsView.classList.remove('hidden');
+
+            const total = state.history.length;
+            const correct = state.history.filter(h => h.isCorrect).length;
+            const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+
+            els.finalPercentage.textContent = `${pct}%`;
+            els.finalFraction.textContent = `${correct}/${total}`;
+            els.finalBestStreak.textContent = state.bestStreak;
+
+            if (pct >= 80) {
+                els.resultSubtitle.textContent = 'Excelente domínio do Módulo 3! Estás pronto para avançar para o Módulo 4 (Probabilidades).';
+            } else if (pct >= 60) {
+                els.resultSubtitle.textContent = 'Bom progresso, mas caíste em algumas armadilhas de cálculo. Afina os pontos assinalados abaixo.';
+            } else {
+                els.resultSubtitle.textContent = 'Revê os 5 passos da variância e as fórmulas de Z, IQR, H e G antes de repetir.';
+            }
+
+            // Desempenho Parte A vs Parte B
+            const partAAttempts = state.history.filter(h => h.question.part === 'parteA');
+            const partACorrect = partAAttempts.filter(h => h.isCorrect).length;
+            els.partAScore.textContent = partAAttempts.length > 0 ? `${partACorrect}/${partAAttempts.length}` : '—';
+            els.partAPct.textContent = partAAttempts.length > 0 ? `${Math.round((partACorrect / partAAttempts.length) * 100)}% acerto` : 'Não avaliado';
+
+            const partBAttempts = state.history.filter(h => h.question.part === 'parteB');
+            const partBCorrect = partBAttempts.filter(h => h.isCorrect).length;
+            els.partBScore.textContent = partBAttempts.length > 0 ? `${partBCorrect}/${partBAttempts.length}` : '—';
+            els.partBPct.textContent = partBAttempts.length > 0 ? `${Math.round((partBCorrect / partBAttempts.length) * 100)}% acerto` : 'Não avaliado';
+
+            // Checklist "Já sei fazer?" (marcado a verde se acertar >= 2/3 no tópico)
+            els.checklistSummary.innerHTML = '';
+            CHECKLIST_ITEMS.forEach(item => {
+                const topicAttempts = state.history.filter(h => h.question.topic === item.topic);
+                const topicCorrect = topicAttempts.filter(h => h.isCorrect).length;
+                const topicTotal = topicAttempts.length;
+
+                // Critério pedido: ≥ 2/3 no tópico (ou ≥ 66.7% se treino parcial)
+                const isMastered = topicTotal > 0 && (topicCorrect >= 2 || (topicCorrect / topicTotal) >= 0.66);
+                let badgeHtml = '';
+                let rowClasses = '';
+
+                if (topicTotal === 0) {
+                    badgeHtml = `<span class="text-xs px-2.5 py-1 rounded-md bg-[#0b0d12] border border-[#232732] text-[#6b7280] font-medium">Não testado</span>`;
+                    rowClasses = 'border-[#232732] bg-[#0b0d12]/60 text-[#9ca3af]';
+                } else if (isMastered) {
+                    badgeHtml = `<span class="text-xs px-2.5 py-1 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-semibold">✅ Dominado (${topicCorrect}/${topicTotal})</span>`;
+                    rowClasses = 'border-emerald-500/35 bg-emerald-950/20 text-white';
+                } else {
+                    badgeHtml = `<span class="text-xs px-2.5 py-1 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold">⚠️ Rever (${topicCorrect}/${topicTotal})</span>`;
+                    rowClasses = 'border-amber-500/35 bg-amber-950/15 text-[#e5e7eb]';
+                }
+
+                const label = document.createElement('label');
+                label.className = `p-3.5 sm:p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 cursor-pointer transition-all hover:brightness-110 ${rowClasses}`;
+                label.innerHTML = `
+                    <div class="flex items-start sm:items-center gap-3">
+                        <input type="checkbox" ${isMastered ? 'checked' : ''} class="w-4 h-4 mt-0.5 sm:mt-0 rounded accent-emerald-500 bg-[#0b0d12] border-[#2e3444] cursor-pointer shrink-0">
+                        <div>
+                            <span class="text-[10px] font-mono uppercase tracking-wider text-[#9ca3af] block sm:inline sm:mr-2">[${item.partLabel}]</span>
+                            <span class="text-sm font-medium leading-snug">${item.text}</span>
+                        </div>
+                    </div>
+                    <div class="self-end sm:self-auto shrink-0">${badgeHtml}</div>
+                `;
+                els.checklistSummary.appendChild(label);
+            });
+
+            // Botão "Treinar apenas as que errei"
+            const missed = state.history.filter(h => !h.isCorrect).map(h => h.question);
+            if (missed.length > 0) {
+                els.retryMissedBtn.classList.remove('hidden');
+                els.retryMissedLabel.textContent = `Treinar apenas as que errei (${missed.length})`;
+                els.retryMissedBtn.onclick = () => startSession(missed);
+            } else {
+                els.retryMissedBtn.classList.add('hidden');
+            }
+
+            // Lista de revisão completa
+            const letters = ['A', 'B', 'C', 'D'];
+            els.reviewList.innerHTML = '';
+            state.history.forEach((entry, index) => {
+                const q = entry.question;
+                const card = document.createElement('div');
+                card.className = `p-4 sm:p-5 rounded-xl border ${entry.isCorrect ? 'border-[#232732] bg-[#111318]' : 'border-rose-500/35 bg-rose-950/10'}`;
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="text-xs font-mono text-[#9ca3af]">${index + 1}. ${q.partLabel} • ${q.topicLabel}</span>
+                        <span class="text-xs font-bold ${entry.isCorrect ? 'text-emerald-400' : 'text-rose-400'}">
+                            ${entry.isCorrect ? '✓ Correta' : '✕ Armadilha'}
+                        </span>
+                    </div>
+                    <p class="text-sm font-semibold text-white mb-2.5">${q.question}</p>
+                    <div class="text-xs space-y-1 text-[#d1d5db] bg-[#0b0d12] p-3 rounded-lg border border-[#232732]">
+                        <div>Tua resposta: <strong class="${entry.isCorrect ? 'text-emerald-400' : 'text-rose-400'}">${letters[entry.chosenIndex]}) ${q.options[entry.chosenIndex]}</strong></div>
+                        ${!entry.isCorrect ? `<div>Resposta certa: <strong class="text-emerald-400">${letters[q.correctIndex]}) ${q.options[q.correctIndex]}</strong></div>` : ''}
+                    </div>
+                `;
+                els.reviewList.appendChild(card);
+            });
+        }
+
+        // Eventos dos botões de filtro
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.activeFilter = btn.dataset.filter;
+
+                document.querySelectorAll('.filter-btn').forEach(b => {
+                    const isMainGroup = ['all', 'parteA', 'parteB'].includes(b.dataset.filter);
+                    if (isMainGroup) {
+                        b.className = 'filter-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-[#161922] text-[#9ca3af] border border-[#262b38] hover:border-indigo-500/40 hover:text-white';
+                    } else {
+                        b.className = 'filter-btn px-2.5 py-1 rounded-md text-[11px] font-medium transition-all bg-[#111318] text-[#9ca3af] border border-[#232732] hover:border-[#374151] hover:text-white';
+                    }
+                });
+
+                const isSelectedMain = ['all', 'parteA', 'parteB'].includes(state.activeFilter);
+                if (isSelectedMain) {
+                    btn.className = 'filter-btn active px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-indigo-600 text-white shadow-sm';
+                } else {
+                    btn.className = 'filter-btn active px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all bg-indigo-600 text-white shadow-sm';
+                }
+
+                startSession();
+            });
+        });
+
+        // Alternar Baralhar
+        els.shuffleToggle.addEventListener('click', () => {
+            state.shuffle = !state.shuffle;
+            if (state.shuffle) {
+                els.shuffleLabel.textContent = 'Baralhar: On';
+                els.shuffleToggle.classList.add('border-indigo-500/50', 'text-white', 'bg-indigo-500/15');
+            } else {
+                els.shuffleLabel.textContent = 'Baralhar: Off';
+                els.shuffleToggle.classList.remove('border-indigo-500/50', 'text-white', 'bg-indigo-500/15');
+            }
+            startSession();
+        });
+
+        // Botões de ação
+        els.nextBtn.addEventListener('click', handleNext);
+        els.restartAllBtn.addEventListener('click', () => startSession());
+        els.toggleReviewBtn.addEventListener('click', () => {
+            const isHidden = els.reviewList.classList.toggle('hidden');
+            els.toggleReviewBtn.textContent = isHidden ? 'Ver Revisão das Respostas' : 'Ocultar Revisão das Respostas';
+        });
+
+        // Atalhos de Teclado (A-D / 1-4 para responder; Enter / Seta Direita para avançar)
+        document.addEventListener('keydown', (e) => {
+            // Não interferir quando o utilizador escreve na calculadora ou no rascunho
+            const tag = e.target.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+            if (els.quizView.classList.contains('hidden')) return;
+
+            const key = e.key.toUpperCase();
+            const map = { 'A': 0, '1': 0, 'B': 1, '2': 1, 'C': 2, '3': 2, 'D': 3, '4': 3 };
+
+            if (key in map && !state.isAnswered) {
+                e.preventDefault();
+                handleSelectOption(map[key]);
+            } else if ((e.key === 'Enter' || e.key === 'ArrowRight') && state.isAnswered) {
+                e.preventDefault();
+                handleNext();
+            }
+        });
+
+        // Arrancar teste
+        window.addEventListener('DOMContentLoaded', () => {
+            startSession();
+        });
+    </script>
+</body>
+</html>
