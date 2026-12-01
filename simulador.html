@@ -3,15 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Simulador · Simuladores LTDIA</title>
+  <title>Simulador · LTDIA Hub</title>
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <script>
     (function () {
       try {
-        var val = localStorage.getItem('moodle_sim_dark_mode');
-        if (val === null || val === 'true') {
-          document.documentElement.classList.add('dark-mode');
-        }
+        var raw = localStorage.getItem('portal_prefs');
+        var p = raw ? JSON.parse(raw) : null;
+        var theme = (p && p.theme) || (localStorage.getItem('moodle_sim_dark_mode') === 'false' ? 'light' : 'dark');
+        var isDark = theme === 'dark' || theme === 'amoled' || theme === 'nord';
+        document.documentElement.classList.toggle('dark-mode', isDark);
+        document.documentElement.setAttribute('data-theme', theme);
       } catch (e) {
         document.documentElement.classList.add('dark-mode');
       }
@@ -43,6 +45,10 @@
       --warn: #f59e0b;
       --err: #ef4444;
     }
+
+    html[data-theme="amoled"] { --bar-bg: #000000; --bar-border: #1f2433; --bar-btn-bg: #141824; --bar-btn-hover: #1e2435; }
+    html[data-theme="nord"] { --bar-bg: #1e232e; --bar-border: #364053; --bar-btn-bg: #2e3646; --bar-btn-hover: #384256; }
+    html[data-theme="sepia"] { --bar-bg: #ebe2d0; --bar-border: #d0c0a0; --bar-text: #292116; --bar-muted: #6c5c45; --bar-btn-bg: #e1d5bc; --bar-btn-hover: #d5c5a5; }
 
     * { box-sizing: border-box; }
 
@@ -308,7 +314,7 @@
         }
 
         const title = cleanTitle(sim.titulo);
-        document.title = `${title} · Simuladores LTDIA`;
+        document.title = `${title} · LTDIA Hub`;
         els.simName.textContent = `${sim.courseSigla} · ${title}`;
 
         if (profile) {

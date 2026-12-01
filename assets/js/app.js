@@ -1697,7 +1697,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `progresso-iscte-simuladores-${dateStr}.json`;
+    a.download = `progresso-ltdia-hub-${dateStr}.json`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

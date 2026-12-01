@@ -1,4 +1,4 @@
-# Simuladores LTDIA · ISCTE-Sintra
+# LTDIA Hub · ISCTE-Sintra
 
 Portal web estático alojado em **GitHub Pages** com backend **Supabase** (autenticação de perfis estilo Netflix, sincronização de tentativas, painel de moderação e armazenamento privado de PowerPoints e Resumos) para a turma de **LTDIA · ISCTE-Sintra**.
 

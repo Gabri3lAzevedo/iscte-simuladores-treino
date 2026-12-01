@@ -3,14 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Material · Simuladores LTDIA</title>
+  <title>Material · LTDIA Hub</title>
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <script>
-    try {
-      if (localStorage.getItem('moodle_sim_dark_mode') === 'false') {
-        document.documentElement.classList.remove('dark-mode');
-      }
-    } catch (e) {}
+    (function () {
+      try {
+        var raw = localStorage.getItem('portal_prefs');
+        var p = raw ? JSON.parse(raw) : null;
+        var theme = (p && p.theme) || (localStorage.getItem('moodle_sim_dark_mode') === 'false' ? 'light' : 'dark');
+        var isDark = theme === 'dark' || theme === 'amoled' || theme === 'nord';
+        document.documentElement.classList.toggle('dark-mode', isDark);
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) {}
+    })();
   </script>
   <style>
     :root {
@@ -36,6 +41,10 @@
       --accent-hover: #3170f0;
       --page-bg: #090b13;
     }
+
+    html[data-theme="amoled"] { --bar-bg: #000000; --bar-border: #1f2433; --bar-btn-bg: #141824; --bar-btn-hover: #1e2435; --page-bg: #000000; }
+    html[data-theme="nord"] { --bar-bg: #1e232e; --bar-border: #364053; --bar-btn-bg: #2e3646; --bar-btn-hover: #384256; --page-bg: #1e232e; }
+    html[data-theme="sepia"] { --bar-bg: #ebe2d0; --bar-border: #d0c0a0; --bar-text: #292116; --bar-muted: #6c5c45; --bar-btn-bg: #e1d5bc; --bar-btn-hover: #d5c5a5; --page-bg: #ebe2d0; }
 
     * { box-sizing: border-box; }
     html, body {
@@ -220,7 +229,7 @@
         }
 
         const ext = String(item.file_ext || '').toLowerCase();
-        document.title = `${item.titulo} · Simuladores LTDIA`;
+        document.title = `${item.titulo} · LTDIA Hub`;
         els.matTitle.textContent = item.titulo;
         els.extBadge.textContent = ext.toUpperCase();
         els.extBadge.classList.remove('hidden');
