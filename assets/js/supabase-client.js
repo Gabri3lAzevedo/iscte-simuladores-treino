@@ -41,6 +41,15 @@
     return Array.isArray(data) ? data : [];
   }
 
+  async function getAllProfilesForAdmin() {
+    const { data, error } = await client
+      .from('profiles')
+      .select('id, username, display_name, role')
+      .order('display_name', { ascending: true });
+    if (error) throw error;
+    return Array.isArray(data) ? data : [];
+  }
+
   async function getSession() {
     const { data, error } = await client.auth.getSession();
     if (error) throw error;
@@ -223,6 +232,7 @@
     normalizeUsername,
     usernameToEmail,
     getPublicProfiles,
+    getAllProfilesForAdmin,
     getSession,
     getMyProfile,
     signInProfile,

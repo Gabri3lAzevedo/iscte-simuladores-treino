@@ -75,6 +75,9 @@ async function createBlob(owner: string, repo: string, pat: string, contentUtf8:
       encoding: "base64",
     }),
   });
+  if (status === 401) {
+    throw new Error("Token GH_PAT inválido ou expirado no Supabase (GitHub 401). Gera um novo Fine-Grained PAT para 'ltdia-hub' e corre: supabase secrets set GH_PAT=\"...\"");
+  }
   if (status >= 300 || !data?.sha) {
     throw new Error(`Falha ao criar blob no GitHub (${status}): ${data?.message || "erro"}`);
   }
@@ -504,7 +507,18 @@ Deno.serve(async (req: Request) => {
       let nextAutor = target.autor || profile.display_name || "Estudante";
       let nextAuthorId = target.authorId;
 
-      if (isAdmin && typeof meta.autor === "string" && meta.autor.trim()) {
+      if (isAdmin && typeof meta.authorId === "string" && meta.authorId.trim() && meta.authorId !== "__unlinked__") {
+        const wantedId = meta.authorId.trim();
+        const { data: matchedById } = await adminClient
+          .from("profiles")
+          .select("id, display_name")
+          .eq("id", wantedId)
+          .maybeSingle();
+        if (matchedById) {
+          nextAutor = matchedById.display_name || nextAutor;
+          nextAuthorId = matchedById.id;
+        }
+      } else if (isAdmin && typeof meta.autor === "string" && meta.autor.trim()) {
         const cleanAuthor = meta.autor.trim();
         const authorChanged = cleanAuthor.toLowerCase() !== String(target.autor || "").trim().toLowerCase();
         nextAutor = cleanAuthor;
@@ -694,10 +708,22 @@ Deno.serve(async (req: Request) => {
       finalId = `${finalId}-${c}`;
     }
 
-    const finalAuthorId = (isAdmin && prevSamePath?.authorId) ? prevSamePath.authorId : userId;
-    const finalAuthorName = isAdmin
+    let finalAuthorId = (isAdmin && prevSamePath?.authorId) ? prevSamePath.authorId : userId;
+    let finalAuthorName = isAdmin
       ? String(meta.autor || profile.display_name || "Gabriel").trim()
       : String(profile.display_name || "Estudante").trim();
+
+    if (isAdmin && typeof meta.authorId === "string" && meta.authorId.trim()) {
+      const { data: pubMatched } = await adminClient
+        .from("profiles")
+        .select("id, display_name")
+        .eq("id", meta.authorId.trim())
+        .maybeSingle();
+      if (pubMatched) {
+        finalAuthorId = pubMatched.id;
+        finalAuthorName = pubMatched.display_name || finalAuthorName;
+      }
+    }
 
     const newEntry = {
       id: finalId,

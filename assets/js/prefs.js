@@ -342,7 +342,7 @@
         </div>
 
         <div class="prefs-toggles">
-          ${buildToggleRow('showKpis', 'Mostrar cartões de desempenho (KPIs)', 'Exibe Concluídos, Tentativas, Média e Fixados no topo da secção.', prefs.showKpis)}
+          ${buildToggleRow('showKpis', 'Mostrar cartões de desempenho (KPIs)', 'Exibe Tentativas, Média e Fixados no topo da secção.', prefs.showKpis)}
           ${buildToggleRow('showContinueBanner', 'Mostrar banner "Continuar último simulador"', 'Atalho rápido para retomar o último simulador aberto na cadeira.', prefs.showContinueBanner)}
           ${buildToggleRow('showGrade20', 'Mostrar nota convertida para 0–20', 'Exibe a equivalência (ex.: 16,4/20) ao lado das percentagens.', prefs.showGrade20)}
           ${buildToggleRow('openSimNewTab', 'Abrir simuladores num novo separador', 'Ideal para setups com 2 monitores ou para manter o portal aberto.', prefs.openSimNewTab)}

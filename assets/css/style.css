@@ -2548,3 +2548,26 @@ html.dark-mode .badge-mod {
     transform: translateY(0);
   }
 }
+
+/* ==========================================================================
+   PASSO 12 · GRELHA DE 3 KPIS (SEM CONCLUÍDOS)
+   ========================================================================== */
+
+.kpi-grid.kpi-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 899.98px) {
+  .kpi-grid.kpi-grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .kpi-grid.kpi-grid-3 .kpi-card {
+    padding: 0.6rem 0.65rem;
+  }
+  .kpi-grid.kpi-grid-3 .kpi-value {
+    font-size: 1.05rem;
+  }
+}

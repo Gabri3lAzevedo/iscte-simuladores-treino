@@ -31,7 +31,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="assets/css/style.css?v=9">
+  <link rel="stylesheet" href="assets/css/style.css?v=10">
 </head>
 <body>
   <!-- Ícones SVG reutilizáveis -->
@@ -322,12 +322,7 @@
             </div>
           </section>
 
-          <section class="kpi-grid" aria-label="Resumo de desempenho">
-            <article class="kpi-card">
-              <span class="kpi-label">Concluídos</span>
-              <strong id="kpi-completed" class="kpi-value">0 / 0</strong>
-              <div class="progress-track progress-track-xs"><div id="kpi-completed-bar" class="progress-fill perf-neutral" style="width:0%;"></div></div>
-            </article>
+          <section class="kpi-grid kpi-grid-3" aria-label="Resumo de desempenho">
             <article class="kpi-card">
               <span class="kpi-label">Tentativas</span>
               <strong id="kpi-attempts" class="kpi-value">0</strong>
@@ -605,10 +600,9 @@
           <input id="edit-sim-num" type="number" min="0" class="control-input">
         </div>
         <div class="form-field publish-span-2">
-          <label for="edit-sim-autor">Autor</label>
-          <input id="edit-sim-autor" type="text" list="edit-sim-author-list" class="control-input" placeholder="Ex.: Gabriel, Stefano, Pedro..." required>
-          <datalist id="edit-sim-author-list"></datalist>
-          <small id="edit-sim-autor-hint" class="field-hint">Ao atribuir a um colega registado, os pontos no Pódio e permissões passam automaticamente para ele.</small>
+          <label for="edit-sim-autor">Perfil do Autor</label>
+          <select id="edit-sim-autor" class="control-select" required></select>
+          <small id="edit-sim-autor-hint" class="field-hint">Escolhe o perfil registado do colega que criou este simulador para receber automaticamente os pontos no Pódio.</small>
         </div>
         <p id="edit-sim-error" class="form-error publish-span-2 hidden" role="alert"></p>
         <div class="modal-actions publish-span-2">

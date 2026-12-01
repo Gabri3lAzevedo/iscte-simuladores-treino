@@ -174,6 +174,8 @@
       tipo: lockedSection === 'exame' ? 'Exame' : 'Treino',
       unidades: '',
       autor: ctx.defaultAuthor || 'Estudante',
+      authorId: ctx.userId || '',
+      authorProfiles: [],
       numPerguntas: 0,
       storageKey: '',
       suportaDarkMode: true,
@@ -182,6 +184,18 @@
       error: '',
       success: null,
     };
+
+    if (isAdmin && window.PortalDB && typeof window.PortalDB.getAllProfilesForAdmin === 'function') {
+      window.PortalDB.getAllProfilesForAdmin()
+        .then(function (list) {
+          if (Array.isArray(list) && list.length > 0) {
+            pubState.authorProfiles = list;
+            if (!pubState.authorId && ctx.userId) pubState.authorId = ctx.userId;
+            if (pubState.file) render();
+          }
+        })
+        .catch(function () {});
+    }
 
     function getAllUcOptions() {
       const map = new Map();
@@ -367,8 +381,17 @@
               </div>
 
               <div class="form-field">
-                <label for="pub-autor">Autor</label>
-                <input id="pub-autor" type="text" class="control-input ${isAdmin ? '' : 'input-readonly'}" value="${escapeHtml(isAdmin ? pubState.autor : (ctx.defaultAuthor || 'Estudante'))}" ${isAdmin ? 'placeholder="Gabriel, Stefano, Pedro..."' : 'readonly'} required>
+                <label for="pub-autor">${isAdmin ? 'Perfil do Autor' : 'Autor'}</label>
+                ${isAdmin && pubState.authorProfiles.length > 0 ? `
+                  <select id="pub-autor" class="control-select" required>
+                    ${pubState.authorProfiles.map(function (p) {
+                      const sel = (pubState.authorId && p.id === pubState.authorId) || (!pubState.authorId && p.display_name === pubState.autor);
+                      return `<option value="${escapeHtml(p.id)}" data-name="${escapeHtml(p.display_name)}" ${sel ? 'selected' : ''}>${escapeHtml(p.display_name)} (@${escapeHtml(p.username)})</option>`;
+                    }).join('')}
+                  </select>
+                ` : `
+                  <input id="pub-autor" type="text" class="control-input input-readonly" value="${escapeHtml(ctx.defaultAuthor || 'Estudante')}" readonly required>
+                `}
               </div>
 
               <div class="form-field">
@@ -489,7 +512,15 @@
         pubState.titulo = container.querySelector('#pub-titulo').value;
         pubState.tipo = lockedSection === 'exame' ? 'Exame' : container.querySelector('#pub-tipo').value;
         pubState.unidades = container.querySelector('#pub-unidades').value;
-        pubState.autor = isAdmin ? container.querySelector('#pub-autor').value : (ctx.defaultAuthor || 'Estudante');
+        const autorEl = container.querySelector('#pub-autor');
+        if (isAdmin && autorEl && autorEl.tagName === 'SELECT') {
+          const opt = autorEl.options[autorEl.selectedIndex];
+          pubState.authorId = autorEl.value || '';
+          pubState.autor = (opt && opt.getAttribute('data-name')) || ctx.defaultAuthor || 'Estudante';
+        } else {
+          pubState.authorId = ctx.userId || '';
+          pubState.autor = (autorEl && autorEl.value) || ctx.defaultAuthor || 'Estudante';
+        }
         pubState.numPerguntas = parseInt(container.querySelector('#pub-num').value || '0', 10) || 0;
         pubState.filename = sanitizeFilename(container.querySelector('#pub-filename').value);
         pubState.storageKey = container.querySelector('#pub-storage-key').value.trim();
@@ -560,6 +591,7 @@
               unidades: pubState.unidades,
               tipo: pubState.tipo,
               autor: pubState.autor,
+              authorId: pubState.authorId || undefined,
               numPerguntas: pubState.numPerguntas,
               storageKey: pubState.storageKey,
               suportaDarkMode: pubState.suportaDarkMode,

@@ -990,17 +990,15 @@
           </button>
         `;
       } else {
-        const completed = sims.filter(function (s) { return s.stats.attemptsCount > 0; }).length;
-        const pct = Math.round((completed / total) * 100);
+        const simLabel = total === 1 ? '1 simulador' : `${total} simuladores`;
         const subTxt = matTotal > 0
-          ? `${completed}/${total} · ${matTotal} mat.`
-          : `${completed}/${total} concluídos`;
+          ? `${total} sim. · ${matTotal} mat.`
+          : simLabel;
         html += `
           <button type="button" class="course-tile" data-course-id="${escapeHtml(c.id)}" style="--course-color:${color};">
             <span class="course-tile-box">
               <span class="course-tile-sigla">${escapeHtml(c.sigla)}</span>
               <span class="course-tile-progress">
-                <span class="progress-track progress-track-xs"><span class="progress-fill" style="width:${pct}%;"></span></span>
                 <span class="course-tile-count">${subTxt}</span>
               </span>
             </span>
@@ -1171,9 +1169,13 @@
       }
     }
 
-    const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
-    els.kpiCompleted.textContent = `${completed} / ${total}`;
-    els.kpiCompletedBar.style.width = `${pct}%`;
+    if (els.kpiCompleted) {
+      els.kpiCompleted.textContent = `${completed} / ${total}`;
+    }
+    if (els.kpiCompletedBar) {
+      const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+      els.kpiCompletedBar.style.width = `${pct}%`;
+    }
     els.kpiAttempts.textContent = String(attempts);
     els.kpiFavorites.textContent = `${favCount} ★`;
     if (completed > 0) {
@@ -1378,10 +1380,7 @@
               ${unitsText ? `<span class="test-summary-units">${escapeHtml(unitsText)}</span>` : ''}
             </div>
             <div class="test-summary-right">
-              <span class="test-summary-count">${completed}/${sorted.length} concluídos</span>
-              <div class="progress-track test-summary-progress">
-                <div class="progress-fill ${getPerformanceClass(pct)}" style="width:${pct}%;"></div>
-              </div>
+              <span class="test-summary-count">${sorted.length} ${sorted.length === 1 ? 'simulador' : 'simuladores'}</span>
             </div>
           </summary>
           <div class="test-accordion-body">${rowsHtml}</div>
@@ -2441,35 +2440,59 @@
     els.editSimTipo.value = sim.tipo || 'Treino';
     els.editSimUnidades.value = sim.unidades || '';
     els.editSimNum.value = typeof sim.numPerguntas === 'number' ? String(sim.numPerguntas) : '0';
-    els.editSimAutor.value = sim.autor || '';
-    els.editSimAutor.readOnly = !isAdmin;
-    els.editSimAutor.classList.toggle('input-readonly', !isAdmin);
+    els.editSimError.classList.add('hidden');
+
     if (els.editSimAutorHint) {
       els.editSimAutorHint.textContent = isAdmin
-        ? 'Ao atribuir a um colega registado, os pontos no Pódio e permissões passam automaticamente para ele.'
-        : 'Apenas o moderador pode alterar o autor de um simulador.';
+        ? 'Escolhe o perfil registado do colega que criou este simulador para receber automaticamente os pontos no Pódio.'
+        : 'Apenas o moderador pode alterar o perfil do autor.';
     }
-    els.editSimError.classList.add('hidden');
+
+    if (!isAdmin) {
+      const curName = sim.autor || (state.profile && state.profile.display_name) || 'Estudante';
+      els.editSimAutor.innerHTML = `<option value="${escapeHtml(sim.authorId || (state.user && state.user.id) || '')}" data-name="${escapeHtml(curName)}" selected>${escapeHtml(curName)}</option>`;
+      els.editSimAutor.disabled = true;
+      els.editSimModal.classList.remove('hidden');
+      return;
+    }
+
+    els.editSimAutor.disabled = true;
+    els.editSimAutor.innerHTML = '<option value="">A carregar perfis registados...</option>';
     els.editSimModal.classList.remove('hidden');
 
-    if (isAdmin && els.editSimAuthorList) {
-      let names = [];
-      if (state.admin && Array.isArray(state.admin.profiles) && state.admin.profiles.length > 0) {
-        names = state.admin.profiles.map(function (p) { return p.display_name; });
-      } else {
-        try {
-          const pub = await window.PortalDB.getPublicProfiles();
-          if (Array.isArray(pub)) {
-            state.publicProfiles = pub;
-            names = pub.map(function (p) { return p.display_name; });
-          }
-        } catch (e) {}
-      }
-      const uniqueNames = Array.from(new Set(names.filter(Boolean)));
-      els.editSimAuthorList.innerHTML = uniqueNames
-        .map(function (n) { return `<option value="${escapeHtml(n)}"></option>`; })
-        .join('');
+    let profiles = [];
+    try {
+      profiles = await window.PortalDB.getAllProfilesForAdmin();
+    } catch (e) {
+      profiles = (state.admin && Array.isArray(state.admin.profiles)) ? state.admin.profiles : [];
     }
+
+    const norm = function (s) {
+      return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    };
+    const simAuthorNorm = norm(sim.autor);
+
+    let matchedId = '';
+    if (sim.authorId && profiles.some(function (p) { return p.id === sim.authorId; })) {
+      matchedId = sim.authorId;
+    } else if (simAuthorNorm) {
+      const foundByName = profiles.find(function (p) {
+        return norm(p.display_name) === simAuthorNorm || norm(p.username) === simAuthorNorm;
+      });
+      if (foundByName) matchedId = foundByName.id;
+    }
+
+    let optionsHtml = '';
+    if (!matchedId && sim.autor) {
+      optionsHtml += `<option value="__unlinked__" data-name="${escapeHtml(sim.autor)}" selected>${escapeHtml(sim.autor)} (sem perfil associado)</option>`;
+    }
+    optionsHtml += profiles.map(function (p) {
+      const sel = p.id === matchedId ? ' selected' : '';
+      return `<option value="${escapeHtml(p.id)}" data-name="${escapeHtml(p.display_name)}"${sel}>${escapeHtml(p.display_name)} (@${escapeHtml(p.username)})</option>`;
+    }).join('');
+
+    els.editSimAutor.innerHTML = optionsHtml || `<option value="__unlinked__" data-name="${escapeHtml(sim.autor || 'Gabriel')}">${escapeHtml(sim.autor || 'Gabriel')}</option>`;
+    els.editSimAutor.disabled = false;
   }
 
   function closeEditSimModal() {
@@ -3158,13 +3181,19 @@
         els.editSimSave.textContent = 'A guardar...';
 
         try {
+          const selOpt = els.editSimAutor.options && els.editSimAutor.options[els.editSimAutor.selectedIndex];
+          const chosenVal = els.editSimAutor.value || '';
+          const chosenName = (selOpt && selOpt.getAttribute('data-name')) || sim.autor || '';
+          const chosenId = (chosenVal && chosenVal !== '__unlinked__') ? chosenVal : undefined;
+
           const res = await window.PortalDB.updateSimulator(sim.courseId, sim.id, {
             titulo: els.editSimTitulo.value.trim(),
             teste: els.editSimTeste.value.trim(),
             tipo: els.editSimTipo.value,
             unidades: els.editSimUnidades.value.trim(),
             numPerguntas: parseInt(els.editSimNum.value || '0', 10) || 0,
-            autor: els.editSimAutor.value.trim(),
+            autor: chosenName.trim(),
+            authorId: chosenId,
           });
 
           const updatedSim = Object.assign({}, sim, (res && res.simulator) || {});
