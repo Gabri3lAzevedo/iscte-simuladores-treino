@@ -3,23 +3,32 @@
 
   const SEEN_FEED_KEY = 'portal_last_seen_feed';
   const SEEN_CHAT_KEY = 'portal_last_seen_chat';
-  const LAST_TAB_KEY = 'portal_community_tab';
+  const CHAT_STATE_KEY = 'portal_chat_dock_state'; // 'closed' | 'open' | 'minimized' | 'expanded'
+  const POLL_MS = 5000;
 
   const state = {
-    activeTab: 'feed', // 'feed' | 'chat'
-    feedFilter: 'all', // 'all' | 'powerpoint' | 'resumos' | 'testes' | 'ideia' | 'aviso'
+    notifOpen: false,
+    chatMode: 'closed', // 'closed' | 'open' | 'minimized' | 'expanded'
+    feedFilter: 'all',
     feed: [],
     messages: [],
-    loaded: false,
+    lastFeedId: 0,
+    lastMsgId: 0,
     unreadFeed: 0,
     unreadChat: 0,
     channel: null,
-    isOpen: false,
+    pollTimer: null,
     ctx: null,
-    container: null,
     sending: false,
     postingNotice: false,
+    mounted: false,
   };
+
+  let rootEl = null;
+  let notifPopoverEl = null;
+  let chatDockEl = null;
+  let floatingNotifBtn = null;
+  let floatingNotifBadge = null;
 
   function safeGet(k) {
     try { return localStorage.getItem(k); } catch (e) { return null; }
@@ -149,6 +158,23 @@
     }
   }
 
+  function syncBodyClasses() {
+    const authed = Boolean(state.ctx && state.ctx.userId);
+    document.body.classList.toggle('comm-authed', authed);
+    document.body.classList.toggle('chat-dock-open', authed && state.chatMode === 'open');
+    document.body.classList.toggle('chat-dock-expanded', authed && state.chatMode === 'expanded');
+    document.body.classList.toggle('chat-dock-minimized', authed && state.chatMode === 'minimized');
+    document.body.classList.toggle('notif-popover-open', authed && state.notifOpen);
+  }
+
+  function isFeedItemUnread(it) {
+    const uid = state.ctx && state.ctx.userId;
+    if (uid && it.user_id === uid) return false;
+    const seen = safeGet(SEEN_FEED_KEY);
+    if (!seen) return false;
+    return new Date(it.created_at).getTime() > (new Date(seen).getTime() || 0);
+  }
+
   function recomputeUnread() {
     const uid = state.ctx && state.ctx.userId;
     const seenFeed = safeGet(SEEN_FEED_KEY);
@@ -176,19 +202,50 @@
       }).length;
     }
 
+    updateAllBadges();
+  }
+
+  function updateAllBadges() {
+    const feedLabel = state.unreadFeed > 9 ? '9+' : String(state.unreadFeed || '');
+    if (floatingNotifBadge) {
+      floatingNotifBadge.textContent = feedLabel;
+      floatingNotifBadge.classList.toggle('hidden', !state.unreadFeed);
+    }
     if (state.ctx && typeof state.ctx.onUnreadChange === 'function') {
-      state.ctx.onUnreadChange(state.unreadFeed + state.unreadChat, state.unreadFeed, state.unreadChat);
+      state.ctx.onUnreadChange(state.unreadFeed, state.unreadChat);
+    }
+    const launcherBadge = chatDockEl && chatDockEl.querySelector('#chat-launcher-badge');
+    if (launcherBadge) {
+      launcherBadge.textContent = state.unreadChat > 9 ? '9+' : String(state.unreadChat || '');
+      launcherBadge.classList.toggle('hidden', !state.unreadChat);
     }
   }
 
-  function markCurrentTabSeen() {
-    const nowIso = new Date().toISOString();
-    if (state.activeTab === 'feed') {
-      safeSet(SEEN_FEED_KEY, nowIso);
-    } else if (state.activeTab === 'chat') {
-      safeSet(SEEN_CHAT_KEY, nowIso);
-    }
+  function markFeedRead() {
+    safeSet(SEEN_FEED_KEY, new Date().toISOString());
     recomputeUnread();
+    if (state.notifOpen) renderNotifPopover();
+  }
+
+  function markChatRead() {
+    safeSet(SEEN_CHAT_KEY, new Date().toISOString());
+    recomputeUnread();
+  }
+
+  function updateMaxIds() {
+    let maxF = state.lastFeedId;
+    for (let i = 0; i < state.feed.length; i++) {
+      const idNum = Number(state.feed[i].id) || 0;
+      if (idNum > maxF) maxF = idNum;
+    }
+    state.lastFeedId = maxF;
+
+    let maxM = state.lastMsgId;
+    for (let i = 0; i < state.messages.length; i++) {
+      const idNum = Number(state.messages[i].id) || 0;
+      if (idNum > maxM) maxM = idNum;
+    }
+    state.lastMsgId = maxM;
   }
 
   async function fetchAll() {
@@ -213,8 +270,81 @@
     if (!chatRes.error && Array.isArray(chatRes.data)) {
       state.messages = chatRes.data.slice().reverse();
     }
-    state.loaded = true;
+    updateMaxIds();
     recomputeUnread();
+  }
+
+  // Polling incremental ultraleve (só pede id > lastId; 2 bytes quando não há nada novo)
+  async function pollIncremental() {
+    if (!window.PortalDB || !state.ctx || !state.ctx.userId || document.hidden) return;
+    const client = window.PortalDB.client;
+
+    const chatVisible = state.chatMode === 'open' || state.chatMode === 'expanded';
+    if (chatVisible) {
+      try {
+        let query = client
+          .from('chat_messages')
+          .select('id, user_id, author_name, body, created_at')
+          .order('id', { ascending: true })
+          .limit(30);
+        if (state.lastMsgId > 0) query = query.gt('id', state.lastMsgId);
+        const { data, error } = await query;
+        if (!error && Array.isArray(data) && data.length > 0) {
+          let added = false;
+          for (let i = 0; i < data.length; i++) {
+            if (!state.messages.some(function (m) { return m.id === data[i].id; })) {
+              state.messages.push(data[i]);
+              added = true;
+            }
+          }
+          if (state.messages.length > 120) {
+            state.messages = state.messages.slice(-120);
+          }
+          if (added) {
+            updateMaxIds();
+            markChatRead();
+            renderChatMessagesOnly(true);
+          }
+        }
+      } catch (e) {}
+    }
+
+    if (state.notifOpen) {
+      try {
+        let query = client
+          .from('activity_feed')
+          .select('id, user_id, author_name, action_type, course_id, course_sigla, section, context_label, summary, item_count, created_at')
+          .order('id', { ascending: false })
+          .limit(20);
+        if (state.lastFeedId > 0) query = query.gt('id', state.lastFeedId);
+        const { data, error } = await query;
+        if (!error && Array.isArray(data) && data.length > 0) {
+          let added = false;
+          for (let i = data.length - 1; i >= 0; i--) {
+            if (!state.feed.some(function (x) { return x.id === data[i].id; })) {
+              state.feed.unshift(data[i]);
+              added = true;
+            }
+          }
+          if (state.feed.length > 80) state.feed.length = 80;
+          if (added) {
+            updateMaxIds();
+            recomputeUnread();
+            renderNotifPopover();
+          }
+        }
+      } catch (e) {}
+    }
+  }
+
+  function ensurePollTimer() {
+    const needPoll = state.notifOpen || state.chatMode === 'open' || state.chatMode === 'expanded';
+    if (needPoll && !state.pollTimer) {
+      state.pollTimer = setInterval(pollIncremental, POLL_MS);
+    } else if (!needPoll && state.pollTimer) {
+      clearInterval(state.pollTimer);
+      state.pollTimer = null;
+    }
   }
 
   async function logActivity({ userId, authorName, actionType, courseId, courseSigla, section, contextLabel, summary, itemCount }) {
@@ -243,8 +373,9 @@
       if (data && !state.feed.some(function (x) { return x.id === data.id; })) {
         state.feed.unshift(data);
         if (state.feed.length > 80) state.feed.length = 80;
+        updateMaxIds();
         recomputeUnread();
-        if (state.isOpen) render();
+        if (state.notifOpen) renderNotifPopover();
       }
       return data;
     } catch (err) {
@@ -270,8 +401,9 @@
     if (data && !state.messages.some(function (m) { return m.id === data.id; })) {
       state.messages.push(data);
       if (state.messages.length > 120) state.messages.shift();
+      updateMaxIds();
     }
-    markCurrentTabSeen();
+    markChatRead();
     return data;
   }
 
@@ -305,20 +437,23 @@
           if (!state.messages.some(function (m) { return m.id === row.id; })) {
             state.messages.push(row);
             if (state.messages.length > 120) state.messages.shift();
+            updateMaxIds();
           }
-          if (state.isOpen && state.activeTab === 'chat') {
-            markCurrentTabSeen();
-            render(true);
+          const chatVisible = state.chatMode === 'open' || state.chatMode === 'expanded';
+          if (chatVisible) {
+            markChatRead();
+            renderChatMessagesOnly(true);
           } else {
             recomputeUnread();
-            if (state.isOpen) render(false);
           }
         })
         .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'chat_messages' }, function (payload) {
           const oldId = payload && payload.old && payload.old.id;
           if (!oldId) return;
           state.messages = state.messages.filter(function (m) { return m.id !== oldId; });
-          if (state.isOpen) render(false);
+          if (state.chatMode === 'open' || state.chatMode === 'expanded') {
+            renderChatMessagesOnly(false);
+          }
         })
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'activity_feed' }, function (payload) {
           const row = payload && payload.new;
@@ -326,20 +461,17 @@
           if (!state.feed.some(function (x) { return x.id === row.id; })) {
             state.feed.unshift(row);
             if (state.feed.length > 80) state.feed.length = 80;
+            updateMaxIds();
           }
-          if (state.isOpen && state.activeTab === 'feed') {
-            markCurrentTabSeen();
-            render(false);
-          } else {
-            recomputeUnread();
-            if (state.isOpen) render(false);
-          }
+          recomputeUnread();
+          if (state.notifOpen) renderNotifPopover();
         })
         .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'activity_feed' }, function (payload) {
           const oldId = payload && payload.old && payload.old.id;
           if (!oldId) return;
           state.feed = state.feed.filter(function (x) { return x.id !== oldId; });
-          if (state.isOpen) render(false);
+          recomputeUnread();
+          if (state.notifOpen) renderNotifPopover();
         })
         .subscribe();
     } catch (e) {
@@ -347,37 +479,52 @@
     }
   }
 
-  function disconnect() {
-    if (state.channel && window.PortalDB) {
-      try { window.PortalDB.client.removeChannel(state.channel); } catch (e) {}
-    }
-    state.channel = null;
-    state.feed = [];
-    state.messages = [];
-    state.loaded = false;
-    state.unreadFeed = 0;
-    state.unreadChat = 0;
-    state.isOpen = false;
+  /* ==================== DOM FLUTUANTE (NOTIFICAÇÕES + MINI-CHAT) ==================== */
+
+  function ensureMounted() {
+    if (state.mounted && rootEl) return;
+
+    rootEl = document.createElement('div');
+    rootEl.id = 'ltdia-comm-layer';
+    rootEl.className = 'ltdia-comm-layer hidden';
+    rootEl.innerHTML = `
+      <button id="floating-notif-btn" type="button" class="floating-notif-btn" aria-label="Notificações e Novidades" title="Novidades Recentes">
+        <svg class="icon" aria-hidden="true"><use href="#i-bell"></use></svg>
+        <span id="floating-notif-badge" class="comm-unread-dot hidden"></span>
+      </button>
+
+      <aside id="notif-popover" class="notif-popover hidden" aria-label="Novidades Recentes"></aside>
+
+      <aside id="chat-dock" class="chat-dock" aria-label="Chat do LTDIA Hub"></aside>
+    `;
+
+    document.body.appendChild(rootEl);
+    floatingNotifBtn = rootEl.querySelector('#floating-notif-btn');
+    floatingNotifBadge = rootEl.querySelector('#floating-notif-badge');
+    notifPopoverEl = rootEl.querySelector('#notif-popover');
+    chatDockEl = rootEl.querySelector('#chat-dock');
+
+    floatingNotifBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      toggleNotifPopover();
+    });
+
+    // Fechar apenas com Escape (NÃO fecha ao clicar fora para poderes navegar enquanto lês)
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && state.notifOpen) {
+        closeNotifPopover();
+      }
+    });
+
+    state.mounted = true;
   }
 
-  async function initSession(ctx) {
-    state.ctx = ctx;
-    const savedTab = safeGet(LAST_TAB_KEY);
-    if (savedTab === 'feed' || savedTab === 'chat') state.activeTab = savedTab;
-    try {
-      await fetchAll();
-      subscribeRealtime();
-    } catch (e) {
-      console.warn('Comunidade ainda não inicializada:', e.message);
-    }
-  }
+  function renderNotifPopover() {
+    if (!notifPopoverEl) return;
+    notifPopoverEl.classList.toggle('hidden', !state.notifOpen);
+    syncBodyClasses();
+    if (!state.notifOpen) return;
 
-  function updateContext(patch) {
-    state.ctx = Object.assign({}, state.ctx || {}, patch || {});
-    if (state.isOpen) render(false);
-  }
-
-  function renderFeedHtml() {
     const ctx = state.ctx || {};
     const isAdmin = Boolean(ctx.currentProfile && ctx.currentProfile.role === 'admin');
     const uid = ctx.userId;
@@ -390,243 +537,124 @@
 
     const filters = [
       { id: 'all', label: 'Tudo' },
-      { id: 'powerpoint', label: 'PowerPoints' },
+      { id: 'powerpoint', label: 'PPT' },
       { id: 'resumos', label: 'Resumos' },
       { id: 'testes', label: 'Testes + Exames' },
       { id: 'ideia', label: 'Ideias' },
       { id: 'aviso', label: 'Avisos' },
     ];
 
-    return `
-      <div class="comm-feed-wrap">
-        <div class="comm-filter-row">
-          <div class="comm-filter-pills">
-            ${filters.map(function (f) {
-              return `<button type="button" class="comm-pill ${state.feedFilter === f.id ? 'active' : ''}" data-feed-filter="${f.id}">${f.label}</button>`;
-            }).join('')}
-          </div>
-          ${isAdmin ? `<button type="button" id="comm-toggle-notice" class="btn btn-outline btn-xs">📢 Novo aviso</button>` : ''}
+    notifPopoverEl.innerHTML = `
+      <div class="notif-head">
+        <div class="notif-head-title">
+          <strong>Novidades Recentes</strong>
+          ${state.unreadFeed > 0 ? `<span class="notif-head-count">${state.unreadFeed}</span>` : ''}
         </div>
-
-        ${isAdmin && state.postingNotice ? `
-          <form id="comm-notice-form" class="comm-notice-form">
-            <input id="comm-notice-input" type="text" class="control-input" maxlength="260" placeholder="Escreve um aviso rápido para a turma (ex.: Teste de MAT adiado para sexta)..." required>
-            <div class="comm-notice-actions">
-              <button type="button" id="comm-notice-cancel" class="btn btn-ghost btn-xs">Cancelar</button>
-              <button type="submit" class="btn btn-primary btn-xs">Publicar aviso</button>
-            </div>
-          </form>
-        ` : ''}
-
-        ${filtered.length === 0 ? `
-          <div class="empty-state comm-empty">
-            <p>Ainda não há novidades nesta categoria. Assim que alguém carregar PowerPoints, Resumos ou Testes + Exames, aparece aqui automaticamente.</p>
-          </div>
-        ` : `
-          <div class="comm-feed-list">
-            ${filtered.map(function (it) {
-              const meta = getActionMeta(it.action_type);
-              const prof = resolveProfile(it.author_name, it.user_id);
-              const canOpen = Boolean(it.course_id && it.section);
-              const canDel = Boolean(isAdmin || (uid && it.user_id && uid === it.user_id));
-              return `
-                <article class="comm-feed-item ${it.action_type === 'aviso' ? 'is-notice' : ''}">
-                  ${buildAvatarHtml(prof, 'profile-avatar-sm')}
-                  <div class="comm-feed-main">
-                    <div class="comm-feed-top">
-                      <span class="badge ${meta.badgeCls}">${meta.icon} ${meta.label}</span>
-                      ${it.course_sigla ? `<span class="comm-course-tag">${escapeHtml(it.course_sigla)}</span>` : ''}
-                      <span class="comm-time">${escapeHtml(formatRelativeTime(it.created_at))}</span>
-                    </div>
-                    <p class="comm-feed-summary">${escapeHtml(it.summary)}</p>
-                  </div>
-                  <div class="comm-feed-actions">
-                    ${canOpen ? `<button type="button" class="btn btn-outline btn-xs" data-feed-open-course="${escapeHtml(it.course_id)}" data-feed-open-section="${escapeHtml(it.section)}">Abrir &rarr;</button>` : ''}
-                    ${canDel ? `<button type="button" class="icon-btn icon-btn-subtle comm-del-btn" data-feed-del="${escapeHtml(it.id)}" title="Remover novidade" aria-label="Remover novidade">✕</button>` : ''}
-                  </div>
-                </article>
-              `;
-            }).join('')}
-          </div>
-        `}
+        <div class="notif-head-actions">
+          ${state.unreadFeed > 0 ? `<button type="button" id="notif-mark-read" class="notif-link-btn">Marcar todas como lidas</button>` : ''}
+          ${isAdmin ? `<button type="button" id="notif-toggle-notice" class="icon-btn icon-btn-subtle notif-icon-sm" title="Publicar aviso rápido" aria-label="Publicar aviso">📢</button>` : ''}
+          <button type="button" id="notif-close-btn" class="icon-btn icon-btn-subtle notif-icon-sm" title="Fechar" aria-label="Fechar">✕</button>
+        </div>
       </div>
-    `;
-  }
 
-  function renderChatHtml() {
-    const ctx = state.ctx || {};
-    const uid = ctx.userId;
-    const isAdmin = Boolean(ctx.currentProfile && ctx.currentProfile.role === 'admin');
+      <div class="notif-filters">
+        ${filters.map(function (f) {
+          return `<button type="button" class="comm-pill ${state.feedFilter === f.id ? 'active' : ''}" data-feed-filter="${f.id}">${f.label}</button>`;
+        }).join('')}
+      </div>
 
-    let listHtml = '';
-    if (state.messages.length === 0) {
-      listHtml = `
-        <div class="empty-state comm-empty">
-          <p>O chat da turma está vazio. Envia a primeira mensagem para combinar resumos, tirar dúvidas ou sugerir ideias!</p>
-        </div>
-      `;
-    } else {
-      let lastDay = '';
-      for (let i = 0; i < state.messages.length; i++) {
-        const m = state.messages[i];
-        const day = formatDayLabel(m.created_at);
-        if (day && day !== lastDay) {
-          lastDay = day;
-          listHtml += `<div class="chat-day-divider"><span>${escapeHtml(day)}</span></div>`;
-        }
-        const isMe = Boolean(uid && m.user_id === uid);
-        const canDel = Boolean(isMe || isAdmin);
-        const prof = resolveProfile(m.author_name, m.user_id);
-        listHtml += `
-          <div class="chat-msg ${isMe ? 'is-me' : ''}">
-            ${!isMe ? buildAvatarHtml(prof, 'profile-avatar-sm') : ''}
-            <div class="chat-bubble">
-              <div class="chat-bubble-head">
-                <strong>${escapeHtml(m.author_name)}</strong>
-                <span class="comm-time">${escapeHtml(formatTimeHm(m.created_at))}</span>
-                ${canDel ? `<button type="button" class="chat-del-btn" data-chat-del="${escapeHtml(m.id)}" title="Apagar mensagem" aria-label="Apagar mensagem">✕</button>` : ''}
-              </div>
-              <div class="chat-bubble-body">${linkifySafe(m.body)}</div>
-            </div>
-            ${isMe ? buildAvatarHtml(prof, 'profile-avatar-sm') : ''}
+      ${isAdmin && state.postingNotice ? `
+        <form id="notif-notice-form" class="notif-notice-form">
+          <input id="notif-notice-input" type="text" class="control-input" maxlength="260" placeholder="Escreve um aviso rápido..." required>
+          <div class="comm-notice-actions">
+            <button type="button" id="notif-notice-cancel" class="btn btn-ghost btn-xs">Cancelar</button>
+            <button type="submit" class="btn btn-primary btn-xs">Publicar</button>
           </div>
-        `;
-      }
-    }
-
-    return `
-      <div class="comm-chat-wrap">
-        <div id="comm-chat-messages" class="chat-messages-list">${listHtml}</div>
-        <form id="comm-chat-form" class="chat-composer">
-          <textarea id="comm-chat-input" class="control-input chat-textarea" rows="1" maxlength="1000" placeholder="Escreve uma mensagem para a turma... (Enter envia · Shift+Enter nova linha)" required></textarea>
-          <button id="comm-chat-send" type="submit" class="btn btn-primary btn-sm" ${state.sending ? 'disabled' : ''}>${state.sending ? '...' : 'Enviar'}</button>
         </form>
-      </div>
-    `;
-  }
+      ` : ''}
 
-  function render(scrollChatToBottom) {
-    if (!state.container) return;
-    const prevInput = state.container.querySelector('#comm-chat-input');
-    const draft = prevInput ? prevInput.value : '';
-
-    state.container.innerHTML = `
-      <div class="comm-shell">
-        <div class="comm-tabs-row">
-          <div class="comm-tabs" role="tablist">
-            <button type="button" role="tab" class="comm-tab-btn ${state.activeTab === 'feed' ? 'active' : ''}" data-comm-tab="feed" aria-selected="${state.activeTab === 'feed'}">
-              <span>🔔 Novidades</span>
-              ${state.unreadFeed > 0 ? `<span class="comm-tab-badge">${state.unreadFeed}</span>` : ''}
-            </button>
-            <button type="button" role="tab" class="comm-tab-btn ${state.activeTab === 'chat' ? 'active' : ''}" data-comm-tab="chat" aria-selected="${state.activeTab === 'chat'}">
-              <span>💬 Chat da Turma</span>
-              ${state.unreadChat > 0 ? `<span class="comm-tab-badge">${state.unreadChat}</span>` : ''}
-            </button>
-          </div>
-          <button type="button" id="comm-refresh-btn" class="icon-btn" title="Atualizar novidades e chat" aria-label="Atualizar">
-            <svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>
-          </button>
-        </div>
-
-        <div class="comm-body">
-          ${state.activeTab === 'feed' ? renderFeedHtml() : renderChatHtml()}
-        </div>
+      <div class="notif-list">
+        ${filtered.length === 0 ? `
+          <div class="notif-empty">Ainda não há novidades nesta categoria.</div>
+        ` : filtered.map(function (it) {
+          const meta = getActionMeta(it.action_type);
+          const prof = resolveProfile(it.author_name, it.user_id);
+          const unread = isFeedItemUnread(it);
+          const canOpen = Boolean(it.course_id && it.section);
+          const canDel = Boolean(isAdmin || (uid && it.user_id && uid === it.user_id));
+          return `
+            <article class="notif-item ${unread ? 'is-unread' : ''} ${canOpen ? 'is-clickable' : ''}" ${canOpen ? `data-notif-open-course="${escapeHtml(it.course_id)}" data-notif-open-section="${escapeHtml(it.section)}"` : ''}>
+              ${buildAvatarHtml(prof, 'profile-avatar-sm')}
+              <div class="notif-item-body">
+                <div class="notif-item-top">
+                  <span class="badge ${meta.badgeCls}">${meta.icon} ${meta.label}</span>
+                  ${it.course_sigla ? `<span class="comm-course-tag">${escapeHtml(it.course_sigla)}</span>` : ''}
+                  <span class="comm-time">${escapeHtml(formatRelativeTime(it.created_at))}</span>
+                </div>
+                <p class="notif-item-text">${escapeHtml(it.summary)}</p>
+              </div>
+              ${canDel ? `<button type="button" class="notif-del-btn" data-feed-del="${escapeHtml(it.id)}" title="Remover novidade" aria-label="Remover novidade">✕</button>` : ''}
+            </article>
+          `;
+        }).join('')}
       </div>
     `;
 
-    const chatBox = state.container.querySelector('#comm-chat-messages');
-    if (chatBox && scrollChatToBottom) {
-      chatBox.scrollTop = chatBox.scrollHeight;
-    }
-
-    const chatInput = state.container.querySelector('#comm-chat-input');
-    if (chatInput && draft) {
-      chatInput.value = draft;
-    }
-
-    bindContainerEvents();
-  }
-
-  function bindContainerEvents() {
-    if (!state.container) return;
-
-    state.container.onclick = async function (e) {
-      const tabBtn = e.target.closest('[data-comm-tab]');
-      if (tabBtn) {
-        state.activeTab = tabBtn.getAttribute('data-comm-tab');
-        safeSet(LAST_TAB_KEY, state.activeTab);
-        markCurrentTabSeen();
-        render(state.activeTab === 'chat');
+    notifPopoverEl.onclick = async function (e) {
+      if (e.target.closest('#notif-close-btn')) {
+        closeNotifPopover();
         return;
       }
-
-      if (e.target.closest('#comm-refresh-btn')) {
-        await fetchAll();
-        markCurrentTabSeen();
-        render(state.activeTab === 'chat');
+      if (e.target.closest('#notif-mark-read')) {
+        markFeedRead();
         return;
       }
-
-      const filterBtn = e.target.closest('[data-feed-filter]');
-      if (filterBtn) {
-        state.feedFilter = filterBtn.getAttribute('data-feed-filter');
-        render(false);
-        return;
-      }
-
-      if (e.target.closest('#comm-toggle-notice')) {
+      if (e.target.closest('#notif-toggle-notice')) {
         state.postingNotice = !state.postingNotice;
-        render(false);
-        const inp = state.container.querySelector('#comm-notice-input');
+        renderNotifPopover();
+        const inp = notifPopoverEl.querySelector('#notif-notice-input');
         if (inp) inp.focus();
         return;
       }
-
-      if (e.target.closest('#comm-notice-cancel')) {
+      if (e.target.closest('#notif-notice-cancel')) {
         state.postingNotice = false;
-        render(false);
+        renderNotifPopover();
         return;
       }
-
-      const openBtn = e.target.closest('[data-feed-open-course]');
-      if (openBtn && state.ctx && typeof state.ctx.onNavigateCourse === 'function') {
-        const cid = openBtn.getAttribute('data-feed-open-course');
-        const sec = openBtn.getAttribute('data-feed-open-section');
-        state.ctx.onNavigateCourse(cid, sec);
+      const filterBtn = e.target.closest('[data-feed-filter]');
+      if (filterBtn) {
+        state.feedFilter = filterBtn.getAttribute('data-feed-filter');
+        renderNotifPopover();
         return;
       }
-
-      const feedDel = e.target.closest('[data-feed-del]');
-      if (feedDel) {
-        const id = feedDel.getAttribute('data-feed-del');
+      const delBtn = e.target.closest('[data-feed-del]');
+      if (delBtn) {
+        e.stopPropagation();
+        const id = delBtn.getAttribute('data-feed-del');
         if (!window.confirm('Remover esta entrada das novidades?')) return;
         try {
           await deleteFeedItem(id);
-          render(false);
+          recomputeUnread();
+          renderNotifPopover();
         } catch (err) {
           if (state.ctx && state.ctx.showToast) state.ctx.showToast(err.message || 'Erro ao remover novidade.');
         }
         return;
       }
-
-      const chatDel = e.target.closest('[data-chat-del]');
-      if (chatDel) {
-        const id = chatDel.getAttribute('data-chat-del');
-        if (!window.confirm('Apagar esta mensagem?')) return;
-        try {
-          await deleteChatMessage(id);
-          render(false);
-        } catch (err) {
-          if (state.ctx && state.ctx.showToast) state.ctx.showToast(err.message || 'Erro ao apagar mensagem.');
-        }
+      const openItem = e.target.closest('[data-notif-open-course]');
+      if (openItem && state.ctx && typeof state.ctx.onNavigateCourse === 'function') {
+        const cid = openItem.getAttribute('data-notif-open-course');
+        const sec = openItem.getAttribute('data-notif-open-section');
+        markFeedRead();
+        state.ctx.onNavigateCourse(cid, sec);
       }
     };
 
-    const noticeForm = state.container.querySelector('#comm-notice-form');
+    const noticeForm = notifPopoverEl.querySelector('#notif-notice-form');
     if (noticeForm) {
       noticeForm.addEventListener('submit', async function (e) {
         e.preventDefault();
-        const inp = state.container.querySelector('#comm-notice-input');
+        const inp = notifPopoverEl.querySelector('#notif-notice-input');
         const txt = inp ? inp.value.trim() : '';
         if (!txt) return;
         await logActivity({
@@ -636,75 +664,298 @@
           summary: txt,
         });
         state.postingNotice = false;
-        markCurrentTabSeen();
-        render(false);
-      });
-    }
-
-    const chatForm = state.container.querySelector('#comm-chat-form');
-    const chatInput = state.container.querySelector('#comm-chat-input');
-    if (chatForm && chatInput) {
-      chatInput.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' && !e.shiftKey) {
-          e.preventDefault();
-          chatForm.requestSubmit();
-        }
-      });
-
-      chatForm.addEventListener('submit', async function (e) {
-        e.preventDefault();
-        if (state.sending) return;
-        const val = chatInput.value.trim();
-        if (!val) return;
-        state.sending = true;
-        const sendBtn = state.container.querySelector('#comm-chat-send');
-        if (sendBtn) sendBtn.disabled = true;
-        try {
-          await sendChatMessage(val);
-          chatInput.value = '';
-          render(true);
-          const nextInp = state.container.querySelector('#comm-chat-input');
-          if (nextInp) nextInp.focus();
-        } catch (err) {
-          if (state.ctx && state.ctx.showToast) state.ctx.showToast(err.message || 'Erro ao enviar mensagem.');
-        } finally {
-          state.sending = false;
-        }
+        markFeedRead();
+        renderNotifPopover();
       });
     }
   }
 
-  async function openModal(container, ctx, preferredTab) {
-    state.container = container;
-    state.ctx = Object.assign({}, state.ctx || {}, ctx || {});
-    state.isOpen = true;
+  function buildChatMessagesInnerHtml() {
+    const ctx = state.ctx || {};
+    const uid = ctx.userId;
+    const isAdmin = Boolean(ctx.currentProfile && ctx.currentProfile.role === 'admin');
 
-    if (preferredTab === 'feed' || preferredTab === 'chat') {
-      state.activeTab = preferredTab;
-    } else if (state.unreadChat > 0 && state.unreadFeed === 0) {
-      state.activeTab = 'chat';
-    } else if (state.unreadFeed > 0 && state.unreadChat === 0) {
-      state.activeTab = 'feed';
+    if (state.messages.length === 0) {
+      return '<div class="notif-empty">Ainda não há mensagens no chat. Envia a primeira!</div>';
     }
 
-    container.innerHTML = '<div class="empty-state"><p>A carregar novidades e chat da turma...</p></div>';
+    let html = '';
+    let lastDay = '';
+    for (let i = 0; i < state.messages.length; i++) {
+      const m = state.messages[i];
+      const day = formatDayLabel(m.created_at);
+      if (day && day !== lastDay) {
+        lastDay = day;
+        html += `<div class="chat-day-divider"><span>${escapeHtml(day)}</span></div>`;
+      }
+      const isMe = Boolean(uid && m.user_id === uid);
+      const canDel = Boolean(isMe || isAdmin);
+      const prof = resolveProfile(m.author_name, m.user_id);
+      html += `
+        <div class="chat-msg ${isMe ? 'is-me' : ''}">
+          ${!isMe ? buildAvatarHtml(prof, 'profile-avatar-xs') : ''}
+          <div class="chat-bubble">
+            <div class="chat-bubble-head">
+              <strong>${escapeHtml(m.author_name)}</strong>
+              <span class="comm-time">${escapeHtml(formatTimeHm(m.created_at))}</span>
+              ${canDel ? `<button type="button" class="chat-del-btn" data-chat-del="${escapeHtml(m.id)}" title="Apagar mensagem" aria-label="Apagar mensagem">✕</button>` : ''}
+            </div>
+            <div class="chat-bubble-body">${linkifySafe(m.body)}</div>
+          </div>
+          ${isMe ? buildAvatarHtml(prof, 'profile-avatar-xs') : ''}
+        </div>
+      `;
+    }
+    return html;
+  }
+
+  function renderChatMessagesOnly(scrollToBottom) {
+    if (!chatDockEl) return;
+    const box = chatDockEl.querySelector('#dock-chat-messages');
+    if (!box) return;
+    const wasNearBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 80;
+    box.innerHTML = buildChatMessagesInnerHtml();
+    if (scrollToBottom || wasNearBottom) {
+      box.scrollTop = box.scrollHeight;
+    }
+  }
+
+  function renderChatDock(scrollToBottom) {
+    if (!chatDockEl) return;
+    syncBodyClasses();
+    ensurePollTimer();
+
+    const prevInput = chatDockEl.querySelector('#dock-chat-input');
+    const draft = prevInput ? prevInput.value : '';
+
+    chatDockEl.className = `chat-dock is-${state.chatMode}`;
+
+    if (state.chatMode === 'closed') {
+      chatDockEl.innerHTML = `
+        <button id="chat-launcher-btn" type="button" class="chat-launcher-btn" title="Abrir Chat do LTDIA Hub" aria-label="Abrir Chat">
+          <svg class="icon" aria-hidden="true"><use href="#i-chat"></use></svg>
+          <span>Chat</span>
+          <span id="chat-launcher-badge" class="comm-unread-dot ${state.unreadChat ? '' : 'hidden'}">${state.unreadChat > 9 ? '9+' : (state.unreadChat || '')}</span>
+        </button>
+      `;
+      const btn = chatDockEl.querySelector('#chat-launcher-btn');
+      btn.addEventListener('click', function () {
+        setChatMode('open');
+      });
+      return;
+    }
+
+    if (state.chatMode === 'minimized') {
+      chatDockEl.innerHTML = `
+        <div class="chat-window is-minimized">
+          <div class="chat-win-header" id="chat-win-restore" role="button" tabindex="0" title="Abrir Chat">
+            <div class="chat-win-title">
+              <span class="chat-live-dot" aria-hidden="true"></span>
+              <strong>Chat · LTDIA Hub</strong>
+              ${state.unreadChat > 0 ? `<span class="notif-head-count">${state.unreadChat}</span>` : ''}
+            </div>
+            <div class="chat-win-controls">
+              <button type="button" id="chat-btn-expand" class="chat-ctrl-btn" title="Restaurar" aria-label="Restaurar">⤢</button>
+              <button type="button" id="chat-btn-close" class="chat-ctrl-btn" title="Fechar" aria-label="Fechar">✕</button>
+            </div>
+          </div>
+        </div>
+      `;
+      chatDockEl.querySelector('#chat-win-restore').addEventListener('click', function (e) {
+        if (e.target.closest('#chat-btn-close')) {
+          setChatMode('closed');
+          return;
+        }
+        setChatMode('open');
+      });
+      return;
+    }
+
+    const isExpanded = state.chatMode === 'expanded';
+    chatDockEl.innerHTML = `
+      <div class="chat-window ${isExpanded ? 'is-expanded' : ''}">
+        <header class="chat-win-header">
+          <div class="chat-win-title">
+            <span class="chat-live-dot" title="Atualização automática ativa"></span>
+            <strong>Chat · LTDIA Hub</strong>
+          </div>
+          <div class="chat-win-controls">
+            <button type="button" id="chat-btn-min" class="chat-ctrl-btn" title="Minimizar" aria-label="Minimizar">—</button>
+            <button type="button" id="chat-btn-expand" class="chat-ctrl-btn" title="${isExpanded ? 'Tamanho normal' : 'Expandir'}" aria-label="${isExpanded ? 'Tamanho normal' : 'Expandir'}">${isExpanded ? '⤡' : '⤢'}</button>
+            <button type="button" id="chat-btn-close" class="chat-ctrl-btn" title="Fechar" aria-label="Fechar">✕</button>
+          </div>
+        </header>
+
+        <div id="dock-chat-messages" class="chat-win-messages">${buildChatMessagesInnerHtml()}</div>
+
+        <form id="dock-chat-form" class="chat-win-composer">
+          <textarea id="dock-chat-input" class="control-input chat-win-textarea" rows="1" maxlength="1000" placeholder="Escreve uma mensagem... (Enter envia)" required></textarea>
+          <button id="dock-chat-send" type="submit" class="btn btn-primary btn-sm chat-send-btn" title="Enviar" aria-label="Enviar" ${state.sending ? 'disabled' : ''}>➤</button>
+        </form>
+      </div>
+    `;
+
+    const msgBox = chatDockEl.querySelector('#dock-chat-messages');
+    if (msgBox && scrollToBottom) {
+      msgBox.scrollTop = msgBox.scrollHeight;
+    }
+
+    const inputEl = chatDockEl.querySelector('#dock-chat-input');
+    if (inputEl && draft) inputEl.value = draft;
+
+    chatDockEl.querySelector('#chat-btn-min').addEventListener('click', function () {
+      setChatMode('minimized');
+    });
+    chatDockEl.querySelector('#chat-btn-expand').addEventListener('click', function () {
+      setChatMode(isExpanded ? 'open' : 'expanded');
+    });
+    chatDockEl.querySelector('#chat-btn-close').addEventListener('click', function () {
+      setChatMode('closed');
+    });
+
+    msgBox.addEventListener('click', async function (e) {
+      const delBtn = e.target.closest('[data-chat-del]');
+      if (!delBtn) return;
+      const id = delBtn.getAttribute('data-chat-del');
+      if (!window.confirm('Apagar esta mensagem?')) return;
+      try {
+        await deleteChatMessage(id);
+        renderChatMessagesOnly(false);
+      } catch (err) {
+        if (state.ctx && state.ctx.showToast) state.ctx.showToast(err.message || 'Erro ao apagar mensagem.');
+      }
+    });
+
+    const form = chatDockEl.querySelector('#dock-chat-form');
+    inputEl.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        form.requestSubmit();
+      }
+    });
+
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      if (state.sending) return;
+      const val = inputEl.value.trim();
+      if (!val) return;
+      state.sending = true;
+      const sendBtn = chatDockEl.querySelector('#dock-chat-send');
+      if (sendBtn) sendBtn.disabled = true;
+      try {
+        await sendChatMessage(val);
+        inputEl.value = '';
+        renderChatMessagesOnly(true);
+        inputEl.focus();
+      } catch (err) {
+        if (state.ctx && state.ctx.showToast) state.ctx.showToast(err.message || 'Erro ao enviar mensagem.');
+      } finally {
+        state.sending = false;
+        if (sendBtn) sendBtn.disabled = false;
+      }
+    });
+  }
+
+  function setChatMode(nextMode) {
+    state.chatMode = nextMode;
+    safeSet(CHAT_STATE_KEY, nextMode);
+    if (nextMode === 'open' || nextMode === 'expanded') {
+      markChatRead();
+      pollIncremental();
+    }
+    renderChatDock(true);
+    if (nextMode === 'open' || nextMode === 'expanded') {
+      const inp = chatDockEl && chatDockEl.querySelector('#dock-chat-input');
+      if (inp) setTimeout(function () { inp.focus(); }, 30);
+    }
+  }
+
+  function toggleNotifPopover() {
+    state.notifOpen = !state.notifOpen;
+    ensurePollTimer();
+    if (state.notifOpen) {
+      pollIncremental();
+    }
+    renderNotifPopover();
+  }
+
+  function closeNotifPopover() {
+    if (!state.notifOpen) return;
+    state.notifOpen = false;
+    ensurePollTimer();
+    renderNotifPopover();
+  }
+
+  function setActiveScreen(screenName) {
+    if (!floatingNotifBtn) return;
+    // Em desktop, o sino flutuante só aparece na página da Cadeira e na Moderação (no Hub o sino está na hub-topbar)
+    const showFloating = screenName === 'course' || screenName === 'admin';
+    floatingNotifBtn.classList.toggle('is-screen-hidden', !showFloating);
+    if (rootEl) {
+      rootEl.classList.toggle('hidden', screenName === 'auth');
+    }
+  }
+
+  async function initSession(ctx) {
+    ensureMounted();
+    state.ctx = ctx;
+    const savedMode = safeGet(CHAT_STATE_KEY);
+    if (savedMode === 'open' || savedMode === 'minimized' || savedMode === 'expanded' || savedMode === 'closed') {
+      state.chatMode = savedMode;
+    } else {
+      state.chatMode = 'closed';
+    }
+    if (rootEl) rootEl.classList.remove('hidden');
+    syncBodyClasses();
+    renderChatDock(true);
+
     try {
       await fetchAll();
-    } catch (e) {}
-    markCurrentTabSeen();
-    render(state.activeTab === 'chat');
+      subscribeRealtime();
+      renderChatDock(true);
+      if (state.notifOpen) renderNotifPopover();
+    } catch (e) {
+      console.warn('Erro ao inicializar Notificações/Chat:', e.message);
+    }
   }
 
-  function closeModal() {
-    state.isOpen = false;
+  function updateContext(patch) {
+    state.ctx = Object.assign({}, state.ctx || {}, patch || {});
+    if (state.notifOpen) renderNotifPopover();
+    if (state.chatMode === 'open' || state.chatMode === 'expanded') renderChatMessagesOnly(false);
+  }
+
+  function disconnect() {
+    if (state.channel && window.PortalDB) {
+      try { window.PortalDB.client.removeChannel(state.channel); } catch (e) {}
+    }
+    if (state.pollTimer) {
+      clearInterval(state.pollTimer);
+      state.pollTimer = null;
+    }
+    state.channel = null;
+    state.ctx = null;
+    state.feed = [];
+    state.messages = [];
+    state.lastFeedId = 0;
+    state.lastMsgId = 0;
+    state.unreadFeed = 0;
+    state.unreadChat = 0;
+    state.notifOpen = false;
+    state.chatMode = 'closed';
+    if (rootEl) rootEl.classList.add('hidden');
+    if (notifPopoverEl) notifPopoverEl.classList.add('hidden');
+    syncBodyClasses();
   }
 
   window.PortalCommunity = {
     initSession,
     updateContext,
     disconnect,
-    openModal,
-    closeModal,
+    toggleNotifPopover,
+    closeNotifPopover,
+    setChatMode,
+    setActiveScreen,
     logActivity,
     fetchAll,
   };

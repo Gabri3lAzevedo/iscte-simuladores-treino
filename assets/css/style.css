@@ -3026,3 +3026,504 @@ html.dark-mode .btn-community:hover:not(:disabled) {
     max-width: 95%;
   }
 }
+/* ==========================================================================
+   V1.4 · NOTIFICAÇÕES POPOVER (TOPO DIREITO) + MINI-CHAT ESTILO GMAIL
+   ========================================================================== */
+
+.ltdia-comm-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+}
+
+/* Botão sino no Hub e Mobile */
+#hub-notif-btn,
+#mobile-notif-btn {
+  position: relative;
+}
+
+/* Botão sino flutuante no canto superior direito (Página da Cadeira e Moderação em desktop) */
+.floating-notif-btn {
+  position: fixed;
+  top: 1rem;
+  right: 1.25rem;
+  z-index: 63;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-surface) 92%, transparent);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(10px);
+  cursor: pointer;
+  transition: transform 0.15s var(--ease), border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.floating-notif-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent-text);
+  background: var(--bg-surface);
+}
+
+.floating-notif-btn.is-screen-hidden {
+  display: none;
+}
+
+/* Popover de Notificações (sem backdrop — permite continuar a usar o site) */
+.notif-popover {
+  position: fixed;
+  top: 4rem;
+  right: 1.25rem;
+  z-index: 65;
+  pointer-events: auto;
+  width: min(395px, calc(100vw - 1.5rem));
+  max-height: min(68vh, 520px);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+  animation: rise 0.2s var(--ease);
+}
+
+/* Se o chat também estiver aberto em ecrãs menos altos, limita altura do popover para não se sobreporem */
+body.chat-dock-open .notif-popover {
+  max-height: max(220px, calc(100vh - 550px));
+}
+
+body.chat-dock-expanded .notif-popover {
+  max-height: max(200px, calc(100vh - 660px));
+}
+
+.notif-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-surface);
+}
+
+.notif-head-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.96rem;
+  font-weight: 750;
+  color: var(--text-primary);
+}
+
+.notif-head-count {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 750;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.notif-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.notif-link-btn {
+  border: 0;
+  background: transparent;
+  color: var(--accent-text);
+  font-size: 0.76rem;
+  font-weight: 650;
+  padding: 0.2rem 0.35rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.notif-link-btn:hover {
+  background: var(--accent-soft);
+}
+
+.notif-icon-sm {
+  width: 28px;
+  height: 28px;
+  font-size: 0.8rem;
+}
+
+.notif-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  padding: 0.55rem 0.85rem;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-page);
+}
+
+.notif-notice-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.65rem 0.85rem;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-surface-alt);
+}
+
+.notif-list {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  scrollbar-width: thin;
+}
+
+.notif-empty {
+  padding: 2rem 1.2rem;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+}
+
+.notif-item {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.78rem 0.9rem;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  transition: background-color 0.14s ease;
+}
+
+.notif-item:last-child {
+  border-bottom: 0;
+}
+
+.notif-item.is-unread {
+  background: color-mix(in srgb, var(--accent-soft) 72%, var(--bg-surface));
+}
+
+.notif-item.is-clickable {
+  cursor: pointer;
+}
+
+.notif-item.is-clickable:hover {
+  background: color-mix(in srgb, var(--bg-surface-alt) 85%, transparent);
+}
+
+.notif-item-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.notif-item-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.notif-item-text {
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.notif-item.is-unread .notif-item-text {
+  color: var(--text-primary);
+  font-weight: 550;
+}
+
+.notif-del-btn {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  padding: 0.15rem 0.3rem;
+  border-radius: 6px;
+  cursor: pointer;
+  opacity: 0.55;
+  flex-shrink: 0;
+}
+
+.notif-del-btn:hover {
+  opacity: 1;
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+/* ==================== MINI-CHAT FLUTUANTE ESTILO GMAIL ==================== */
+.chat-dock {
+  position: fixed;
+  right: 1rem;
+  bottom: 0;
+  z-index: 64;
+  pointer-events: auto;
+}
+
+.chat-dock.is-closed {
+  bottom: 0.7rem;
+  right: 1rem;
+}
+
+.chat-launcher-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.48rem;
+  height: 40px;
+  padding: 0 1rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border-color));
+  border-radius: 999px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.84rem;
+  font-weight: 700;
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+  transition: transform 0.16s var(--ease), border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.chat-launcher-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 55%, var(--bg-surface));
+}
+
+.chat-window {
+  width: 355px;
+  height: 460px;
+  max-width: calc(100vw - 1.5rem);
+  max-height: calc(100vh - 5rem);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-strong);
+  border-bottom: 0;
+  border-radius: 16px 16px 0 0;
+  background: var(--bg-surface);
+  box-shadow: 0 -4px 28px rgba(0, 0, 0, 0.32);
+  overflow: hidden;
+  animation: rise 0.2s var(--ease);
+}
+
+.chat-window.is-expanded {
+  width: 440px;
+  height: 580px;
+}
+
+.chat-window.is-minimized {
+  width: 255px;
+  height: 44px;
+}
+
+.chat-win-header {
+  height: 44px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0 0.75rem 0 0.9rem;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-surface-alt);
+}
+
+.chat-window.is-minimized .chat-win-header {
+  border-bottom: 0;
+  cursor: pointer;
+}
+
+.chat-win-title {
+  display: flex;
+  align-items: center;
+  gap: 0.48rem;
+  font-size: 0.86rem;
+  min-width: 0;
+}
+
+.chat-win-title strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chat-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--success-fill);
+  box-shadow: 0 0 0 3px var(--success-soft);
+  flex-shrink: 0;
+}
+
+.chat-win-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  flex-shrink: 0;
+}
+
+.chat-ctrl-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.chat-ctrl-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.chat-win-messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: var(--bg-page);
+  scrollbar-width: thin;
+}
+
+.chat-win-composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.45rem;
+  padding: 0.55rem 0.65rem;
+  border-top: 1px solid var(--border-color);
+  background: var(--bg-surface);
+}
+
+.chat-win-textarea {
+  flex: 1;
+  min-height: 36px;
+  max-height: 92px;
+  padding: 0.46rem 0.75rem;
+  border-radius: 18px;
+  resize: none;
+  font-size: 0.84rem;
+  line-height: 1.35;
+}
+
+.chat-send-btn {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+/* ==================== POSIÇÃO DINÂMICA DA VERSÃO E DO TOAST ==================== */
+.version-badge {
+  transition: bottom 0.22s var(--ease), right 0.22s var(--ease);
+}
+
+/* Quando autenticado e chat fechado: versão fica discretamente acima do botão Chat */
+body.comm-authed .version-badge {
+  right: 1rem;
+  bottom: 3.55rem;
+}
+
+/* Quando o mini-chat está aberto, a versão sobe acima da janela do chat */
+body.comm-authed.chat-dock-open .version-badge {
+  right: 1rem;
+  bottom: calc(460px + 8px);
+}
+
+body.comm-authed.chat-dock-expanded .version-badge {
+  right: 1rem;
+  bottom: calc(580px + 8px);
+}
+
+body.comm-authed.chat-dock-minimized .version-badge {
+  right: 1rem;
+  bottom: calc(44px + 8px);
+}
+
+/* Toast nunca fica atrás do mini-chat em desktop */
+@media (min-width: 721px) {
+  body.comm-authed.chat-dock-open .toast {
+    right: calc(355px + 1.8rem);
+    bottom: 1rem;
+  }
+  body.comm-authed.chat-dock-expanded .toast {
+    right: calc(440px + 1.8rem);
+    bottom: 1rem;
+  }
+}
+
+/* Responsivo Mobile */
+@media (max-width: 899.98px) {
+  .floating-notif-btn {
+    display: none;
+  }
+  .notif-popover {
+    top: 3.45rem;
+    right: 0.65rem;
+    width: calc(100vw - 1.3rem);
+    max-height: 62dvh;
+  }
+  .chat-dock.is-closed {
+    right: 0.85rem;
+    bottom: calc(4.65rem + env(safe-area-inset-bottom, 0px));
+  }
+  body.comm-authed .version-badge {
+    right: 0.85rem;
+    bottom: calc(7.55rem + env(safe-area-inset-bottom, 0px));
+  }
+  .chat-dock.is-open,
+  .chat-dock.is-expanded,
+  .chat-dock.is-minimized {
+    right: 0.5rem;
+    left: 0.5rem;
+    bottom: calc(4.15rem + env(safe-area-inset-bottom, 0px));
+  }
+  .chat-window,
+  .chat-window.is-expanded {
+    width: 100%;
+    max-width: none;
+    height: min(62dvh, 430px);
+    border-bottom: 1px solid var(--border-strong);
+    border-radius: 16px;
+  }
+  .chat-window.is-minimized {
+    width: auto;
+    border-bottom: 1px solid var(--border-strong);
+    border-radius: 12px;
+  }
+  body.comm-authed.chat-dock-open .version-badge,
+  body.comm-authed.chat-dock-expanded .version-badge {
+    display: none;
+  }
+  body.comm-authed.chat-dock-minimized .version-badge {
+    bottom: calc(7.4rem + env(safe-area-inset-bottom, 0px));
+  }
+}

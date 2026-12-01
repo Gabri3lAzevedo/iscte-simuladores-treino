@@ -115,8 +115,8 @@
     // Ecrã 2 · Hub de Cadeiras
     hubScreen: document.getElementById('hub-screen'),
     hubThemeToggle: document.getElementById('hub-theme-toggle'),
-    hubCommunityBtn: document.getElementById('hub-community-btn'),
-    hubCommBadge: document.getElementById('hub-comm-badge'),
+    hubNotifBtn: document.getElementById('hub-notif-btn'),
+    hubNotifBadge: document.getElementById('hub-notif-badge'),
     hubPodiumBtn: document.getElementById('hub-podium-btn'),
     hubPrefsBtn: document.getElementById('hub-prefs-btn'),
     hubAdminBtn: document.getElementById('hub-admin-btn'),
@@ -161,11 +161,9 @@
     exportBtn: document.getElementById('export-btn'),
     importBtn: document.getElementById('import-btn'),
     importFileInput: document.getElementById('import-file-input'),
-    sidebarCommunityBtn: document.getElementById('sidebar-community-btn'),
-    sidebarCommBadge: document.getElementById('sidebar-comm-badge'),
     sidebarPodiumBtn: document.getElementById('sidebar-podium-btn'),
-    mobileCommunityBtn: document.getElementById('mobile-community-btn'),
-    mobileCommBadge: document.getElementById('mobile-comm-badge'),
+    mobileNotifBtn: document.getElementById('mobile-notif-btn'),
+    mobileNotifBadge: document.getElementById('mobile-notif-badge'),
     mobilePodiumBtn: document.getElementById('mobile-podium-btn'),
     mobilePrefsBtn: document.getElementById('mobile-prefs-btn'),
     navAdminBtn: document.getElementById('nav-admin-btn'),
@@ -242,10 +240,6 @@
     prefsModal: document.getElementById('prefs-modal'),
     prefsModalClose: document.getElementById('prefs-modal-close'),
     prefsModalBody: document.getElementById('prefs-modal-body'),
-
-    communityModal: document.getElementById('community-modal'),
-    communityModalClose: document.getElementById('community-modal-close'),
-    communityModalBody: document.getElementById('community-modal-body'),
 
     podiumModal: document.getElementById('podium-modal'),
     podiumModalClose: document.getElementById('podium-modal-close'),
@@ -452,6 +446,9 @@
     els.hubScreen.classList.toggle('hidden', nextScreen !== 'hub');
     els.appShell.classList.toggle('hidden', nextScreen !== 'course');
     els.adminWorkspace.classList.toggle('hidden', nextScreen !== 'admin');
+    if (window.PortalCommunity && typeof window.PortalCommunity.setActiveScreen === 'function') {
+      window.PortalCommunity.setActiveScreen(nextScreen);
+    }
     window.scrollTo({ top: 0 });
   }
 
@@ -544,41 +541,13 @@
     if (els.podiumModal) els.podiumModal.classList.add('hidden');
   }
 
-  function updateCommunityBadges(totalUnread) {
-    const label = totalUnread > 9 ? '9+' : String(totalUnread || '');
-    [els.hubCommBadge, els.sidebarCommBadge, els.mobileCommBadge].forEach(function (el) {
+  function updateNotifBadges(unreadFeed) {
+    const label = unreadFeed > 9 ? '9+' : String(unreadFeed || '');
+    [els.hubNotifBadge, els.mobileNotifBadge].forEach(function (el) {
       if (!el) return;
       el.textContent = label;
-      el.classList.toggle('hidden', !totalUnread);
+      el.classList.toggle('hidden', !unreadFeed);
     });
-  }
-
-  async function openCommunityModal(preferredTab) {
-    if (!window.PortalCommunity || !els.communityModal || !els.communityModalBody) return;
-    els.communityModal.classList.remove('hidden');
-    if (!state.publicProfiles || state.publicProfiles.length === 0) {
-      try { state.publicProfiles = await window.PortalDB.getPublicProfiles(); } catch (e) {}
-    }
-    await window.PortalCommunity.openModal(
-      els.communityModalBody,
-      {
-        userId: state.user ? state.user.id : null,
-        currentProfile: state.profile,
-        publicProfiles: state.publicProfiles,
-        showToast,
-        onUnreadChange: updateCommunityBadges,
-        onNavigateCourse: function (courseId, section) {
-          closeCommunityModal();
-          openCourse(courseId, section || null);
-        },
-      },
-      preferredTab || null
-    );
-  }
-
-  function closeCommunityModal() {
-    if (els.communityModal) els.communityModal.classList.add('hidden');
-    if (window.PortalCommunity) window.PortalCommunity.closeModal();
   }
 
   function applySidebarCollapsed(collapsed) {
@@ -797,7 +766,7 @@
         console.warn('Erro ao carregar materiais:', err.message);
         state.materials = [];
     if (window.PortalCommunity) window.PortalCommunity.disconnect();
-    updateCommunityBadges(0);
+    updateNotifBadges(0);
       }
     }
     if (window.PortalPodium) {
@@ -816,9 +785,8 @@
         currentProfile: state.profile,
         publicProfiles: state.publicProfiles,
         showToast,
-        onUnreadChange: updateCommunityBadges,
+        onUnreadChange: updateNotifBadges,
         onNavigateCourse: function (courseId, section) {
-          closeCommunityModal();
           openCourse(courseId, section || null);
         },
       });
@@ -2862,7 +2830,7 @@
 
     // Hub de Cadeiras
     els.hubThemeToggle.addEventListener('click', toggleTheme);
-    if (els.hubCommunityBtn) els.hubCommunityBtn.addEventListener('click', function () { openCommunityModal(); });
+    if (els.hubNotifBtn) els.hubNotifBtn.addEventListener('click', function (e) { e.stopPropagation(); if (window.PortalCommunity) window.PortalCommunity.toggleNotifPopover(); });
     if (els.hubPodiumBtn) els.hubPodiumBtn.addEventListener('click', openPodiumModal);
     if (els.hubPrefsBtn) els.hubPrefsBtn.addEventListener('click', openPrefsModal);
     els.hubEditProfileBtn.addEventListener('click', openEditProfileModal);
@@ -2882,9 +2850,8 @@
     els.sidebarOverlay.addEventListener('click', closeMobileSidebar);
     els.themeToggle.addEventListener('click', toggleTheme);
     if (els.sidebarPrefsBtn) els.sidebarPrefsBtn.addEventListener('click', openPrefsModal);
-    if (els.sidebarCommunityBtn) els.sidebarCommunityBtn.addEventListener('click', function () { closeMobileSidebar(); openCommunityModal(); });
     if (els.sidebarPodiumBtn) els.sidebarPodiumBtn.addEventListener('click', function () { closeMobileSidebar(); openPodiumModal(); });
-    if (els.mobileCommunityBtn) els.mobileCommunityBtn.addEventListener('click', function () { openCommunityModal(); });
+    if (els.mobileNotifBtn) els.mobileNotifBtn.addEventListener('click', function (e) { e.stopPropagation(); if (window.PortalCommunity) window.PortalCommunity.toggleNotifPopover(); });
     if (els.mobilePodiumBtn) els.mobilePodiumBtn.addEventListener('click', openPodiumModal);
     if (els.mobilePrefsBtn) els.mobilePrefsBtn.addEventListener('click', openPrefsModal);
     els.editProfileBtn.addEventListener('click', openEditProfileModal);
@@ -3316,13 +3283,6 @@
       });
     }
 
-    if (els.communityModalClose) els.communityModalClose.addEventListener('click', closeCommunityModal);
-    if (els.communityModal) {
-      els.communityModal.addEventListener('click', function (e) {
-        if (e.target === els.communityModal) closeCommunityModal();
-      });
-    }
-
     if (els.podiumModalClose) els.podiumModalClose.addEventListener('click', closePodiumModal);
     if (els.podiumModal) {
       els.podiumModal.addEventListener('click', function (e) {
@@ -3385,7 +3345,6 @@
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
       if (els.editSimModal && !els.editSimModal.classList.contains('hidden')) closeEditSimModal();
-      else if (els.communityModal && !els.communityModal.classList.contains('hidden')) closeCommunityModal();
       else if (els.podiumModal && !els.podiumModal.classList.contains('hidden')) closePodiumModal();
       else if (els.prefsModal && !els.prefsModal.classList.contains('hidden')) closePrefsModal();
       else if (!els.editProfileModal.classList.contains('hidden')) closeEditProfileModal();
