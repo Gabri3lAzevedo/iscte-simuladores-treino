@@ -605,6 +605,7 @@
     // Fechar Novidades ao clicar fora ou carregar Escape (o Mini-Chat permanece sempre aberto)
     document.addEventListener('click', function (e) {
       if (!state.notifOpen) return;
+      if (typeof e.composedPath === 'function' && e.composedPath().includes(notifPopoverEl)) return;
       if (
         e.target.closest('#notif-popover') ||
         e.target.closest('#floating-notif-btn') ||
@@ -813,6 +814,7 @@
     `;
 
     notifPopoverEl.onclick = async function (e) {
+      e.stopPropagation();
       if (e.target.closest('#notif-close-btn')) {
         closeNotifPopover();
         return;
