@@ -2571,3 +2571,43 @@ html.dark-mode .badge-mod {
     font-size: 1.05rem;
   }
 }
+
+/* ==========================================================================
+   SISTEMA DE VERSÕES (BADGE FIXO NO CANTO INFERIOR DIREITO)
+   ========================================================================== */
+.version-badge {
+  position: fixed;
+  right: 0.85rem;
+  bottom: 0.7rem;
+  z-index: 55;
+  padding: 0.16rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: color-mix(in srgb, var(--bg-surface) 82%, transparent);
+  color: var(--text-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 1.4;
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+  user-select: none;
+  opacity: 0.78;
+}
+
+/* Mantém o toast acima do badge para nunca se sobreporem */
+.toast {
+  bottom: 2.6rem;
+}
+
+@media (max-width: 600px) {
+  .version-badge {
+    right: 0.6rem;
+    bottom: 0.5rem;
+    font-size: 0.65rem;
+  }
+  .toast {
+    bottom: 2.3rem;
+  }
+}
