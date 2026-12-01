@@ -31,7 +31,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="assets/css/style.css?v=8">
+  <link rel="stylesheet" href="assets/css/style.css?v=9">
 </head>
 <body>
   <!-- Ícones SVG reutilizáveis -->
@@ -565,6 +565,57 @@
         <button id="podium-modal-close" type="button" class="icon-btn icon-btn-subtle" aria-label="Fechar"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
       </div>
       <div id="podium-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL · EDITAR SIMULADOR ============ -->
+  <div id="edit-sim-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="edit-sim-title">
+    <div class="modal-card modal-card-wide" style="max-width:560px;">
+      <div class="modal-header">
+        <div>
+          <h3 id="edit-sim-title" class="modal-title">Editar Simulador</h3>
+          <p id="edit-sim-sub" class="modal-sub">Atualiza os metadados no catálogo do GitHub.</p>
+        </div>
+        <button id="edit-sim-close" type="button" class="icon-btn icon-btn-subtle" aria-label="Fechar"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+      </div>
+      <form id="edit-sim-form" class="publish-grid">
+        <div class="form-field publish-span-2">
+          <label for="edit-sim-titulo">Título do Simulador</label>
+          <input id="edit-sim-titulo" type="text" class="control-input" minlength="2" maxlength="180" required>
+        </div>
+        <div class="form-field">
+          <label for="edit-sim-teste">Teste / Avaliação</label>
+          <input id="edit-sim-teste" type="text" class="control-input" placeholder="Ex.: Teste 2, Teste 3, Exame" required>
+        </div>
+        <div class="form-field">
+          <label for="edit-sim-tipo">Tipo</label>
+          <select id="edit-sim-tipo" class="control-select">
+            <option value="Banco Oficial">Banco Oficial</option>
+            <option value="Treino">Treino</option>
+            <option value="Prática">Prática</option>
+            <option value="Exame">Exame</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="edit-sim-unidades">Unidades / Capítulos</label>
+          <input id="edit-sim-unidades" type="text" class="control-input" placeholder="Ex.: U5, U6 e U7">
+        </div>
+        <div class="form-field">
+          <label for="edit-sim-num">N.º de Perguntas</label>
+          <input id="edit-sim-num" type="number" min="0" class="control-input">
+        </div>
+        <div class="form-field publish-span-2">
+          <label for="edit-sim-autor">Autor</label>
+          <input id="edit-sim-autor" type="text" list="edit-sim-author-list" class="control-input" placeholder="Ex.: Gabriel, Stefano, Pedro..." required>
+          <datalist id="edit-sim-author-list"></datalist>
+          <small id="edit-sim-autor-hint" class="field-hint">Ao atribuir a um colega registado, os pontos no Pódio e permissões passam automaticamente para ele.</small>
+        </div>
+        <p id="edit-sim-error" class="form-error publish-span-2 hidden" role="alert"></p>
+        <div class="modal-actions publish-span-2">
+          <button id="edit-sim-cancel" type="button" class="btn btn-outline btn-sm">Cancelar</button>
+          <button id="edit-sim-save" type="submit" class="btn btn-primary btn-sm">Guardar alterações</button>
+        </div>
+      </form>
     </div>
   </div>
 

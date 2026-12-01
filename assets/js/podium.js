@@ -317,7 +317,7 @@
           <span class="podium-rule-chip">PPT: <strong>1 pt</strong></span>
           <span class="podium-rule-chip">Resumo: <strong>1 pt</strong></span>
           <span class="podium-rule-chip">Simulador / Exame: <strong>1 pt</strong></span>
-          <span class="podium-rule-chip is-highlight">Ideia aprovada: <strong>3 pts</strong></span>
+          <span class="podium-rule-chip is-highlight podium-tip-trigger" tabindex="0" aria-describedby="podium-idea-tip">Ideia aprovada: <strong>3 pts</strong><span class="podium-tip-icon" aria-hidden="true">ⓘ</span><span id="podium-idea-tip" class="podium-tooltip" role="tooltip">Tens uma ideia de funcionalidade ou melhoria para o site? Diz ao Gabriel — se ele gostar e adicionar ao LTDIA Hub, ganhas <strong>+3 pontos extra</strong> no Pódio!</span></span>
         </div>
 
         <section class="podium-stage" aria-label="Top 3 Contribuidores">

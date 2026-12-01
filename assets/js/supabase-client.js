@@ -198,6 +198,10 @@
     return invokePublisher({ action: 'delete', courseId, simulatorId });
   }
 
+  async function updateSimulator(courseId, simulatorId, meta) {
+    return invokePublisher({ action: 'update_simulator', courseId, simulatorId, meta });
+  }
+
   async function createCourse(payload) {
     return invokePublisher(Object.assign({ action: 'create_course' }, payload));
   }
@@ -228,6 +232,7 @@
     fetchAdminOverview,
     publishSimulator,
     deleteSimulator,
+    updateSimulator,
     createCourse,
     updateCourse,
     deleteCourse,

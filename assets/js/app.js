@@ -42,7 +42,8 @@
     featureIdeas: [],
     activeCourseId: null,
     activeSection: 'testes',
-    inlinePublisherKey: '', // 'powerpoint' | 'resumos' | 'testes' | 'exame'
+    inlinePublisherKey: '',
+    editingSimulator: null, // 'powerpoint' | 'resumos' | 'testes' | 'exame'
     favorites: new Set(),
     continueDismissed: false,
     filters: {
@@ -239,6 +240,22 @@
     podiumModal: document.getElementById('podium-modal'),
     podiumModalClose: document.getElementById('podium-modal-close'),
     podiumModalBody: document.getElementById('podium-modal-body'),
+
+    editSimModal: document.getElementById('edit-sim-modal'),
+    editSimClose: document.getElementById('edit-sim-close'),
+    editSimCancel: document.getElementById('edit-sim-cancel'),
+    editSimForm: document.getElementById('edit-sim-form'),
+    editSimSub: document.getElementById('edit-sim-sub'),
+    editSimTitulo: document.getElementById('edit-sim-titulo'),
+    editSimTeste: document.getElementById('edit-sim-teste'),
+    editSimTipo: document.getElementById('edit-sim-tipo'),
+    editSimUnidades: document.getElementById('edit-sim-unidades'),
+    editSimNum: document.getElementById('edit-sim-num'),
+    editSimAutor: document.getElementById('edit-sim-autor'),
+    editSimAuthorList: document.getElementById('edit-sim-author-list'),
+    editSimAutorHint: document.getElementById('edit-sim-autor-hint'),
+    editSimError: document.getElementById('edit-sim-error'),
+    editSimSave: document.getElementById('edit-sim-save'),
 
     toast: document.getElementById('toast'),
   };
@@ -1286,6 +1303,7 @@
         <div class="sim-row-actions">
           <a class="btn btn-primary btn-sm sim-open-link" data-sim-id="${escapeHtml(sim.id)}" href="${escapeHtml(safeHref)}"${getPrefs().openSimNewTab ? ' target="_blank" rel="noopener noreferrer"' : ''}>Abrir</a>
           ${(Boolean(state.profile && state.profile.role === 'admin') || Boolean(sim.authorId && state.user && sim.authorId === state.user.id)) ? `
+            <button type="button" class="btn btn-outline btn-xs" data-sim-edit-id="${escapeHtml(sim.id)}" title="Editar título, autor ou metadados">Editar</button>
             <button type="button" class="btn btn-danger-outline btn-xs" data-sim-delete-id="${escapeHtml(sim.id)}" data-sim-delete-course="${escapeHtml(sim.courseId)}" title="Apagar simulador">Apagar</button>
           ` : ''}
         </div>
@@ -1727,7 +1745,12 @@
                     <td>${r.uniqueStudents} / ${profiles.length}</td>
                     <td>${r.count}</td>
                     <td>${pill}</td>
-                    <td><button type="button" class="btn btn-danger-outline btn-xs" data-delete-sim="${escapeHtml(r.s.id)}" data-delete-course="${escapeHtml(r.s.courseId)}">Apagar</button></td>
+                    <td>
+                      <div class="admin-course-actions">
+                        <button type="button" class="btn btn-outline btn-xs" data-admin-edit-sim="${escapeHtml(r.s.id)}">Editar</button>
+                        <button type="button" class="btn btn-danger-outline btn-xs" data-delete-sim="${escapeHtml(r.s.id)}" data-delete-course="${escapeHtml(r.s.courseId)}">Apagar</button>
+                      </div>
+                    </td>
                   </tr>
                 `;
               }).join('')}
@@ -2405,6 +2428,55 @@
     els.editProfileModal.classList.add('hidden');
   }
 
+  async function openEditSimModal(simId) {
+    const sim = state.simulators.find(function (s) { return s.id === simId; });
+    if (!sim || !els.editSimModal) return;
+
+    const isAdmin = Boolean(state.profile && state.profile.role === 'admin');
+    state.editingSimulator = sim;
+
+    els.editSimSub.textContent = `${sim.courseSigla || sim.courseId.toUpperCase()} · ${sim.caminho}`;
+    els.editSimTitulo.value = sim.titulo || '';
+    els.editSimTeste.value = sim.teste || '';
+    els.editSimTipo.value = sim.tipo || 'Treino';
+    els.editSimUnidades.value = sim.unidades || '';
+    els.editSimNum.value = typeof sim.numPerguntas === 'number' ? String(sim.numPerguntas) : '0';
+    els.editSimAutor.value = sim.autor || '';
+    els.editSimAutor.readOnly = !isAdmin;
+    els.editSimAutor.classList.toggle('input-readonly', !isAdmin);
+    if (els.editSimAutorHint) {
+      els.editSimAutorHint.textContent = isAdmin
+        ? 'Ao atribuir a um colega registado, os pontos no Pódio e permissões passam automaticamente para ele.'
+        : 'Apenas o moderador pode alterar o autor de um simulador.';
+    }
+    els.editSimError.classList.add('hidden');
+    els.editSimModal.classList.remove('hidden');
+
+    if (isAdmin && els.editSimAuthorList) {
+      let names = [];
+      if (state.admin && Array.isArray(state.admin.profiles) && state.admin.profiles.length > 0) {
+        names = state.admin.profiles.map(function (p) { return p.display_name; });
+      } else {
+        try {
+          const pub = await window.PortalDB.getPublicProfiles();
+          if (Array.isArray(pub)) {
+            state.publicProfiles = pub;
+            names = pub.map(function (p) { return p.display_name; });
+          }
+        } catch (e) {}
+      }
+      const uniqueNames = Array.from(new Set(names.filter(Boolean)));
+      els.editSimAuthorList.innerHTML = uniqueNames
+        .map(function (n) { return `<option value="${escapeHtml(n)}"></option>`; })
+        .join('');
+    }
+  }
+
+  function closeEditSimModal() {
+    state.editingSimulator = null;
+    if (els.editSimModal) els.editSimModal.classList.add('hidden');
+  }
+
   function exportProgress() {
     const catalogKeys = new Set();
     for (let i = 0; i < state.simulators.length; i++) {
@@ -2714,6 +2786,39 @@
         return;
       }
 
+      /* SIM_LIST_HANDLERS_V2 */
+      const editSimBtn = e.target.closest('[data-sim-edit-id]');
+      if (editSimBtn) {
+        e.preventDefault();
+        openEditSimModal(editSimBtn.getAttribute('data-sim-edit-id'));
+        return;
+      }
+
+      const delBtn = e.target.closest('[data-sim-delete-id]');
+      if (delBtn) {
+        e.preventDefault();
+        const simId = delBtn.getAttribute('data-sim-delete-id');
+        const courseId = delBtn.getAttribute('data-sim-delete-course');
+        const sim = state.simulators.find(function (s) { return s.id === simId; });
+        const label = sim ? cleanTitle(sim.titulo) : simId;
+        if (!window.confirm(`Tens a certeza de que queres apagar "${label}" do LTDIA Hub?`)) return;
+        delBtn.disabled = true;
+        delBtn.textContent = 'A apagar...';
+        window.PortalDB.deleteSimulator(courseId, simId)
+          .then(function () {
+            state.simulators = state.simulators.filter(function (s) { return s.id !== simId; });
+            state.inlinePublisherKey = '';
+            showToast('Simulador apagado ✓ (Pages atualiza em ~45s)');
+            renderCourseView();
+          })
+          .catch(function (err) {
+            showToast(err.message || 'Erro ao apagar simulador.');
+            delBtn.disabled = false;
+            delBtn.textContent = 'Apagar';
+          });
+        return;
+      }
+
       const openLink = e.target.closest('.sim-open-link[data-sim-id]');
       if (openLink) {
         const simId = openLink.getAttribute('data-sim-id');
@@ -2918,6 +3023,13 @@
         return;
       }
 
+      const adminEditSimBtn = e.target.closest('[data-admin-edit-sim]');
+      if (adminEditSimBtn) {
+        e.stopPropagation();
+        openEditSimModal(adminEditSimBtn.getAttribute('data-admin-edit-sim'));
+        return;
+      }
+
       const delBtn = e.target.closest('[data-delete-sim]');
       if (delBtn) {
         e.stopPropagation();
@@ -3028,10 +3140,56 @@
       });
     }
 
+    if (els.editSimClose) els.editSimClose.addEventListener('click', closeEditSimModal);
+    if (els.editSimCancel) els.editSimCancel.addEventListener('click', closeEditSimModal);
+    if (els.editSimModal) {
+      els.editSimModal.addEventListener('click', function (e) {
+        if (e.target === els.editSimModal) closeEditSimModal();
+      });
+    }
+    if (els.editSimForm) {
+      els.editSimForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const sim = state.editingSimulator;
+        if (!sim) return;
+
+        els.editSimError.classList.add('hidden');
+        els.editSimSave.disabled = true;
+        els.editSimSave.textContent = 'A guardar...';
+
+        try {
+          const res = await window.PortalDB.updateSimulator(sim.courseId, sim.id, {
+            titulo: els.editSimTitulo.value.trim(),
+            teste: els.editSimTeste.value.trim(),
+            tipo: els.editSimTipo.value,
+            unidades: els.editSimUnidades.value.trim(),
+            numPerguntas: parseInt(els.editSimNum.value || '0', 10) || 0,
+            autor: els.editSimAutor.value.trim(),
+          });
+
+          const updatedSim = Object.assign({}, sim, (res && res.simulator) || {});
+          state.simulators = state.simulators.map(function (s) {
+            return s.id === sim.id ? updatedSim : s;
+          });
+          state.inlinePublisherKey = '';
+          closeEditSimModal();
+          showToast('Simulador atualizado no GitHub ✓ (Pages atualiza em ~45s)');
+          renderCurrentScreen();
+        } catch (err) {
+          els.editSimError.textContent = err.message || 'Erro ao atualizar simulador.';
+          els.editSimError.classList.remove('hidden');
+        } finally {
+          els.editSimSave.disabled = false;
+          els.editSimSave.textContent = 'Guardar alterações';
+        }
+      });
+    }
+
     // Fechar modais ou drawer com Escape
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
-      if (els.podiumModal && !els.podiumModal.classList.contains('hidden')) closePodiumModal();
+      if (els.editSimModal && !els.editSimModal.classList.contains('hidden')) closeEditSimModal();
+      else if (els.podiumModal && !els.podiumModal.classList.contains('hidden')) closePodiumModal();
       else if (els.prefsModal && !els.prefsModal.classList.contains('hidden')) closePrefsModal();
       else if (!els.editProfileModal.classList.contains('hidden')) closeEditProfileModal();
       else if (!els.studentDetailModal.classList.contains('hidden')) els.studentDetailModal.classList.add('hidden');

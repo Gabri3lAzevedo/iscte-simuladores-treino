@@ -87,6 +87,9 @@ async function readRepoJson(owner: string, repo: string, branch: string, pat: st
     pat,
   );
   if (status === 404) return null;
+  if (status === 401) {
+    throw new Error("Token GH_PAT inválido ou expirado no Supabase (GitHub 401). Gera um novo Fine-Grained PAT para 'ltdia-hub' e corre: supabase secrets set GH_PAT=\"...\"");
+  }
   if (status >= 300 || !data?.content) {
     throw new Error(`Falha ao ler ${filePath} no GitHub (${status}): ${data?.message || "erro"}`);
   }
@@ -194,7 +197,7 @@ Deno.serve(async (req: Request) => {
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    const ghPat = Deno.env.get("GH_PAT");
+    const ghPat = (Deno.env.get("GH_PAT") || "").trim().replace(/^["']|["']$/g, "");
     const ghOwner = Deno.env.get("GH_OWNER") || "Gabri3lAzevedo";
     const ghRepo = Deno.env.get("GH_REPO") || "ltdia-hub";
     const ghBranch = Deno.env.get("GH_BRANCH") || "main";
@@ -455,6 +458,106 @@ Deno.serve(async (req: Request) => {
         removedSimulators: ucList.length,
         removedMaterials: matRows.length,
         courses: updatedCourses,
+        ...commit,
+      });
+    }
+
+    // ==================== ACTION: UPDATE SIMULATOR ====================
+    if (action === "update_simulator") {
+      const uc = String(body?.courseId || "").trim().toLowerCase();
+      const simId = String(body?.simulatorId || "").trim();
+      const meta = body?.meta || {};
+
+      if (!/^[a-z0-9-]{2,20}$/.test(uc) || !simId) {
+        return jsonResponse({ error: "Parâmetros de edição inválidos." }, 400);
+      }
+
+      const ucJsonPath = `data/${uc}.json`;
+      const existingList = (await readRepoJson(ghOwner, ghRepo, ghBranch, ghPat, ucJsonPath)) || [];
+      const target = existingList.find((item: any) => item?.id === simId);
+      if (!target) {
+        return jsonResponse({ error: "Simulador não encontrado no catálogo do GitHub." }, 404);
+      }
+
+      const isOwner = Boolean(target.authorId && target.authorId === userId);
+      if (!isAdmin && !isOwner) {
+        return jsonResponse(
+          { error: "Apenas o autor original ou o moderador podem editar este simulador." },
+          403,
+        );
+      }
+
+      const nextTitulo = String(meta.titulo ?? target.titulo ?? "").trim();
+      const nextTeste = String(meta.teste ?? target.teste ?? "Geral").trim() || "Geral";
+      const nextUnidades = String(meta.unidades ?? target.unidades ?? "").trim();
+      const allowedTipos = new Set(["Banco Oficial", "Treino", "Prática", "Exame"]);
+      const rawTipo = String(meta.tipo ?? target.tipo ?? "Treino").trim();
+      const nextTipo = allowedTipos.has(rawTipo) ? rawTipo : (target.tipo || "Treino");
+      const nextNumPerg = Number.isFinite(Number(meta.numPerguntas))
+        ? Math.max(0, Math.round(Number(meta.numPerguntas)))
+        : (Number(target.numPerguntas) || 0);
+
+      if (nextTitulo.length < 2 || nextTitulo.length > 180) {
+        return jsonResponse({ error: "O título deve ter entre 2 e 180 caracteres." }, 400);
+      }
+
+      let nextAutor = target.autor || profile.display_name || "Estudante";
+      let nextAuthorId = target.authorId;
+
+      if (isAdmin && typeof meta.autor === "string" && meta.autor.trim()) {
+        const cleanAuthor = meta.autor.trim();
+        const authorChanged = cleanAuthor.toLowerCase() !== String(target.autor || "").trim().toLowerCase();
+        nextAutor = cleanAuthor;
+
+        if (authorChanged || !nextAuthorId) {
+          const { data: allProfiles } = await adminClient
+            .from("profiles")
+            .select("id, username, display_name");
+          if (Array.isArray(allProfiles)) {
+            const norm = (s: string) =>
+              s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+            const wanted = norm(cleanAuthor);
+            const matched = allProfiles.find(
+              (p: any) => norm(String(p.display_name || "")) === wanted || norm(String(p.username || "")) === wanted,
+            );
+            if (matched) {
+              nextAutor = matched.display_name || cleanAuthor;
+              nextAuthorId = matched.id;
+            } else if (authorChanged) {
+              nextAuthorId = undefined;
+            }
+          }
+        }
+      }
+
+      const updatedEntry: Record<string, unknown> = {
+        ...target,
+        titulo: nextTitulo,
+        teste: nextTeste,
+        unidades: nextUnidades,
+        tipo: nextTipo,
+        autor: nextAutor,
+        numPerguntas: nextNumPerg,
+      };
+      if (nextAuthorId) updatedEntry.authorId = nextAuthorId;
+      else delete updatedEntry.authorId;
+
+      const updatedList = existingList.map((item: any) => (item?.id === simId ? updatedEntry : item));
+      const jsonBlobSha = await createBlob(ghOwner, ghRepo, ghPat, JSON.stringify(updatedList, null, 2) + "\n");
+
+      const scope = isAdmin ? "mod" : "turma";
+      const commit = await commitTreeChanges(
+        ghOwner,
+        ghRepo,
+        ghBranch,
+        ghPat,
+        `chore(${scope}): editar simulador ${nextTitulo} (autor: ${nextAutor})`,
+        [{ path: ucJsonPath, mode: "100644", type: "blob", sha: jsonBlobSha }],
+      );
+
+      return jsonResponse({
+        ok: true,
+        simulator: updatedEntry,
         ...commit,
       });
     }
