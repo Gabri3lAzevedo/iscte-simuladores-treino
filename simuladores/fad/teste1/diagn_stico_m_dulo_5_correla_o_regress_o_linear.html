@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="pt-PT" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diagnóstico Módulo 5 — Correlação &amp; Regressão Linear</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tipografia Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.22s ease-out forwards',
+                        'slide-up': 'slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideUp: {
+                            '0%': { opacity: '0', transform: 'translateY(8px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .bar {
+            text-decoration: overline;
+            text-decoration-thickness: 1.5px;
+        }
+    </style>
+</head>
+<body class="bg-[#090d16] text-slate-100 min-h-screen flex flex-col antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+
+    <!-- Cabeçalho Fixo -->
+    <header class="border-b border-slate-800 bg-[#0f1623]/90 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 py-3.5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="space-y-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                            Módulo 5 · Correlação &amp; Regressão Linear
+                        </span>
+                        <span class="text-[11px] text-slate-400 hidden md:inline">Fundamentos de Análise de Dados</span>
+                    </div>
+                    <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-white leading-tight">
+                        Diagnóstico Módulo 5 — <span class="text-indigo-400">Correlação &amp; Regressão Linear</span>
+                    </h1>
+                    <p class="text-xs text-slate-400 leading-snug">
+                        12 questões de exame com foco em r/r², causalidade, mínimos quadrados em 5 passos e tabelas Excel.
+                    </p>
+                </div>
+
+                <!-- Placar ao Vivo & Botão Calculadora -->
+                <div class="flex items-center gap-2 self-start sm:self-center shrink-0">
+                    <div class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs font-medium flex items-center gap-1.5">
+                        <span>🎯</span>
+                        <span class="text-slate-400">Acertos:</span>
+                        <strong id="score-count" class="text-emerald-400 font-mono">0</strong>
+                        <span class="text-slate-600">/</span>
+                        <span id="answered-total" class="text-white font-mono">0</span>
+                    </div>
+
+                    <button type="button" id="toggle-calc-btn" class="px-3 py-1.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/40 text-xs font-semibold transition-all flex items-center gap-1.5" aria-expanded="false" aria-controls="calc-drawer">
+                        <span>🧮</span>
+                        <span>Calculadora OLS &amp; r</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Gaveta Interativa: Calculadora OLS, r/r² & p-value -->
+        <div id="calc-drawer" class="hidden max-w-4xl mx-auto px-4 sm:px-6 relative">
+            <div class="sm:w-[490px] w-full sm:ml-auto mt-2 mb-3 p-4 rounded-2xl bg-[#0f1623] border border-slate-700/80 shadow-2xl shadow-black/80 animate-slide-up">
+                <div class="flex items-center justify-between pb-2.5 mb-3 border-b border-slate-800">
+                    <div class="flex items-center gap-2">
+                        <span class="text-sm">🧮</span>
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-white">Calculadora OLS, r/r² &amp; p-value</h2>
+                    </div>
+                    <button type="button" id="close-calc-btn" class="text-xs text-slate-400 hover:text-white px-2 py-0.5 rounded hover:bg-slate-800 transition-colors">
+                        Fechar ✕
+                    </button>
+                </div>
+
+                <!-- 3 Separadores -->
+                <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#090d16] border border-slate-800 mb-3.5 text-[11px] font-semibold" role="tablist">
+                    <button type="button" role="tab" data-tab="tab-ols" class="calc-tab active py-1.5 px-2 rounded-lg bg-indigo-600 text-white transition-all">
+                        Reta OLS (5 Passos)
+                    </button>
+                    <button type="button" role="tab" data-tab="tab-r" class="calc-tab py-1.5 px-2 rounded-lg text-slate-400 hover:text-white transition-all">
+                        Conversor r ↔ r²
+                    </button>
+                    <button type="button" role="tab" data-tab="tab-pval" class="calc-tab py-1.5 px-2 rounded-lg text-slate-400 hover:text-white transition-all">
+                        Decisor p-value vs. α
+                    </button>
+                </div>
+
+                <!-- SEPARADOR 1: RETA OLS (5 PASSOS) -->
+                <div id="tab-ols" class="calc-panel space-y-3">
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label for="ols-x" class="block text-[11px] text-slate-400 mb-1">Valores de X (separados por vírgula)</label>
+                            <input type="text" id="ols-x" value="1, 2, 3, 4, 5" class="w-full bg-[#090d16] border border-slate-700 focus:border-indigo-500 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="ols-y" class="block text-[11px] text-slate-400 mb-1">Valores de Y (mesmo tamanho n)</label>
+                            <input type="text" id="ols-y" value="2, 5, 4, 7, 7" class="w-full bg-[#090d16] border border-slate-700 focus:border-indigo-500 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div id="ols-error" class="hidden p-2.5 rounded-lg bg-rose-500/15 border border-rose-500/30 text-xs text-rose-300"></div>
+
+                    <div id="ols-results" class="space-y-2.5 text-xs font-mono">
+                        <!-- Passo 1 -->
+                        <div class="p-2.5 rounded-lg bg-[#090d16] border border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-slate-400 font-sans">1. Médias (<span class="bar">x</span> ; <span class="bar">y</span>):</span>
+                            <strong id="ols-means" class="text-white">x̄ = 3 ; ȳ = 5 (n = 5)</strong>
+                        </div>
+
+                        <!-- Passo 2: Mini tabela de desvios -->
+                        <div class="max-h-28 overflow-y-auto rounded-lg border border-slate-800 bg-[#090d16]">
+                            <table class="w-full text-right border-collapse text-[11px]">
+                                <thead class="bg-slate-900/90 text-slate-400 sticky top-0">
+                                    <tr>
+                                        <th class="py-1 px-2 text-left">i</th>
+                                        <th class="py-1 px-2">xᵢ−x̄</th>
+                                        <th class="py-1 px-2">yᵢ−ȳ</th>
+                                        <th class="py-1 px-2">(xᵢ−x̄)²</th>
+                                        <th class="py-1 px-2">(xᵢ−x̄)(yᵢ−ȳ)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ols-table-body" class="divide-y divide-slate-800/70 text-slate-300"></tbody>
+                            </table>
+                        </div>
+
+                        <!-- Passo 3 & 4 -->
+                        <div class="grid grid-cols-2 gap-2">
+                            <div class="p-2 rounded-lg bg-[#090d16] border border-slate-800">
+                                <span class="text-[10px] text-slate-400 block font-sans">3. Somas de Quadrados</span>
+                                <span id="ols-sums" class="text-slate-200">Sxx = 10 | Sxy = 12</span>
+                            </div>
+                            <div class="p-2 rounded-lg bg-[#090d16] border border-slate-800">
+                                <span class="text-[10px] text-slate-400 block font-sans">4. Coeficientes OLS</span>
+                                <span id="ols-coefs" class="text-indigo-300 font-bold">b₁ = 1,2 | b₀ = 1,4</span>
+                            </div>
+                        </div>
+
+                        <!-- Passo 5: Equação e Verificação Centroide -->
+                        <div class="p-2.5 rounded-lg bg-indigo-500/10 border border-indigo-500/30 space-y-1">
+                            <div class="flex items-center justify-between">
+                                <span class="text-slate-300 font-sans">5. Reta ajustada:</span>
+                                <strong id="ols-eq" class="text-white text-sm">ŷ = 1,4 + 1,2x</strong>
+                            </div>
+                            <div class="flex items-center justify-between text-[11px]">
+                                <span id="ols-centroid-check" class="text-emerald-400">✓ Passa em (3 ; 5): ŷ(3) = 5</span>
+                                <span id="ols-r-vals" class="text-slate-300">r = 0,894 | r² = 80,0%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SEPARADOR 2: CONVERSOR r <-> r² -->
+                <div id="tab-r" class="calc-panel hidden space-y-3">
+                    <div>
+                        <label for="conv-r" class="block text-[11px] text-slate-400 mb-1">Coeficiente de Correlação de Pearson (r entre −1 e 1)</label>
+                        <input type="number" id="conv-r" value="-0.85" min="-1" max="1" step="0.01" class="w-full bg-[#090d16] border border-slate-700 focus:border-indigo-500 rounded-lg px-3 py-1.5 text-xs font-mono text-white focus:outline-none">
+                    </div>
+
+                    <div id="conv-r-error" class="hidden p-2 rounded-lg bg-rose-500/15 border border-rose-500/30 text-xs text-rose-300">
+                        O valor de r tem de estar estritamente entre −1 e 1.
+                    </div>
+
+                    <div id="conv-r-results" class="space-y-2 font-mono text-xs">
+                        <div class="p-2.5 rounded-lg bg-[#090d16] border border-slate-800 flex items-center justify-between">
+                            <span class="text-slate-400 font-sans">Sentido &amp; Força linear:</span>
+                            <strong id="conv-r-desc" class="text-amber-300 font-sans">Negativa Forte</strong>
+                        </div>
+                        <div class="p-2.5 rounded-lg bg-[#090d16] border border-slate-800 flex items-center justify-between">
+                            <span class="text-slate-400 font-sans">Coef. Determinação (r²):</span>
+                            <strong id="conv-r2" class="text-emerald-400 text-sm">0,7225 (72,25%)</strong>
+                        </div>
+                        <div class="p-2.5 rounded-lg bg-[#090d16] border border-slate-800 flex items-center justify-between">
+                            <span class="text-slate-400 font-sans">Variação NÃO explicada (1 − r²):</span>
+                            <strong id="conv-unexp" class="text-slate-300">27,75%</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SEPARADOR 3: DECISOR p-value vs. α -->
+                <div id="tab-pval" class="calc-panel hidden space-y-3">
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label for="dec-p" class="block text-[11px] text-slate-400 mb-1">p-value obtido</label>
+                            <input type="number" id="dec-p" value="0.0021" min="0" max="1" step="0.0001" class="w-full bg-[#090d16] border border-slate-700 focus:border-indigo-500 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="dec-alpha" class="block text-[11px] text-slate-400 mb-1">Nível de significância (α)</label>
+                            <select id="dec-alpha" class="w-full bg-[#090d16] border border-slate-700 focus:border-indigo-500 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white focus:outline-none">
+                                <option value="0.05" selected>α = 0,05 (5%)</option>
+                                <option value="0.01">α = 0,01 (1%)</option>
+                                <option value="0.10">α = 0,10 (10%)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="dec-box" class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-1.5 text-xs">
+                        <div class="flex items-center justify-between font-mono">
+                            <span id="dec-comp" class="text-emerald-300 font-bold">p (0,0021) &lt; α (0,05)</span>
+                            <span id="dec-badge" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-sans font-bold text-[11px]">Significativo</span>
+                        </div>
+                        <p id="dec-text" class="text-slate-200 leading-relaxed">
+                            <strong>Rejeita-se H₀ (β₁ = 0):</strong> Existe evidência estatística suficiente de que a variável tem efeito linear significativo sobre Y.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col justify-between">
+
+        <!-- Barra de Filtros por Tópico e Baralhar -->
+        <section id="controls-bar" class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex flex-wrap gap-1.5" id="topic-filters" role="group" aria-label="Filtrar questões por tópico">
+                <button type="button" data-topic="all" class="topic-btn active px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-indigo-600 text-white shadow-sm">
+                    Todas (12)
+                </button>
+                <button type="button" data-topic="r_r2" class="topic-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-[#0f1623] text-slate-300 border border-slate-800 hover:border-indigo-500/50 hover:text-white">
+                    r &amp; r² (3)
+                </button>
+                <button type="button" data-topic="causalidade" class="topic-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-[#0f1623] text-slate-300 border border-slate-800 hover:border-indigo-500/50 hover:text-white">
+                    Causalidade (3)
+                </button>
+                <button type="button" data-topic="ols" class="topic-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-[#0f1623] text-slate-300 border border-slate-800 hover:border-indigo-500/50 hover:text-white">
+                    Mínimos Quadrados (3)
+                </button>
+                <button type="button" data-topic="excel_pval" class="topic-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-[#0f1623] text-slate-300 border border-slate-800 hover:border-indigo-500/50 hover:text-white">
+                    R² &amp; p-value (3)
+                </button>
+            </div>
+
+            <button type="button" id="shuffle-toggle" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#0f1623] text-slate-300 border border-slate-800 hover:border-indigo-500/50 hover:text-white transition-all flex items-center gap-1.5 self-start sm:self-auto shrink-0">
+                <span>🔀</span>
+                <span id="shuffle-label">Baralhar</span>
+            </button>
+        </section>
+
+        <!-- Vista do Quiz Ativo -->
+        <section id="quiz-view" class="animate-fade-in">
+            <!-- Barra de Progresso -->
+            <div class="mb-4">
+                <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+                    <span id="question-counter" class="font-semibold text-white">Pergunta 1 de 12</span>
+                    <span id="topic-tag" class="px-2.5 py-0.5 rounded-md bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 font-medium text-[11px]">
+                        r &amp; r²
+                    </span>
+                </div>
+                <div class="w-full h-2 bg-[#0f1623] rounded-full overflow-hidden border border-slate-800">
+                    <div id="progress-bar" class="h-full bg-indigo-500 rounded-full transition-all duration-300" style="width: 8.33%"></div>
+                </div>
+            </div>
+
+            <!-- Cartão da Questão -->
+            <article class="bg-[#0f1623] border border-slate-800 rounded-2xl p-5 sm:p-7 shadow-2xl">
+                <div class="flex items-center justify-between gap-2 mb-4">
+                    <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-md bg-amber-500/10 text-amber-300 border border-amber-500/25">
+                        ⚡ Questão de Exame
+                    </span>
+                    <span class="text-xs text-slate-500 hidden sm:inline">
+                        Atalhos: <kbd class="px-1.5 py-0.5 bg-slate-900 border border-slate-700 rounded text-slate-300 font-mono">A</kbd>–<kbd class="px-1.5 py-0.5 bg-slate-900 border border-slate-700 rounded text-slate-300 font-mono">D</kbd> • <kbd class="px-1.5 py-0.5 bg-slate-900 border border-slate-700 rounded text-slate-300 font-mono">Enter</kbd>
+                    </span>
+                </div>
+
+                <!-- Enunciado -->
+                <div id="question-text" class="text-base sm:text-[17px] font-semibold text-white leading-relaxed mb-4">
+                    <!-- Preenchido via JS -->
+                </div>
+
+                <!-- Tabela / Dados Opcionais (ex: saída Excel) -->
+                <div id="question-extra-block" class="hidden mb-5 overflow-x-auto">
+                    <!-- Preenchido via JS -->
+                </div>
+
+                <!-- Opções (A, B, C, D) -->
+                <div id="options-container" class="space-y-3" role="radiogroup" aria-label="Opções de escolha múltipla">
+                    <!-- Botões gerados via JS -->
+                </div>
+
+                <!-- Caixa de Resolução & Armadilha do Exame -->
+                <div id="feedback-box" class="hidden mt-6 p-4 sm:p-5 rounded-xl border animate-slide-up">
+                    <div class="flex items-start gap-3.5">
+                        <div id="feedback-icon" class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 font-bold text-sm mt-0.5">
+                            ✓
+                        </div>
+                        <div class="flex-1 min-w-0 space-y-3">
+                            <h3 id="feedback-title" class="font-bold text-sm sm:text-base">
+                                Resposta Correta!
+                            </h3>
+
+                            <div class="text-xs sm:text-sm leading-relaxed text-slate-200">
+                                <span class="font-bold text-white block mb-1">Resolução &amp; Explicação:</span>
+                                <p id="feedback-explanation" class="text-slate-300"></p>
+                            </div>
+
+                            <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs sm:text-sm leading-relaxed">
+                                <span class="font-bold text-amber-300 block mb-1">⚠️ Armadilha do exame:</span>
+                                <p id="feedback-trap" class="text-amber-100/90"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Rodapé de Navegação -->
+                <div class="mt-6 pt-4 border-t border-slate-800 flex items-center justify-between gap-3">
+                    <span id="hint-status" class="text-xs text-slate-400">
+                        Seleciona uma opção para validar.
+                    </span>
+                    <button type="button" id="next-btn" disabled class="px-5 py-2.5 rounded-xl font-semibold text-sm transition-all flex items-center gap-2 bg-slate-800 text-slate-500 cursor-not-allowed">
+                        <span id="next-btn-text">Próxima pergunta →</span>
+                    </button>
+                </div>
+            </article>
+        </section>
+
+        <!-- Vista de Resultados Finais e Checklist "Já sei fazer?" -->
+        <section id="results-view" class="hidden animate-slide-up space-y-6">
+            <div class="bg-[#0f1623] border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-800">
+                    <div>
+                        <span class="text-xs font-mono font-semibold uppercase tracking-wider text-indigo-400">Módulo 5 • Fundamentos de Análise de Dados</span>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">Relatório Final</h2>
+                        <p id="result-subtitle" class="text-sm text-slate-400 mt-1">Verifica abaixo quais os pontos da tua checklist que já dominas.</p>
+                    </div>
+
+                    <div class="flex items-center gap-4 bg-[#090d16] px-5 py-3.5 rounded-2xl border border-slate-800 self-start sm:self-auto">
+                        <div class="text-center">
+                            <div id="final-percentage" class="text-2xl sm:text-3xl font-extrabold text-indigo-400 font-mono">0%</div>
+                            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Nota Global</div>
+                        </div>
+                        <div class="h-9 w-px bg-slate-800"></div>
+                        <div class="text-center">
+                            <div id="final-fraction" class="text-lg sm:text-xl font-bold text-white font-mono">0/12</div>
+                            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Corretas</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Checklist Interativa "Já sei fazer?" -->
+                <div class="mt-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <h3 class="text-lg font-bold text-white">Já sei fazer?</h3>
+                        <span class="text-xs text-slate-400">Marcado a verde com ≥ 2/3 no tópico</span>
+                    </div>
+                    <div id="checklist-summary" class="space-y-2.5">
+                        <!-- Itens da checklist gerados via JS -->
+                    </div>
+                </div>
+
+                <!-- Botões de Ação -->
+                <div class="mt-7 pt-5 border-t border-slate-800 flex flex-wrap items-center gap-3">
+                    <button type="button" id="retry-missed-btn" class="hidden px-4 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/40 font-semibold text-sm transition-all flex items-center gap-2">
+                        <span>🎯</span>
+                        <span id="retry-missed-label">Repetir apenas as erradas</span>
+                    </button>
+                    <button type="button" id="restart-all-btn" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition-all shadow-lg flex items-center gap-2">
+                        <span>↻</span>
+                        <span>Recomeçar tudo</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="max-w-4xl w-full mx-auto px-4 sm:px-6 py-4 text-center text-xs text-slate-500">
+        Dica: Usa a <span class="text-slate-400 font-mono">Calculadora OLS &amp; r</span> no topo para testar desvios e verificar o centroide (<span class="bar">x</span> ; <span class="bar">y</span>) • Teclas <span class="text-slate-400 font-mono">A–D</span> para responder e <span class="text-slate-400 font-mono">Enter</span> para avançar.
+    </footer>
+
+    <script>
+        /**
+         * Banco de 12 Questões Desafiadoras — Módulo 5: Correlação & Regressão Linear
+         * Idioma: Português de Portugal (pt-PT)
+         */
+        const QUESTIONS_DB = [
+            // =========================================================================
+            // TÓPICO 1: "r & r²" (3 perguntas)
+            // =========================================================================
+            {
+                id: 1,
+                topicId: 'r_r2',
+                label: 'r & r²',
+                question: 'Num estudo macroeconómico, observou-se um coeficiente de correlação linear de Pearson de <code class="font-mono text-indigo-300">r = −0,85</code> entre a taxa de juro diretora e o volume de novos pedidos de crédito à habitação. Como interpretas o sentido, a força da relação linear e o respetivo coeficiente de determinação <code class="font-mono text-indigo-300">r²</code>?',
+                extraHtml: null,
+                options: [
+                    { text: 'Relação linear negativa e forte; r² = 0,7225 (72,25% da variação dos pedidos de crédito é explicada linearmente pela taxa de juro).', isCorrect: true },
+                    { text: 'Relação linear negativa e forte; r² = −0,7225 (uma subida de 1% no juro reduz os pedidos em 72,25%).', isCorrect: false },
+                    { text: 'Relação linear negativa e fraca; r² = 0,85 (85% dos dados caem exatamente sobre a reta).', isCorrect: false },
+                    { text: 'Relação linear negativa e forte; por cada unidade adicional na taxa de juro, os pedidos de crédito descem 0,85 unidades.', isCorrect: false }
+                ],
+                explanation: 'Como <code class="font-mono text-indigo-300">r = −0,85</code> tem sinal negativo e módulo elevado (<code class="font-mono text-indigo-300">|−0,85| = 0,85 ≥ 0,7</code>), a associação linear é <strong>negativa e forte</strong>. Elevando ao quadrado: <code class="font-mono text-indigo-300">r² = (−0,85)² = +0,7225</code>, o que significa que <strong>72,25%</strong> da variabilidade total de Y é explicada pela relação linear com X.',
+                trap: 'Achar que r² herda o sinal negativo de r (−0,7225) — r² está sempre entre 0 e 1 — ou confundir o coeficiente de correlação r (adimensional) com o declive b₁ da reta.'
+            },
+            {
+                id: 2,
+                topicId: 'r_r2',
+                label: 'r & r²',
+                question: 'Um analista gera um conjunto de dados perfeitamente determinístico seguindo a parábola <code class="font-mono text-indigo-300">y = x²</code> para valores simétricos de <code class="font-mono text-indigo-300">x ∈ {−3, −2, −1, 0, 1, 2, 3}</code> e calcula o coeficiente de correlação de Pearson <code class="font-mono text-indigo-300">r</code>. Que valor obtém e qual é a conclusão correta?',
+                extraHtml: null,
+                options: [
+                    { text: 'Obtém r = 0; isso significa que não existe relação linear, mas não exclui uma relação não-linear forte entre X e Y.', isCorrect: true },
+                    { text: 'Obtém r = 0; isso prova estatisticamente que X e Y são variáveis totalmente independentes.', isCorrect: false },
+                    { text: 'Obtém r = +1,00; como y é determinado sem erro por x², a correlação é perfeita.', isCorrect: false },
+                    { text: 'Obtém r = −1,00; porque os valores negativos de x anulam os positivos.', isCorrect: false }
+                ],
+                explanation: 'Para <code class="font-mono text-indigo-300">x ∈ {−3, −2, −1, 0, 1, 2, 3}</code>, tem-se <code class="font-mono text-indigo-300">x̄ = 0</code> e os desvios negativos (<code class="font-mono text-indigo-300">x < 0</code>) cancelam exatamente os positivos (<code class="font-mono text-indigo-300">x > 0</code>), resultando em <code class="font-mono text-indigo-300">Sxy = 0 ⇒ r = 0</code>. O coeficiente <code class="font-mono text-indigo-300">r</code> mede exclusivamente a <strong>associação linear</strong>.',
+                trap: 'Concluir que r = 0 implica independência ou ausência de relação entre variáveis. É obrigatório inspecionar sempre o gráfico de dispersão (scatter plot) para detetar padrões curvilíneos!'
+            },
+            {
+                id: 3,
+                topicId: 'r_r2',
+                label: 'r & r²',
+                question: 'A correlação entre a temperatura média diária medida em graus Celsius (°C) e o consumo de energia de um edifício (em kWh) é <code class="font-mono text-indigo-300">r = 0,80</code> (<code class="font-mono text-indigo-300">r² = 0,64</code>). Se convertermos a temperatura para Fahrenheit (<code class="font-mono text-indigo-300">°F = 1,8 × °C + 32</code>), o que acontece aos valores de <code class="font-mono text-indigo-300">r</code> e <code class="font-mono text-indigo-300">r²</code>?',
+                extraHtml: null,
+                options: [
+                    { text: 'Mantêm-se rigorosamente iguais: r = 0,80 e r² = 0,64, pois r é invariante a transformações lineares positivas de escala e origem.', isCorrect: true },
+                    { text: 'O valor de r multiplica por 1,8 (ficando limitado a 1,00) e r² aumenta para 1,00.', isCorrect: false },
+                    { text: 'O valor de r divide por 1,8 (passando para r ≈ 0,44) porque os números em Fahrenheit são maiores.', isCorrect: false },
+                    { text: 'O valor de r mantém-se em 0,80, mas r² passa a depender da constante +32.', isCorrect: false }
+                ],
+                explanation: 'O coeficiente de Pearson <code class="font-mono text-indigo-300">r</code> é padronizado pelos desvios-padrão (<code class="font-mono text-indigo-300">r = Sxy / √(Sxx·Syy)</code>), tornando-se <strong>adimensional</strong>. Qualquer mudança de unidade com multiplicador positivo (<code class="font-mono text-indigo-300">a > 0</code> em <code class="font-mono text-indigo-300">aX + b</code>) deixa <code class="font-mono text-indigo-300">r</code> e <code class="font-mono text-indigo-300">r²</code> idênticos. (Apenas se <code class="font-mono text-indigo-300">a < 0</code> o sinal de <code class="font-mono text-indigo-300">r</code> se inverte, mantendo <code class="font-mono text-indigo-300">r²</code> igual.)',
+                trap: 'Achar que mudar unidades de medida (de °C para °F, ou de euros para milhares de euros) altera o r ou o r². O que muda com a escala é o declive b₁, nunca o r.'
+            },
+
+            // =========================================================================
+            // TÓPICO 2: "Causalidade" (3 perguntas)
+            // =========================================================================
+            {
+                id: 4,
+                topicId: 'causalidade',
+                label: 'Causalidade',
+                question: 'Os registos municipais de uma cidade costeira ao longo de 36 meses mostram uma forte correlação positiva (<code class="font-mono text-indigo-300">r = 0,88</code>) entre o volume mensal de vendas de gelados e o número de resgates por afogamento nas praias. Qual é a explicação metodológica correta para este resultado?',
+                extraHtml: null,
+                options: [
+                    { text: 'Existe uma variável de confundimento (terceira variável oculta, como a temperatura/estação do ano) que faz aumentar simultaneamente o consumo de gelados e a ida às praias.', isCorrect: true },
+                    { text: 'Como r = 0,88 é muito elevado, está provado que ingerir gelados antes de nadar causa diretamente os afogamentos.', isCorrect: false },
+                    { text: 'Trata-se de causalidade inversa: os nadadores-salvadores compram mais gelados nos meses em que ocorrem mais resgates.', isCorrect: false },
+                    { text: 'O resultado é um erro de cálculo porque duas variáveis com unidades diferentes (litros vs. pessoas) não podem ter r > 0,5.', isCorrect: false }
+                ],
+                explanation: 'Ambas as variáveis respondem a uma <strong>terceira variável de confundimento (confounding variable)</strong>: o calor/verão. Nos meses quentes as pessoas compram mais gelados e vão mais à praia, gerando uma covariância forte sem qualquer nexo causal direto entre gelados e afogamentos.',
+                trap: 'Confundir a força da correlação (r = 0,88) com prova de causa e efeito. Um r próximo de 1 indica apenas que duas variáveis caminham juntas, nunca o porquê.'
+            },
+            {
+                id: 5,
+                topicId: 'causalidade',
+                label: 'Causalidade',
+                question: 'Num estudo observacional entre municípios, verifica-se que as freguesias com maior número de agentes da polícia destacados por habitante são também as que apresentam taxas de criminalidade registada mais elevadas (<code class="font-mono text-indigo-300">r = 0,76</code>). Porque é que seria um erro concluir que "destacar mais polícias causa aumento da criminalidade"?',
+                extraHtml: null,
+                options: [
+                    { text: 'Devido ao fenómeno de causalidade inversa: é a elevada criminalidade pré-existente que leva as autoridades a alocar mais efetivos policiais a essas zonas.', isCorrect: true },
+                    { text: 'Porque r = 0,76 é inferior a 0,80, não tendo qualquer significado estatístico.', isCorrect: false },
+                    { text: 'Porque a correlação positiva significa que quando a polícia aumenta, o crime diminui.', isCorrect: false },
+                    { text: 'Porque a taxa de criminalidade é uma variável nominal e não admite cálculo de correlação.', isCorrect: false }
+                ],
+                explanation: 'Aqui atua a <strong>causalidade inversa (reverse causality)</strong>: a direção real do efeito é <code class="font-mono text-indigo-300">Criminalidade → Mais Polícias</code>, e não o oposto. Em dados puramente observacionais, o coeficiente <code class="font-mono text-indigo-300">r</code> é simétrico (<code class="font-mono text-indigo-300">r(X, Y) = r(Y, X)</code>) e não distingue causa de consequência.',
+                trap: 'Assumir automaticamente que X (a variável colocada no eixo horizontal) é a causa de Y, ignorando que Y pode estar a causar X.'
+            },
+            {
+                id: 6,
+                topicId: 'causalidade',
+                label: 'Causalidade',
+                question: 'Uma plataforma de comércio eletrónico deteta uma correlação de <code class="font-mono text-indigo-300">r = 0,79</code> entre o tempo que os utilizadores passam a navegar no site e o valor final da compra. A equipa de produto quer provar se aumentar artificialmente o tempo de permanência <em>causa</em> maiores compras. Que procedimento metodológico permite estabelecer causalidade?',
+                extraHtml: null,
+                options: [
+                    { text: 'Realizar uma experiência aleatorizada controlada (teste A/B) que manipule a exposição num grupo de tratamento face a um grupo de controlo, neutralizando variáveis de confundimento.', isCorrect: true },
+                    { text: 'Aumentar a amostra observacional de 10 000 para 5 000 000 de visitas históricas para fazer o p-value tender para zero.', isCorrect: false },
+                    { text: 'Inverter os eixos X e Y na regressão linear e verificar se r² se mantém igual a 0,6241.', isCorrect: false },
+                    { text: 'Substituir o coeficiente de Pearson por uma regressão sem ordenada na origem (b₀ = 0).', isCorrect: false }
+                ],
+                explanation: 'Apenas uma <strong>experiência controlada com atribuição aleatória (Randomized Controlled Trial / Teste A/B)</strong> isola o efeito causal, garantindo que fatores ocultos (como a intenção prévia de compra do cliente) ficam distribuídos de forma equilibrada entre grupos.',
+                trap: 'Achar que "mais dados observacionais" (Big Data) ou um p-value minúsculo transformam correlação em causalidade. Sem intervenção aleatorizada, o viés de confundimento mantém-se intacto.'
+            },
+
+            // =========================================================================
+            // TÓPICO 3: "Mínimos Quadrados" (3 perguntas)
+            // =========================================================================
+            {
+                id: 7,
+                topicId: 'ols',
+                label: 'Mínimos Quadrados',
+                question: 'Considera os 5 pares observados <code class="font-mono text-indigo-300">(x, y) = {(1, 2), (2, 5), (3, 4), (4, 7), (5, 7)}</code>. Aplicando os 5 passos dos mínimos quadrados, qual é a equação da reta ajustada <code class="font-mono text-indigo-300">ŷ = b₀ + b₁x</code> e a respetiva verificação no centroide <code class="font-mono text-indigo-300">(x̄ ; ȳ)</code>?',
+                extraHtml: `
+                    <div class="p-3 rounded-xl bg-[#090d16] border border-slate-800 font-mono text-xs text-slate-300">
+                        Dados (n = 5): &nbsp; x = [1, 2, 3, 4, 5] &nbsp; | &nbsp; y = [2, 5, 4, 7, 7]
+                    </div>
+                `,
+                options: [
+                    { text: 'ŷ = 1,4 + 1,2x ; passa por (x̄ ; ȳ) = (3 ; 5), pois 1,4 + 1,2(3) = 5,0.', isCorrect: true },
+                    { text: 'ŷ = 1,2 + 1,4x ; passa por (x̄ ; ȳ) = (3 ; 5), pois 1,2 + 1,4(3) = 5,4.', isCorrect: false },
+                    { text: 'ŷ = 2,0 + 1,0x ; passa por (x̄ ; ȳ) = (3 ; 5), pois 2,0 + 1,0(3) = 5,0.', isCorrect: false },
+                    { text: 'ŷ = 0,83 + 1,2x ; passa por (x̄ ; ȳ) = (5 ; 3).', isCorrect: false }
+                ],
+                explanation: '<strong>Passo 1:</strong> <code class="font-mono text-indigo-300">x̄ = 15/5 = 3</code> e <code class="font-mono text-indigo-300">ȳ = 25/5 = 5</code>.<br><strong>Passo 2 (Desvios):</strong> <code class="font-mono text-indigo-300">xᵢ−x̄ = [−2, −1, 0, 1, 2]</code> e <code class="font-mono text-indigo-300">yᵢ−ȳ = [−3, 0, −1, 2, 2]</code>.<br><strong>Passo 3:</strong> <code class="font-mono text-indigo-300">Sxx = 4+1+0+1+4 = 10</code>; <code class="font-mono text-indigo-300">Sxy = (−2)(−3)+(−1)(0)+0+(1)(2)+(2)(2) = 12</code>.<br><strong>Passo 4:</strong> <code class="font-mono text-indigo-300">b₁ = Sxy / Sxx = 12/10 = 1,2</code>; <code class="font-mono text-indigo-300">b₀ = ȳ − b₁x̄ = 5 − 1,2(3) = 1,4</code>.<br><strong>Passo 5:</strong> <code class="font-mono text-indigo-300">ŷ = 1,4 + 1,2x</code>, e para <code class="font-mono text-indigo-300">x = 3</code> obtém-se <code class="font-mono text-indigo-300">ŷ = 5</code>.',
+                trap: 'Trocar b₀ por b₁ na escrita final da reta (escrever ŷ = 1,2 + 1,4x) ou dividir Sxx por Sxy (10/12 = 0,83) ao calcular o declive.'
+            },
+            {
+                id: 8,
+                topicId: 'ols',
+                label: 'Mínimos Quadrados',
+                question: 'Numa regressão linear simples entre horas de formação (<code class="font-mono text-indigo-300">X</code>) e produtividade (<code class="font-mono text-indigo-300">Y</code>), sabe-se que <code class="font-mono text-indigo-300">x̄ = 10</code>, <code class="font-mono text-indigo-300">ȳ = 42</code> e que o declive da reta dos mínimos quadrados é <code class="font-mono text-indigo-300">b₁ = 3,2</code>. Qual é a ordenada na origem <code class="font-mono text-indigo-300">b₀</code> e qual a previsão <code class="font-mono text-indigo-300">ŷ</code> para <code class="font-mono text-indigo-300">x = 12</code>?',
+                extraHtml: null,
+                options: [
+                    { text: 'b₀ = 10,0 e ŷ(12) = 48,4', isCorrect: true },
+                    { text: 'b₀ = −124,4 e ŷ(12) = −86,0', isCorrect: false },
+                    { text: 'b₀ = 32,0 e ŷ(12) = 70,4', isCorrect: false },
+                    { text: 'b₀ = 42,0 e ŷ(12) = 80,4', isCorrect: false }
+                ],
+                explanation: 'Como a reta dos mínimos quadrados passa obrigatoriamente pelo centroide <code class="font-mono text-indigo-300">(x̄ ; ȳ) = (10 ; 42)</code>, temos: <code class="font-mono text-indigo-300">b₀ = ȳ − b₁·x̄ = 42 − 3,2 × 10 = 42 − 32 = 10,0</code>. A equação é <code class="font-mono text-indigo-300">ŷ = 10 + 3,2x</code>, logo para <code class="font-mono text-indigo-300">x = 12</code>: <code class="font-mono text-indigo-300">ŷ = 10 + 3,2(12) = 48,4</code>.',
+                trap: 'Inverter x̄ e ȳ na fórmula da ordenada na origem, calculando x̄ − b₁·ȳ = 10 − 3,2(42) = −124,4, ou esquecer de subtrair b₁·x̄ (usando b₀ = ȳ = 42).'
+            },
+            {
+                id: 9,
+                topicId: 'ols',
+                label: 'Mínimos Quadrados',
+                question: 'Sobre os fundamentos do método dos Mínimos Quadrados Ordinários (OLS) para ajustar <code class="font-mono text-indigo-300">ŷ = b₀ + b₁x</code> num intervalo observado de <code class="font-mono text-indigo-300">x ∈ [50, 120]</code>, qual afirmação está rigorosamente correta?',
+                extraHtml: null,
+                options: [
+                    { text: 'A reta minimiza a soma dos quadrados dos resíduos verticais ∑(yᵢ − ŷᵢ)², e interpretar b₀ quando x = 0 está fora de [50, 120] constitui extrapolação arriscada.', isCorrect: true },
+                    { text: 'A reta minimiza a soma simples dos resíduos ∑(yᵢ − ŷᵢ), garantindo que todos os erros positivos e negativos são nulos.', isCorrect: false },
+                    { text: 'A reta minimiza as distâncias perpendiculares (ortogonais) de cada ponto até à linha de tendência.', isCorrect: false },
+                    { text: 'O valor de b₀ representa sempre a média observada de Y, independentemente do intervalo de X.', isCorrect: false }
+                ],
+                explanation: 'O critério OLS minimiza <code class="font-mono text-indigo-300">∑eᵢ² = ∑(yᵢ − ŷᵢ)²</code> (desvios verticais ao quadrado entre observado e previsto). Além disso, se todos os dados têm <code class="font-mono text-indigo-300">x ∈ [50, 120]</code> (por exemplo, peso em kg de adultos), avaliar a reta em <code class="font-mono text-indigo-300">x = 0</code> (ordenada na origem <code class="font-mono text-indigo-300">b₀</code>) é uma <strong>extrapolação</strong> sem sentido prático.',
+                trap: 'Achar que OLS minimiza ∑(yᵢ − ŷᵢ) — na verdade, para qualquer reta que passe por (x̄ ; ȳ), ∑(yᵢ − ŷᵢ) é sempre exatamente 0! Também não confunda com distâncias perpendiculares (regressão ortogonal/PCA).'
+            },
+
+            // =========================================================================
+            // TÓPICO 4: "R² & p-value" (3 perguntas)
+            // =========================================================================
+            {
+                id: 10,
+                topicId: 'excel_pval',
+                label: 'R² & p-value',
+                question: 'Analisa a saída parcial da ferramenta de Regressão do Excel abaixo (com <code class="font-mono text-indigo-300">α = 0,05</code>), onde se modela a Nota Final (0–100) em função das Horas de Estudo semanais. Qual é a interpretação correta?',
+                extraHtml: `
+                    <div class="rounded-xl border border-slate-800 bg-[#090d16] overflow-hidden font-mono text-xs">
+                        <div class="px-3 py-1.5 bg-slate-900 border-b border-slate-800 text-[11px] text-slate-400">
+                            Regression Statistics: &nbsp; <span class="text-indigo-300 font-semibold">R Square = 0,74</span> &nbsp; | &nbsp; Observations = 32
+                        </div>
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-[11px] text-slate-400">
+                                    <th class="py-1.5 px-3">Termo</th>
+                                    <th class="py-1.5 px-3 text-right">Coefficients</th>
+                                    <th class="py-1.5 px-3 text-right">t Stat</th>
+                                    <th class="py-1.5 px-3 text-right">P-value</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800/70 text-slate-200">
+                                <tr>
+                                    <td class="py-1.5 px-3">Intercept</td>
+                                    <td class="py-1.5 px-3 text-right">12,50</td>
+                                    <td class="py-1.5 px-3 text-right">0,89</td>
+                                    <td class="py-1.5 px-3 text-right text-amber-300">0,3800</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-1.5 px-3 text-indigo-300 font-semibold">Horas_Estudo</td>
+                                    <td class="py-1.5 px-3 text-right">4,80</td>
+                                    <td class="py-1.5 px-3 text-right">9,24</td>
+                                    <td class="py-1.5 px-3 text-right text-emerald-400 font-bold">0,0021</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                `,
+                options: [
+                    { text: '74% da variação das notas é explicada pelas horas de estudo, e o declive (+4,80 pts/hora) é estatisticamente significativo pois p = 0,0021 < 0,05.', isCorrect: true },
+                    { text: 'O modelo deve ser totalmente rejeitado porque o P-value do Intercept (0,3800) é superior a α = 0,05.', isCorrect: false },
+                    { text: 'A probabilidade de a hipótese nula sobre Horas_Estudo ser verdadeira é de apenas 0,21%.', isCorrect: false },
+                    { text: 'Cada hora adicional de estudo aumenta a nota em 0,74 valores, com 99,79% de certeza.', isCorrect: false }
+                ],
+                explanation: 'O <code class="font-mono text-indigo-300">R Square = 0,74</code> indica que <strong>74%</strong> da variabilidade da variável dependente é explicada pelo modelo. Para o coeficiente <code class="font-mono text-indigo-300">Horas_Estudo</code> (<code class="font-mono text-indigo-300">b₁ = 4,80</code>), temos <code class="font-mono text-indigo-300">p-value = 0,0021 < α = 0,05</code>, pelo que rejeitamos <code class="font-mono text-indigo-300">H₀: β₁ = 0</code> e concluímos que o efeito é estatisticamente significativo.',
+                trap: 'Descartar um modelo válido porque o Intercept (b₀) tem p-value > 0,05. Na regressão, avalia-se a significância das variáveis explicativas (declives); um intercepto não significativo apenas indica que a reta pode passar perto da origem.'
+            },
+            {
+                id: 11,
+                topicId: 'excel_pval',
+                label: 'R² & p-value',
+                question: 'Ao testar o impacto do investimento em folhetos impressos (<code class="font-mono text-indigo-300">X</code>) nas vendas semanais (<code class="font-mono text-indigo-300">Y</code>) ao nível de significância <code class="font-mono text-indigo-300">α = 0,05</code>, obtém-se um coeficiente <code class="font-mono text-indigo-300">b₁ = 1,35</code> com <code class="font-mono text-indigo-300">p-value = 0,18</code>. Qual é a conclusão estatisticamente rigorosa?',
+                extraHtml: null,
+                options: [
+                    { text: 'Como p = 0,18 > 0,05, não rejeitamos H₀: não há evidência estatística suficiente para afirmar que o efeito linear seja diferente de zero.', isCorrect: true },
+                    { text: 'Como p = 0,18 > 0,05, está provado com 82% de certeza que o efeito real dos folhetos é exatamente zero (β₁ = 0).', isCorrect: false },
+                    { text: 'Existe uma probabilidade de 18% de a hipótese nula H₀ ser verdadeira.', isCorrect: false },
+                    { text: 'Como b₁ = 1,35 é positivo, devemos rejeitar H₀ e concluir que cada euro em folhetos gera 1,35 € em vendas.', isCorrect: false }
+                ],
+                explanation: 'Quando <code class="font-mono text-indigo-300">p-value > α</code> (<code class="font-mono text-indigo-300">0,18 > 0,05</code>), a amostra não fornece evidência suficiente contra a hipótese nula (<code class="font-mono text-indigo-300">H₀: β₁ = 0</code>). Dizemos formalmente que <strong>não rejeitamos H₀</strong> (o efeito estimado de +1,35 pode dever-se apenas ao ruído amostral).',
+                trap: 'Cair nas duas falácias mais testadas sobre p-values: (1) interpretar p = 0,18 como "P(H₀ verdadeira) = 18%" (o p-value assume H₀ como verdadeira e mede P(dados | H₀)); (2) dizer que "provámos que β₁ = 0" (ausência de evidência não é evidência de ausência).'
+            },
+            {
+                id: 12,
+                topicId: 'excel_pval',
+                label: 'R² & p-value',
+                question: 'Numa análise de big data com <code class="font-mono text-indigo-300">n = 45 000</code> clientes, uma regressão entre o tempo de carregamento da página e o valor gasto apresenta <code class="font-mono text-indigo-300">p-value = 0,0003</code> (para <code class="font-mono text-indigo-300">α = 0,01</code>), mas um <code class="font-mono text-indigo-300">R² = 0,006</code> (0,6%). Como se reconciliam estes dois números na tomada de decisão?',
+                extraHtml: null,
+                options: [
+                    { text: 'O efeito é estatisticamente significativo (p < 0,01) devido à enorme dimensão da amostra, mas tem relevância prática quase nula pois explica apenas 0,6% da variação.', isCorrect: true },
+                    { text: 'Há um erro na tabela do Excel, pois é matematicamente impossível ter p < 0,01 quando R² é inferior a 10%.', isCorrect: false },
+                    { text: 'Como p = 0,0003 é muito baixo, o modelo prevê com 99,97% de precisão o valor gasto por cada cliente.', isCorrect: false },
+                    { text: 'O valor de R² = 0,006 significa que o erro-padrão da regressão é de apenas 0,6 cêntimos.', isCorrect: false }
+                ],
+                explanation: 'Esta é a distinção essencial entre <strong>significância estatística</strong> e <strong>relevância prática</strong>. Com amostras gigantescas (<code class="font-mono text-indigo-300">n = 45 000</code>), o erro-padrão torna-se minúsculo, fazendo com que mesmo efeitos microscópicos gerem <code class="font-mono text-indigo-300">p-values</code> muito baixos. Contudo, <code class="font-mono text-indigo-300">R² = 0,6%</code> mostra que 99,4% da variação depende de outros fatores.',
+                trap: 'Confundir um p-value muito pequeno (0,0003) com um modelo de elevado poder preditivo, ignorando que R² = 0,006 revela poder explicativo residual.'
+            }
+        ];
+
+        // Os 4 itens exatos da checklist "Já sei fazer?" da imagem do utilizador
+        const CHECKLIST_ITEMS = [
+            {
+                topicId: 'r_r2',
+                text: 'A partir de r, digo o sentido e a força da relação linear e calculo r².'
+            },
+            {
+                topicId: 'causalidade',
+                text: 'Explico porque a correlação não prova causalidade.'
+            },
+            {
+                topicId: 'ols',
+                text: 'Calculo uma reta dos mínimos quadrados em 5 passos e confirmo que passa por (x̄; ȳ).'
+            },
+            {
+                topicId: 'excel_pval',
+                text: 'Interpreto o R² e o p-value de um coeficiente e comparo o p-value com α.'
+            }
+        ];
+
+        // Estado Global
+        const state = {
+            selectedTopic: 'all',
+            shuffle: false,
+            activeQuestions: [],
+            currentIndex: 0,
+            currentShuffledOptions: [],
+            isAnswered: false,
+            history: [] // { question, isCorrect }
+        };
+
+        // Referências DOM
+        const els = {
+            scoreCount: document.getElementById('score-count'),
+            answeredTotal: document.getElementById('answered-total'),
+            toggleCalcBtn: document.getElementById('toggle-calc-btn'),
+            closeCalcBtn: document.getElementById('close-calc-btn'),
+            calcDrawer: document.getElementById('calc-drawer'),
+            controlsBar: document.getElementById('controls-bar'),
+            topicFilters: document.getElementById('topic-filters'),
+            shuffleToggle: document.getElementById('shuffle-toggle'),
+            shuffleLabel: document.getElementById('shuffle-label'),
+            quizView: document.getElementById('quiz-view'),
+            resultsView: document.getElementById('results-view'),
+            questionCounter: document.getElementById('question-counter'),
+            topicTag: document.getElementById('topic-tag'),
+            progressBar: document.getElementById('progress-bar'),
+            questionText: document.getElementById('question-text'),
+            questionExtraBlock: document.getElementById('question-extra-block'),
+            optionsContainer: document.getElementById('options-container'),
+            feedbackBox: document.getElementById('feedback-box'),
+            feedbackIcon: document.getElementById('feedback-icon'),
+            feedbackTitle: document.getElementById('feedback-title'),
+            feedbackExplanation: document.getElementById('feedback-explanation'),
+            feedbackTrap: document.getElementById('feedback-trap'),
+            hintStatus: document.getElementById('hint-status'),
+            nextBtn: document.getElementById('next-btn'),
+            nextBtnText: document.getElementById('next-btn-text'),
+            // Resultados
+            finalPercentage: document.getElementById('final-percentage'),
+            finalFraction: document.getElementById('final-fraction'),
+            resultSubtitle: document.getElementById('result-subtitle'),
+            checklistSummary: document.getElementById('checklist-summary'),
+            retryMissedBtn: document.getElementById('retry-missed-btn'),
+            retryMissedLabel: document.getElementById('retry-missed-label'),
+            restartAllBtn: document.getElementById('restart-all-btn')
+        };
+
+        // --- LÓGICA DA CALCULADORA OLS, r/r² & p-value ---
+        function fmtNum(val, dec = 2) {
+            if (!Number.isFinite(val)) return '—';
+            const str = Number.isInteger(val) ? val.toString() : val.toFixed(dec).replace(/\.?0+$/, '');
+            return str.replace('.', ',');
+        }
+
+        // Separador 1: Reta OLS (5 Passos)
+        function updateOLS() {
+            const rawX = document.getElementById('ols-x').value;
+            const rawY = document.getElementById('ols-y').value;
+            const errEl = document.getElementById('ols-error');
+            const resEl = document.getElementById('ols-results');
+
+            const parseList = (str) => str
+                .split(/[\s;]+|,(?=\s*-?\d)/)
+                .map(s => s.trim())
+                .filter(Boolean)
+                .map(s => parseFloat(s.replace(',', '.')));
+
+            const xs = parseList(rawX);
+            const ys = parseList(rawY);
+
+            if (xs.length < 2 || ys.length < 2 || xs.some(Number.isNaN) || ys.some(Number.isNaN)) {
+                errEl.textContent = 'Insere pelo menos 2 números válidos em X e Y.';
+                errEl.classList.remove('hidden');
+                resEl.classList.add('hidden');
+                return;
+            }
+            if (xs.length !== ys.length) {
+                errEl.textContent = `O número de elementos não coincide: X tem ${xs.length} valores e Y tem ${ys.length}.`;
+                errEl.classList.remove('hidden');
+                resEl.classList.add('hidden');
+                return;
+            }
+
+            const n = xs.length;
+            const meanX = xs.reduce((a, b) => a + b, 0) / n;
+            const meanY = ys.reduce((a, b) => a + b, 0) / n;
+
+            let sxx = 0;
+            let syy = 0;
+            let sxy = 0;
+            const tbody = document.getElementById('ols-table-body');
+            tbody.innerHTML = '';
+
+            for (let i = 0; i < n; i++) {
+                const dx = xs[i] - meanX;
+                const dy = ys[i] - meanY;
+                const dx2 = dx * dx;
+                const dxdy = dx * dy;
+                sxx += dx2;
+                syy += dy * dy;
+                sxy += dxdy;
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="py-1 px-2 text-left text-slate-500">${i + 1}</td>
+                    <td class="py-1 px-2">${fmtNum(dx, 2)}</td>
+                    <td class="py-1 px-2">${fmtNum(dy, 2)}</td>
+                    <td class="py-1 px-2">${fmtNum(dx2, 2)}</td>
+                    <td class="py-1 px-2">${fmtNum(dxdy, 2)}</td>
+                `;
+                tbody.appendChild(tr);
+            }
+
+            if (sxx === 0) {
+                errEl.textContent = 'Sxx = 0 (todos os valores de X são iguais; reta vertical indefinida).';
+                errEl.classList.remove('hidden');
+                resEl.classList.add('hidden');
+                return;
+            }
+
+            errEl.classList.add('hidden');
+            resEl.classList.remove('hidden');
+
+            const b1 = sxy / sxx;
+            const b0 = meanY - b1 * meanX;
+            const yAtCentroid = b0 + b1 * meanX;
+            const r = syy > 0 ? sxy / Math.sqrt(sxx * syy) : 0;
+            const r2 = r * r;
+
+            document.getElementById('ols-means').textContent = `x̄ = ${fmtNum(meanX, 3)} ; ȳ = ${fmtNum(meanY, 3)} (n = ${n})`;
+            document.getElementById('ols-sums').textContent = `Sxx = ${fmtNum(sxx, 2)} | Sxy = ${fmtNum(sxy, 2)}`;
+            document.getElementById('ols-coefs').textContent = `b₁ = ${fmtNum(b1, 3)} | b₀ = ${fmtNum(b0, 3)}`;
+
+            const signB1 = b1 >= 0 ? '+' : '−';
+            document.getElementById('ols-eq').textContent = `ŷ = ${fmtNum(b0, 3)} ${signB1} ${fmtNum(Math.abs(b1), 3)}x`;
+            document.getElementById('ols-centroid-check').textContent = `✓ Passa em (${fmtNum(meanX, 2)} ; ${fmtNum(meanY, 2)}): ŷ(${fmtNum(meanX, 2)}) = ${fmtNum(yAtCentroid, 2)}`;
+            document.getElementById('ols-r-vals').textContent = `r = ${fmtNum(r, 3)} | r² = ${fmtNum(r2 * 100, 1)}%`;
+        }
+
+        // Separador 2: Conversor r <-> r²
+        function updateConvR() {
+            const rVal = parseFloat(document.getElementById('conv-r').value);
+            const errEl = document.getElementById('conv-r-error');
+            const resEl = document.getElementById('conv-r-results');
+
+            if (Number.isNaN(rVal) || rVal < -1 || rVal > 1) {
+                errEl.classList.remove('hidden');
+                resEl.classList.add('hidden');
+                return;
+            }
+
+            errEl.classList.add('hidden');
+            resEl.classList.remove('hidden');
+
+            const absR = Math.abs(rVal);
+            let sentido = rVal > 0 ? 'Positiva' : rVal < 0 ? 'Negativa' : 'Nula';
+            let forca = '';
+            if (absR === 0) forca = '(sem relação linear)';
+            else if (absR < 0.3) forca = 'Muito Fraca';
+            else if (absR < 0.5) forca = 'Fraca';
+            else if (absR < 0.7) forca = 'Moderada';
+            else if (absR < 0.9) forca = 'Forte';
+            else if (absR < 1) forca = 'Muito Forte';
+            else forca = 'Perfeita';
+
+            const r2 = rVal * rVal;
+            const unexp = 1 - r2;
+
+            document.getElementById('conv-r-desc').textContent = `${sentido} ${forca}`.trim();
+            document.getElementById('conv-r2').textContent = `${r2.toFixed(4).replace('.', ',')} (${(r2 * 100).toFixed(2).replace('.', ',')}%)`;
+            document.getElementById('conv-unexp').textContent = `${(unexp * 100).toFixed(2).replace('.', ',')}%`;
+        }
+
+        // Separador 3: Decisor p-value vs. α
+        function updateDecisorP() {
+            const pVal = parseFloat(document.getElementById('dec-p').value);
+            const alpha = parseFloat(document.getElementById('dec-alpha').value);
+            const box = document.getElementById('dec-box');
+            const comp = document.getElementById('dec-comp');
+            const badge = document.getElementById('dec-badge');
+            const text = document.getElementById('dec-text');
+
+            if (Number.isNaN(pVal) || pVal < 0 || pVal > 1) {
+                comp.textContent = 'Insere um p-value entre 0 e 1';
+                badge.textContent = 'Inválido';
+                text.textContent = '';
+                return;
+            }
+
+            const isSig = pVal < alpha;
+            const pStr = pVal.toString().replace('.', ',');
+            const aStr = alpha.toString().replace('.', ',');
+
+            if (isSig) {
+                box.className = 'p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-1.5 text-xs';
+                comp.className = 'text-emerald-300 font-bold';
+                comp.textContent = `p (${pStr}) < α (${aStr})`;
+                badge.className = 'px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-sans font-bold text-[11px]';
+                badge.textContent = 'Significativo';
+                text.innerHTML = '<strong>Rejeita-se H₀ (β₁ = 0):</strong> Existe evidência estatística suficiente de que o coeficiente tem efeito linear significativo.';
+            } else {
+                box.className = 'p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-1.5 text-xs';
+                comp.className = 'text-amber-300 font-bold';
+                comp.textContent = `p (${pStr}) ≥ α (${aStr})`;
+                badge.className = 'px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-sans font-bold text-[11px]';
+                badge.textContent = 'Não Significativo';
+                text.innerHTML = '<strong>Não se rejeita H₀:</strong> Não há evidência estatística suficiente para afirmar que o efeito linear seja diferente de zero (não significa que H₀ seja provada).';
+            }
+        }
+
+        // Eventos da Gaveta Calculadora e Separadores
+        els.toggleCalcBtn.addEventListener('click', () => {
+            const isHidden = els.calcDrawer.classList.toggle('hidden');
+            els.toggleCalcBtn.setAttribute('aria-expanded', String(!isHidden));
+        });
+        els.closeCalcBtn.addEventListener('click', () => {
+            els.calcDrawer.classList.add('hidden');
+            els.toggleCalcBtn.setAttribute('aria-expanded', 'false');
+        });
+
+        document.querySelectorAll('.calc-tab').forEach(tabBtn => {
+            tabBtn.addEventListener('click', () => {
+                document.querySelectorAll('.calc-tab').forEach(b => {
+                    b.className = 'calc-tab py-1.5 px-2 rounded-lg text-slate-400 hover:text-white transition-all';
+                });
+                tabBtn.className = 'calc-tab active py-1.5 px-2 rounded-lg bg-indigo-600 text-white transition-all';
+
+                document.querySelectorAll('.calc-panel').forEach(p => p.classList.add('hidden'));
+                document.getElementById(tabBtn.dataset.tab).classList.remove('hidden');
+            });
+        });
+
+        ['ols-x', 'ols-y'].forEach(id => document.getElementById(id).addEventListener('input', updateOLS));
+        document.getElementById('conv-r').addEventListener('input', updateConvR);
+        ['dec-p', 'dec-alpha'].forEach(id => document.getElementById(id).addEventListener('input', updateDecisorP));
+
+        // --- LÓGICA DO QUIZ ---
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function startSession(customQuestions = null) {
+            let pool;
+            if (customQuestions) {
+                pool = [...customQuestions];
+            } else if (state.selectedTopic === 'all') {
+                pool = [...QUESTIONS_DB];
+            } else {
+                pool = QUESTIONS_DB.filter(q => q.topicId === state.selectedTopic);
+            }
+
+            if (state.shuffle) {
+                pool = shuffleArray(pool);
+            }
+
+            state.activeQuestions = pool;
+            state.currentIndex = 0;
+            state.isAnswered = false;
+            state.history = [];
+
+            els.resultsView.classList.add('hidden');
+            els.quizView.classList.remove('hidden');
+            els.controlsBar.classList.remove('hidden');
+
+            updateTopScore();
+            renderQuestion();
+        }
+
+        function updateTopScore() {
+            const correctCount = state.history.filter(h => h.isCorrect).length;
+            els.scoreCount.textContent = correctCount;
+            els.answeredTotal.textContent = state.history.length;
+        }
+
+        function renderQuestion() {
+            const q = state.activeQuestions[state.currentIndex];
+            const total = state.activeQuestions.length;
+            state.isAnswered = false;
+
+            state.currentShuffledOptions = shuffleArray(q.options);
+
+            els.questionCounter.textContent = `Pergunta ${state.currentIndex + 1} de ${total}`;
+            els.topicTag.textContent = q.label;
+            const pct = ((state.currentIndex + 1) / total) * 100;
+            els.progressBar.style.width = `${pct}%`;
+
+            els.questionText.innerHTML = q.question;
+
+            if (q.extraHtml) {
+                els.questionExtraBlock.innerHTML = q.extraHtml;
+                els.questionExtraBlock.classList.remove('hidden');
+            } else {
+                els.questionExtraBlock.classList.add('hidden');
+            }
+
+            els.feedbackBox.classList.add('hidden');
+            els.hintStatus.textContent = 'Seleciona uma opção para validar.';
+            els.nextBtn.disabled = true;
+            els.nextBtn.className = 'px-5 py-2.5 rounded-xl font-semibold text-sm transition-all flex items-center gap-2 bg-slate-800 text-slate-500 cursor-not-allowed';
+            els.nextBtnText.textContent = (state.currentIndex === total - 1) ? 'Ver relatório final' : 'Próxima pergunta →';
+
+            const letters = ['A', 'B', 'C', 'D'];
+            els.optionsContainer.innerHTML = '';
+
+            state.currentShuffledOptions.forEach((optObj, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.dataset.index = idx;
+                btn.className = 'option-card w-full text-left p-4 rounded-xl border border-slate-800 bg-[#090d16]/80 hover:bg-slate-900 hover:border-indigo-500/60 transition-all flex items-start gap-3.5 group focus:outline-none focus:ring-2 focus:ring-indigo-500/40';
+                btn.innerHTML = `
+                    <span class="option-letter w-7 h-7 rounded-lg bg-[#0f1623] border border-slate-700 text-slate-300 group-hover:border-indigo-500 group-hover:text-indigo-300 font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 transition-colors">
+                        ${letters[idx]}
+                    </span>
+                    <span class="text-sm sm:text-[15px] text-slate-100 leading-snug flex-1">${optObj.text}</span>
+                `;
+                btn.addEventListener('click', () => handleSelectOption(idx));
+                els.optionsContainer.appendChild(btn);
+            });
+        }
+
+        function handleSelectOption(chosenIdx) {
+            if (state.isAnswered) return;
+            state.isAnswered = true;
+
+            const q = state.activeQuestions[state.currentIndex];
+            const chosenObj = state.currentShuffledOptions[chosenIdx];
+            const isCorrect = chosenObj.isCorrect;
+
+            state.history.push({
+                question: q,
+                isCorrect
+            });
+
+            updateTopScore();
+
+            // Destacar opções
+            const optionBtns = els.optionsContainer.querySelectorAll('.option-card');
+            optionBtns.forEach((btn, idx) => {
+                btn.disabled = true;
+                btn.classList.remove('hover:bg-slate-900', 'hover:border-indigo-500/60');
+                const opt = state.currentShuffledOptions[idx];
+                const letterSpan = btn.querySelector('.option-letter');
+
+                if (opt.isCorrect) {
+                    btn.classList.remove('border-slate-800', 'bg-[#090d16]/80');
+                    btn.classList.add('border-emerald-500/70', 'bg-emerald-500/10');
+                    letterSpan.classList.remove('bg-[#0f1623]', 'border-slate-700', 'text-slate-300');
+                    letterSpan.classList.add('bg-emerald-500', 'border-emerald-400', 'text-[#090d16]');
+                    letterSpan.textContent = '✓';
+                } else if (idx === chosenIdx && !isCorrect) {
+                    btn.classList.remove('border-slate-800', 'bg-[#090d16]/80');
+                    btn.classList.add('border-rose-500/70', 'bg-rose-500/10');
+                    letterSpan.classList.remove('bg-[#0f1623]', 'border-slate-700', 'text-slate-300');
+                    letterSpan.classList.add('bg-rose-500', 'border-rose-400', 'text-white');
+                    letterSpan.textContent = '✕';
+                } else {
+                    btn.classList.add('opacity-45');
+                }
+            });
+
+            // Revelar Resolução & Armadilha
+            els.feedbackBox.classList.remove('hidden', 'border-emerald-500/40', 'bg-emerald-950/25', 'border-rose-500/40', 'bg-rose-950/25');
+            els.feedbackIcon.classList.remove('bg-emerald-500/20', 'text-emerald-400', 'bg-rose-500/20', 'text-rose-400');
+
+            if (isCorrect) {
+                els.feedbackBox.classList.add('border-emerald-500/40', 'bg-emerald-950/25');
+                els.feedbackIcon.classList.add('bg-emerald-500/20', 'text-emerald-400');
+                els.feedbackIcon.textContent = '✓';
+                els.feedbackTitle.textContent = 'Correto!';
+                els.feedbackTitle.className = 'font-bold text-sm sm:text-base text-emerald-400';
+            } else {
+                els.feedbackBox.classList.add('border-rose-500/40', 'bg-rose-950/25');
+                els.feedbackIcon.classList.add('bg-rose-500/20', 'text-rose-400');
+                els.feedbackIcon.textContent = '!';
+                els.feedbackTitle.textContent = 'Incorreto — atenção à armadilha!';
+                els.feedbackTitle.className = 'font-bold text-sm sm:text-base text-rose-400';
+            }
+
+            els.feedbackExplanation.innerHTML = q.explanation;
+            els.feedbackTrap.innerHTML = q.trap;
+
+            els.hintStatus.textContent = 'Lê a resolução e prime Enter para avançar.';
+            els.nextBtn.disabled = false;
+            els.nextBtn.className = 'px-5 py-2.5 rounded-xl font-bold text-sm transition-all flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg cursor-pointer';
+        }
+
+        function handleNext() {
+            if (!state.isAnswered) return;
+            if (state.currentIndex < state.activeQuestions.length - 1) {
+                state.currentIndex += 1;
+                renderQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            els.quizView.classList.add('hidden');
+            els.controlsBar.classList.add('hidden');
+            els.resultsView.classList.remove('hidden');
+
+            const total = state.history.length;
+            const correct = state.history.filter(h => h.isCorrect).length;
+            const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+
+            els.finalPercentage.textContent = `${pct}%`;
+            els.finalFraction.textContent = `${correct}/${total}`;
+
+            if (pct >= 85) {
+                els.resultSubtitle.textContent = 'Excelente domínio do Módulo 5! Estás pronto para o exame.';
+            } else if (pct >= 65) {
+                els.resultSubtitle.textContent = 'Bom desempenho, mas há alguns detalhes a afinar nos pontos assinalados abaixo.';
+            } else {
+                els.resultSubtitle.textContent = 'Revê os 5 passos dos mínimos quadrados e a interpretação de p-values antes de repetir.';
+            }
+
+            // Construir checklist "Já sei fazer?"
+            els.checklistSummary.innerHTML = '';
+            CHECKLIST_ITEMS.forEach(item => {
+                const attempts = state.history.filter(h => h.question.topicId === item.topicId);
+                const topicCorrect = attempts.filter(h => h.isCorrect).length;
+                const topicTotal = attempts.length;
+
+                // Verde se acertar >= 2/3 nesse tópico
+                const isMastered = topicTotal > 0 && (
+                    topicTotal >= 3 ? topicCorrect >= 2 : topicCorrect === topicTotal
+                );
+
+                let badgeHtml = '';
+                let rowClasses = '';
+
+                if (topicTotal === 0) {
+                    badgeHtml = `<span class="text-xs font-mono px-2.5 py-1 rounded-md bg-slate-900 border border-slate-800 text-slate-400">Não testado</span>`;
+                    rowClasses = 'border-slate-800 bg-[#090d16]/60 text-slate-400';
+                } else if (isMastered) {
+                    badgeHtml = `<span class="text-xs font-mono px-2.5 py-1 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/35 font-semibold">✓ ${topicCorrect}/${topicTotal}</span>`;
+                    rowClasses = 'border-emerald-500/45 bg-emerald-950/20 text-white';
+                } else {
+                    badgeHtml = `<span class="text-xs font-mono px-2.5 py-1 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/35 font-semibold">⚠️ ${topicCorrect}/${topicTotal} · Rever</span>`;
+                    rowClasses = 'border-amber-500/45 bg-amber-950/15 text-slate-100';
+                }
+
+                const label = document.createElement('label');
+                label.className = `p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer transition-all hover:brightness-110 ${rowClasses}`;
+                label.innerHTML = `
+                    <div class="flex items-start sm:items-center gap-3">
+                        <input type="checkbox" ${isMastered ? 'checked' : ''} class="w-4 h-4 mt-0.5 sm:mt-0 rounded accent-emerald-500 bg-[#090d16] border-slate-700 cursor-pointer shrink-0">
+                        <span class="text-sm font-medium leading-snug">${item.text}</span>
+                    </div>
+                    <div class="self-end sm:self-auto shrink-0">${badgeHtml}</div>
+                `;
+                els.checklistSummary.appendChild(label);
+            });
+
+            // Botão "Repetir apenas as erradas"
+            const missed = state.history.filter(h => !h.isCorrect).map(h => h.question);
+            if (missed.length > 0) {
+                els.retryMissedBtn.classList.remove('hidden');
+                els.retryMissedLabel.textContent = `Repetir apenas as erradas (${missed.length})`;
+                els.retryMissedBtn.onclick = () => startSession(missed);
+            } else {
+                els.retryMissedBtn.classList.add('hidden');
+            }
+        }
+
+        // Eventos dos Filtros de Tópico
+        els.topicFilters.addEventListener('click', (e) => {
+            const btn = e.target.closest('.topic-btn');
+            if (!btn) return;
+
+            state.selectedTopic = btn.dataset.topic;
+
+            els.topicFilters.querySelectorAll('.topic-btn').forEach(b => {
+                b.className = 'topic-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-[#0f1623] text-slate-300 border border-slate-800 hover:border-indigo-500/50 hover:text-white';
+            });
+            btn.className = 'topic-btn active px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-indigo-600 text-white shadow-sm';
+
+            startSession();
+        });
+
+        // Botão Baralhar
+        els.shuffleToggle.addEventListener('click', () => {
+            state.shuffle = !state.shuffle;
+            if (state.shuffle) {
+                els.shuffleLabel.textContent = 'Baralhar: On';
+                els.shuffleToggle.classList.add('border-indigo-500', 'text-indigo-300', 'bg-indigo-500/15');
+            } else {
+                els.shuffleLabel.textContent = 'Baralhar';
+                els.shuffleToggle.classList.remove('border-indigo-500', 'text-indigo-300', 'bg-indigo-500/15');
+            }
+            startSession();
+        });
+
+        // Botões de Navegação e Reinício
+        els.nextBtn.addEventListener('click', handleNext);
+        els.restartAllBtn.addEventListener('click', () => startSession());
+
+        // Atalhos de Teclado (A-D / 1-4 para responder; Enter para avançar)
+        document.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+            if (els.quizView.classList.contains('hidden')) return;
+
+            const key = e.key.toUpperCase();
+            const map = { 'A': 0, '1': 0, 'B': 1, '2': 1, 'C': 2, '3': 2, 'D': 3, '4': 3 };
+
+            if (key in map && !state.isAnswered) {
+                e.preventDefault();
+                handleSelectOption(map[key]);
+            } else if (e.key === 'Enter' && state.isAnswered) {
+                e.preventDefault();
+                handleNext();
+            }
+        });
+
+        // Inicialização
+        window.addEventListener('DOMContentLoaded', () => {
+            updateOLS();
+            updateConvR();
+            updateDecisorP();
+            startSession();
+        });
+    </script>
+</body>
+</html>
