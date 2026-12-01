@@ -1518,52 +1518,55 @@ html[data-motion="reduced"] *::after {
    /* PASSO 4 · FASE 3B (PUBLICADOR INLINE) + 4 NOVOS TEMAS E GRELHA 3x3 COMPACTA */
    ========================================================================== */
 
-/* Tema Escuro: Drácula (roxo noturno) */
+/* Tema Escuro: Drácula (paleta oficial Dracula — roxo-ardósia claro) */
+html.dark-mode[data-theme="dracula"],
 html[data-theme="dracula"] {
   color-scheme: dark;
-  --bg-page: #161320;
-  --bg-surface: #201b2e;
-  --bg-surface-alt: #2a233d;
-  --bg-hover: #352d4c;
-  --text-primary: #f6f3ff;
-  --text-secondary: #d5cceb;
-  --text-muted: #9e93bd;
-  --border-color: #342c4a;
-  --border-strong: #4e436e;
-  --glow-1: rgba(168, 85, 247, 0.22);
-  --glow-2: rgba(236, 72, 153, 0.12);
+  --bg-page: #282a36;
+  --bg-surface: #313444;
+  --bg-surface-alt: #3c3f54;
+  --bg-hover: #44475a;
+  --text-primary: #f8f8f2;
+  --text-secondary: #e2e4f3;
+  --text-muted: #a9b1d6;
+  --border-color: #4a4e69;
+  --border-strong: #6272a4;
+  --glow-1: rgba(189, 147, 249, 0.24);
+  --glow-2: rgba(255, 121, 198, 0.14);
 }
 
-/* Tema Escuro: Floresta (verde escuro descansado) */
+/* Tema Escuro: Floresta (verde musgo escuro distinto) */
+html.dark-mode[data-theme="forest"],
 html[data-theme="forest"] {
   color-scheme: dark;
-  --bg-page: #0a130f;
-  --bg-surface: #111e18;
-  --bg-surface-alt: #182a22;
-  --bg-hover: #21382d;
-  --text-primary: #effaf4;
-  --text-secondary: #c5dfd0;
-  --text-muted: #88ab97;
-  --border-color: #21372c;
-  --border-strong: #355746;
-  --glow-1: rgba(34, 197, 94, 0.18);
-  --glow-2: rgba(16, 185, 129, 0.12);
+  --bg-page: #13211b;
+  --bg-surface: #1b2e26;
+  --bg-surface-alt: #233b31;
+  --bg-hover: #2c4a3d;
+  --text-primary: #eefaf3;
+  --text-secondary: #cbe2d4;
+  --text-muted: #8eb8a2;
+  --border-color: #2f4d40;
+  --border-strong: #46735f;
+  --glow-1: rgba(52, 211, 153, 0.20);
+  --glow-2: rgba(16, 185, 129, 0.14);
 }
 
-/* Tema Escuro: Café (castanho quente escuro) */
+/* Tema Escuro: Café (castanho espresso quente distinto) */
+html.dark-mode[data-theme="espresso"],
 html[data-theme="espresso"] {
   color-scheme: dark;
-  --bg-page: #161210;
-  --bg-surface: #211b17;
-  --bg-surface-alt: #2c241e;
-  --bg-hover: #382e26;
-  --text-primary: #faf5ef;
-  --text-secondary: #dcd0c3;
-  --text-muted: #a69583;
-  --border-color: #3a3028;
-  --border-strong: #57483c;
-  --glow-1: rgba(217, 119, 6, 0.18);
-  --glow-2: rgba(180, 83, 9, 0.12);
+  --bg-page: #241c17;
+  --bg-surface: #2f251f;
+  --bg-surface-alt: #3c3028;
+  --bg-hover: #4a3b31;
+  --text-primary: #fbf4ec;
+  --text-secondary: #e3d5c5;
+  --text-muted: #bba490;
+  --border-color: #4e3e34;
+  --border-strong: #735c4e;
+  --glow-1: rgba(245, 158, 11, 0.20);
+  --glow-2: rgba(217, 119, 6, 0.14);
 }
 
 /* Tema Claro: Menta (verde-água suave anti-brilho) */
@@ -1685,4 +1688,66 @@ html[data-theme="mint"] .control-select {
     text-align: center;
     padding: 0.95rem 0.85rem;
   }
+}
+
+/* ==========================================================================
+   /* PASSO 5 · FASE 4A (ABA DISCIPLINAS NA MODERAÇÃO) */
+   ========================================================================== */
+
+.admin-courses-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.admin-course-form-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.course-color-picker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  min-height: 40px;
+}
+
+.course-color-picker input[type="color"] {
+  width: 38px;
+  height: 36px;
+  padding: 2px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  cursor: pointer;
+}
+
+.course-color-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.admin-course-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.course-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--border-color) 65%, transparent);
+}
+
+.admin-course-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
 }

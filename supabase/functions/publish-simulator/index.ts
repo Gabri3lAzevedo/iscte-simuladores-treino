@@ -158,6 +158,31 @@ async function commitTreeChanges(
   };
 }
 
+function validateCourseFields(body: any, requireId = true) {
+  const id = String(body?.id || "").trim().toLowerCase();
+  const sigla = String(body?.sigla || "").trim();
+  const nome = String(body?.nome || "").trim();
+  const semestre = String(body?.semestre || "1.º Semestre").trim();
+  const cor = String(body?.cor || "#2563eb").trim();
+
+  if (requireId && !/^[a-z0-9-]{2,20}$/.test(id)) {
+    return { error: "ID da disciplina inválido (usa 2–20 letras minúsculas, números ou hífen)." };
+  }
+  if (sigla.length < 1 || sigla.length > 16) {
+    return { error: "A sigla deve ter entre 1 e 16 caracteres." };
+  }
+  if (nome.length < 2 || nome.length > 100) {
+    return { error: "O nome da disciplina deve ter entre 2 e 100 caracteres." };
+  }
+  if (semestre.length < 1 || semestre.length > 30) {
+    return { error: "O semestre deve ter entre 1 e 30 caracteres." };
+  }
+  if (!/^#[0-9a-f]{6}$/i.test(cor)) {
+    return { error: "Cor inválida (usa formato hexadecimal, ex.: #2563eb)." };
+  }
+  return { id, sigla, nome, semestre, cor };
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: CORS_HEADERS });
@@ -208,7 +233,180 @@ Deno.serve(async (req: Request) => {
     const body = await req.json();
     const action = body?.action || "publish";
 
-    // ==================== ACTION: DELETE ====================
+    // ==================== ACTION: CREATE_COURSE (MOD) ====================
+    if (action === "create_course") {
+      if (!isAdmin) {
+        return jsonResponse({ error: "Apenas o moderador pode criar disciplinas." }, 403);
+      }
+      const parsed = validateCourseFields(body, true);
+      if ("error" in parsed) {
+        return jsonResponse({ error: parsed.error }, 400);
+      }
+
+      const coursesJsonPath = "data/courses.json";
+      const ucJsonPath = `data/${parsed.id}.json`;
+      const existingCourses = (await readRepoJson(ghOwner, ghRepo, ghBranch, ghPat, coursesJsonPath)) || [];
+
+      if (existingCourses.some((c: any) => c?.id === parsed.id)) {
+        return jsonResponse({ error: `Já existe uma disciplina com o ID "${parsed.id}".` }, 409);
+      }
+
+      const newCourse = {
+        id: parsed.id,
+        sigla: parsed.sigla,
+        nome: parsed.nome,
+        semestre: parsed.semestre,
+        cor: parsed.cor,
+        ficheiro: ucJsonPath,
+      };
+      const updatedCourses = [...existingCourses, newCourse];
+
+      const ucJsonExists = await fileExistsInRepo(ghOwner, ghRepo, ghBranch, ghPat, ucJsonPath);
+      const [coursesBlobSha, ucBlobSha] = await Promise.all([
+        createBlob(ghOwner, ghRepo, ghPat, JSON.stringify(updatedCourses, null, 2) + "\n"),
+        ucJsonExists ? Promise.resolve(null) : createBlob(ghOwner, ghRepo, ghPat, "[]\n"),
+      ]);
+
+      const treeItems: Array<{ path: string; mode: string; type: string; sha: string | null }> = [
+        { path: coursesJsonPath, mode: "100644", type: "blob", sha: coursesBlobSha },
+      ];
+      if (ucBlobSha) {
+        treeItems.push({ path: ucJsonPath, mode: "100644", type: "blob", sha: ucBlobSha });
+      }
+
+      const commit = await commitTreeChanges(
+        ghOwner,
+        ghRepo,
+        ghBranch,
+        ghPat,
+        `feat(mod): adicionar disciplina ${newCourse.sigla} (${newCourse.nome})`,
+        treeItems,
+      );
+
+      return jsonResponse({ ok: true, course: newCourse, courses: updatedCourses, ...commit });
+    }
+
+    // ==================== ACTION: UPDATE_COURSE (MOD) ====================
+    if (action === "update_course") {
+      if (!isAdmin) {
+        return jsonResponse({ error: "Apenas o moderador pode editar disciplinas." }, 403);
+      }
+      const parsed = validateCourseFields(body, true);
+      if ("error" in parsed) {
+        return jsonResponse({ error: parsed.error }, 400);
+      }
+
+      const coursesJsonPath = "data/courses.json";
+      const existingCourses = (await readRepoJson(ghOwner, ghRepo, ghBranch, ghPat, coursesJsonPath)) || [];
+      const current = existingCourses.find((c: any) => c?.id === parsed.id);
+      if (!current) {
+        return jsonResponse({ error: `Disciplina "${parsed.id}" não encontrada.` }, 404);
+      }
+
+      const updatedCourse = {
+        ...current,
+        sigla: parsed.sigla,
+        nome: parsed.nome,
+        semestre: parsed.semestre,
+        cor: parsed.cor,
+      };
+      const updatedCourses = existingCourses.map((c: any) => (c?.id === parsed.id ? updatedCourse : c));
+      const coursesBlobSha = await createBlob(ghOwner, ghRepo, ghPat, JSON.stringify(updatedCourses, null, 2) + "\n");
+
+      const commit = await commitTreeChanges(
+        ghOwner,
+        ghRepo,
+        ghBranch,
+        ghPat,
+        `chore(mod): atualizar disciplina ${updatedCourse.sigla} (${updatedCourse.nome})`,
+        [{ path: coursesJsonPath, mode: "100644", type: "blob", sha: coursesBlobSha }],
+      );
+
+      return jsonResponse({ ok: true, course: updatedCourse, courses: updatedCourses, ...commit });
+    }
+
+    // ==================== ACTION: DELETE_COURSE (MOD) ====================
+    if (action === "delete_course") {
+      if (!isAdmin) {
+        return jsonResponse({ error: "Apenas o moderador pode apagar disciplinas." }, 403);
+      }
+      const id = String(body?.courseId || body?.id || "").trim().toLowerCase();
+      const force = Boolean(body?.force);
+      if (!/^[a-z0-9-]{2,20}$/.test(id)) {
+        return jsonResponse({ error: "Identificador da disciplina inválido." }, 400);
+      }
+
+      const coursesJsonPath = "data/courses.json";
+      const existingCourses = (await readRepoJson(ghOwner, ghRepo, ghBranch, ghPat, coursesJsonPath)) || [];
+      const target = existingCourses.find((c: any) => c?.id === id);
+      if (!target) {
+        return jsonResponse({ error: `Disciplina "${id}" não encontrada.` }, 404);
+      }
+
+      const ucJsonPath = target.ficheiro || `data/${id}.json`;
+      const [ucListRaw, matsRes] = await Promise.all([
+        readRepoJson(ghOwner, ghRepo, ghBranch, ghPat, ucJsonPath),
+        adminClient.from("materials").select("id, storage_path").eq("course_id", id),
+      ]);
+
+      const ucList = Array.isArray(ucListRaw) ? ucListRaw : [];
+      const matRows = !matsRes.error && Array.isArray(matsRes.data) ? matsRes.data : [];
+
+      if ((ucList.length > 0 || matRows.length > 0) && !force) {
+        return jsonResponse(
+          {
+            error: `A disciplina "${target.sigla}" tem ${ucList.length} simulador(es) e ${matRows.length} material(ais). Confirma a eliminação forçada para remover tudo.`,
+          },
+          409,
+        );
+      }
+
+      // Limpar materiais no Supabase Storage e BD se existirem
+      if (matRows.length > 0) {
+        const storagePaths = matRows.map((m: any) => m.storage_path).filter(Boolean);
+        if (storagePaths.length > 0) {
+          await adminClient.storage.from("materials").remove(storagePaths);
+        }
+        await adminClient.from("materials").delete().eq("course_id", id);
+      }
+
+      const updatedCourses = existingCourses.filter((c: any) => c?.id !== id);
+      const coursesBlobSha = await createBlob(ghOwner, ghRepo, ghPat, JSON.stringify(updatedCourses, null, 2) + "\n");
+
+      const treeItems: Array<{ path: string; mode: string; type: string; sha: string | null }> = [
+        { path: coursesJsonPath, mode: "100644", type: "blob", sha: coursesBlobSha },
+      ];
+
+      if (await fileExistsInRepo(ghOwner, ghRepo, ghBranch, ghPat, ucJsonPath)) {
+        treeItems.push({ path: ucJsonPath, mode: "100644", type: "blob", sha: null });
+      }
+
+      for (const sim of ucList) {
+        if (sim?.caminho && (await fileExistsInRepo(ghOwner, ghRepo, ghBranch, ghPat, sim.caminho))) {
+          treeItems.push({ path: sim.caminho, mode: "100644", type: "blob", sha: null });
+        }
+      }
+
+      const commit = await commitTreeChanges(
+        ghOwner,
+        ghRepo,
+        ghBranch,
+        ghPat,
+        `chore(mod): remover disciplina ${target.sigla} (${target.nome})`,
+        treeItems,
+      );
+
+      return jsonResponse({
+        ok: true,
+        deletedCourseId: id,
+        removedSimulators: ucList.length,
+        removedMaterials: matRows.length,
+        courses: updatedCourses,
+        ...commit,
+      });
+    }
+
+    // ==================== ACTION: DELETE SIMULATOR ====================
     if (action === "delete") {
       const uc = String(body?.courseId || "").trim().toLowerCase();
       const simId = String(body?.simulatorId || "").trim();
@@ -260,7 +458,7 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    // ==================== ACTION: PUBLISH ====================
+    // ==================== ACTION: PUBLISH SIMULATOR ====================
     const uc = String(body?.uc || "").trim().toLowerCase();
     const testeFolder = String(body?.testeFolder || "").trim().toLowerCase();
     const filename = String(body?.filename || "").trim();
@@ -293,7 +491,6 @@ Deno.serve(async (req: Request) => {
     const existingUcList = Array.isArray(existingUcListRaw) ? existingUcListRaw : [];
     const existingCourses = Array.isArray(existingCoursesRaw) ? existingCoursesRaw : [];
 
-    // Apenas MOD pode criar novas cadeiras em data/courses.json
     const courseExists = existingCourses.some((c: any) => c?.id === uc);
     if (!courseExists && !isAdmin) {
       return jsonResponse({ error: "Apenas o moderador pode criar novas disciplinas." }, 403);
@@ -301,7 +498,6 @@ Deno.serve(async (req: Request) => {
 
     const prevSamePath = existingUcList.find((x: any) => x?.caminho === relPath);
 
-    // Se já existe ficheiro no mesmo caminho, validar autoria para substituição
     if (alreadyExists || prevSamePath) {
       const isOwner = Boolean(prevSamePath?.authorId && prevSamePath.authorId === userId);
       if (!isAdmin && !isOwner) {
@@ -321,7 +517,6 @@ Deno.serve(async (req: Request) => {
     const stem = filename.replace(/\.html$/i, "");
     const meta = body?.meta || {};
 
-    // Validar colisão de storageKey com outro simulador diferente na mesma UC
     const finalStorageKey = String(meta.storageKey || `sim_${makeSlug(uc)}_${makeSlug(stem)}`).trim();
     const keyCollision = existingUcList.find(
       (x: any) => x?.storageKey === finalStorageKey && x?.caminho !== relPath,
@@ -343,7 +538,6 @@ Deno.serve(async (req: Request) => {
       finalId = `${finalId}-${c}`;
     }
 
-    // Autoria: alunos não podem falsificar o campo "autor" nem "authorId"
     const finalAuthorId = (isAdmin && prevSamePath?.authorId) ? prevSamePath.authorId : userId;
     const finalAuthorName = isAdmin
       ? String(meta.autor || profile.display_name || "Gabriel").trim()
@@ -410,6 +604,6 @@ Deno.serve(async (req: Request) => {
       ...commit,
     });
   } catch (err: any) {
-    return jsonResponse({ error: err?.message || "Erro interno ao publicar simulador." }, 500);
+    return jsonResponse({ error: err?.message || "Erro interno na Edge Function." }, 500);
   }
 });

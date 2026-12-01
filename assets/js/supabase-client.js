@@ -198,6 +198,18 @@
     return invokePublisher({ action: 'delete', courseId, simulatorId });
   }
 
+  async function createCourse(payload) {
+    return invokePublisher(Object.assign({ action: 'create_course' }, payload));
+  }
+
+  async function updateCourse(payload) {
+    return invokePublisher(Object.assign({ action: 'update_course' }, payload));
+  }
+
+  async function deleteCourse(courseId, force) {
+    return invokePublisher({ action: 'delete_course', courseId, force: Boolean(force) });
+  }
+
   window.PortalDB = {
     client,
     normalizeUsername,
@@ -212,5 +224,8 @@
     fetchAdminOverview,
     publishSimulator,
     deleteSimulator,
+    createCourse,
+    updateCourse,
+    deleteCourse,
   };
 })();

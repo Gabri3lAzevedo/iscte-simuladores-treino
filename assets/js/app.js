@@ -54,6 +54,9 @@
       search: '',
       profiles: [],
       attempts: [],
+      editingCourseId: null,
+      courseSaving: false,
+      courseError: '',
     },
     signupAvatar: {
       bg: '#2563eb',
@@ -1402,6 +1405,11 @@
 
     els.adminSearchInput.classList.toggle('hidden', state.admin.tab === 'publish');
 
+    if (state.admin.tab === 'courses') {
+      renderAdminCoursesTab();
+      return;
+    }
+
     if (state.admin.tab === 'publish') {
       if (!window.PortalPublisher) {
         els.adminContent.innerHTML = '<div class="alert-banner">Módulo publisher.js não carregado.</div>';
@@ -1621,6 +1629,233 @@
         </table>
       </div>
     `;
+  }
+
+  function slugifyCourseId(raw) {
+    return String(raw || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '')
+      .slice(0, 20);
+  }
+
+  function renderAdminCoursesTab() {
+    const q = state.admin.search.trim().toLowerCase();
+    const editing = state.admin.editingCourseId
+      ? state.courses.find(function (c) { return c.id === state.admin.editingCourseId; }) || null
+      : null;
+
+    const filteredCourses = state.courses.filter(function (c) {
+      if (!q) return true;
+      return `${c.sigla} ${c.nome} ${c.id} ${c.semestre || ''}`.toLowerCase().includes(q);
+    });
+
+    const colorPresets = ['#2563eb', '#16a34a', '#7c3aed', '#d97706', '#db2777', '#0891b2', '#dc2626', '#4f46e5'];
+    const formIdVal = editing ? editing.id : '';
+    const formSiglaVal = editing ? editing.sigla : '';
+    const formNomeVal = editing ? editing.nome : '';
+    const formSemVal = editing ? (editing.semestre || '1.º Semestre') : '1.º Semestre';
+    const formCorVal = editing ? (editing.cor || '#2563eb') : '#2563eb';
+
+    els.adminContent.innerHTML = `
+      <div class="admin-courses-stack">
+        <section class="publish-panel admin-course-form-card">
+          <div class="admin-course-form-head">
+            <div>
+              <h3 class="modal-title">${editing ? `Editar disciplina: ${escapeHtml(editing.sigla)}` : 'Adicionar nova disciplina'}</h3>
+              <p class="modal-sub">${editing
+                ? 'Altera sigla, nome, semestre ou cor em data/courses.json (o ID da pasta mantém-se intacto).'
+                : 'Cria automaticamente a entrada em data/courses.json e o catálogo data/<id>.json vazio no GitHub.'}</p>
+            </div>
+            ${editing ? '<button id="course-cancel-edit" type="button" class="btn btn-outline btn-xs">Cancelar edição</button>' : ''}
+          </div>
+
+          <form id="admin-course-form" class="publish-grid">
+            <div class="form-field">
+              <label for="course-sigla">Sigla</label>
+              <input id="course-sigla" type="text" class="control-input" value="${escapeHtml(formSiglaVal)}" placeholder="Ex.: BD, IA, ED..." maxlength="16" required ${state.admin.courseSaving ? 'disabled' : ''}>
+            </div>
+
+            <div class="form-field">
+              <label for="course-id">ID / Pasta (minúsculas)</label>
+              <input id="course-id" type="text" class="control-input ${editing ? 'input-readonly' : ''}" value="${escapeHtml(formIdVal)}" placeholder="Ex.: bd, ia, ed" maxlength="20" pattern="[a-z0-9-]{2,20}" required ${editing || state.admin.courseSaving ? 'readonly' : ''}>
+              <small class="field-hint">${editing ? 'Fixo para preservar caminhos e histórico.' : 'Gera o ficheiro data/<id>.json.'}</small>
+            </div>
+
+            <div class="form-field publish-span-2">
+              <label for="course-nome">Nome completo da Unidade Curricular</label>
+              <input id="course-nome" type="text" class="control-input" value="${escapeHtml(formNomeVal)}" placeholder="Ex.: Bases de Dados" maxlength="100" required ${state.admin.courseSaving ? 'disabled' : ''}>
+            </div>
+
+            <div class="form-field">
+              <label for="course-semestre">Semestre</label>
+              <input id="course-semestre" type="text" list="course-sem-suggestions" class="control-input" value="${escapeHtml(formSemVal)}" maxlength="30" required ${state.admin.courseSaving ? 'disabled' : ''}>
+              <datalist id="course-sem-suggestions">
+                <option value="1.º Semestre"></option>
+                <option value="2.º Semestre"></option>
+                <option value="Anual"></option>
+              </datalist>
+            </div>
+
+            <div class="form-field">
+              <label for="course-cor">Cor de destaque</label>
+              <div class="course-color-picker">
+                <input id="course-cor" type="color" value="${escapeHtml(formCorVal)}" ${state.admin.courseSaving ? 'disabled' : ''}>
+                <div class="course-color-swatches">
+                  ${colorPresets.map(function (hex) {
+                    return `<button type="button" class="color-swatch ${hex.toLowerCase() === formCorVal.toLowerCase() ? 'active' : ''}" data-course-color="${hex}" style="background-color:${hex};" aria-label="Cor ${hex}"></button>`;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+
+            ${state.admin.courseError ? `<p class="form-error publish-span-2">${escapeHtml(state.admin.courseError)}</p>` : ''}
+
+            <div class="publish-actions publish-span-2">
+              <button id="course-submit-btn" type="submit" class="btn btn-primary" ${state.admin.courseSaving ? 'disabled' : ''}>
+                ${state.admin.courseSaving
+                  ? 'A guardar no GitHub...'
+                  : (editing ? 'Guardar alterações' : '+ Criar Disciplina')}
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Disciplina</th>
+                <th>ID / Ficheiro</th>
+                <th>Semestre</th>
+                <th>Simuladores</th>
+                <th>Materiais</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filteredCourses.length === 0 ? `
+                <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:1.5rem;">Nenhuma disciplina encontrada.</td></tr>
+              ` : filteredCourses.map(function (c) {
+                const simCount = state.simulators.filter(function (s) { return s.courseId === c.id; }).length;
+                const matCount = state.materials.filter(function (m) { return m.course_id === c.id; }).length;
+                return `
+                  <tr>
+                    <td>
+                      <div class="admin-course-cell">
+                        <span class="course-dot" style="background:${escapeHtml(c.cor || '#2563eb')};"></span>
+                        <div>
+                          <strong>${escapeHtml(c.sigla)}</strong>
+                          <div class="sidebar-user-handle">${escapeHtml(c.nome)}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td><code>${escapeHtml(c.id)}</code></td>
+                    <td>${escapeHtml(c.semestre || '—')}</td>
+                    <td>${simCount}</td>
+                    <td>${matCount}</td>
+                    <td>
+                      <div class="admin-course-actions">
+                        <button type="button" class="btn btn-outline btn-xs" data-edit-course="${escapeHtml(c.id)}">Editar</button>
+                        <button type="button" class="btn btn-danger-outline btn-xs" data-delete-course-id="${escapeHtml(c.id)}">Apagar</button>
+                      </div>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    const form = els.adminContent.querySelector('#admin-course-form');
+    const siglaInput = els.adminContent.querySelector('#course-sigla');
+    const idInput = els.adminContent.querySelector('#course-id');
+    const corInput = els.adminContent.querySelector('#course-cor');
+    const cancelBtn = els.adminContent.querySelector('#course-cancel-edit');
+
+    if (cancelBtn) {
+      cancelBtn.addEventListener('click', function () {
+        state.admin.editingCourseId = null;
+        state.admin.courseError = '';
+        renderAdminCoursesTab();
+      });
+    }
+
+    if (!editing && siglaInput && idInput) {
+      let idTouched = false;
+      idInput.addEventListener('input', function () { idTouched = true; });
+      siglaInput.addEventListener('input', function () {
+        if (!idTouched) {
+          idInput.value = slugifyCourseId(siglaInput.value);
+        }
+      });
+    }
+
+    els.adminContent.querySelectorAll('[data-course-color]').forEach(function (sw) {
+      sw.addEventListener('click', function () {
+        const hex = sw.getAttribute('data-course-color');
+        if (corInput) corInput.value = hex;
+        els.adminContent.querySelectorAll('[data-course-color]').forEach(function (b) {
+          b.classList.toggle('active', b === sw);
+        });
+      });
+    });
+
+    if (form) {
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const payload = {
+          id: String(idInput.value || '').trim().toLowerCase(),
+          sigla: String(siglaInput.value || '').trim(),
+          nome: String(els.adminContent.querySelector('#course-nome').value || '').trim(),
+          semestre: String(els.adminContent.querySelector('#course-semestre').value || '1.º Semestre').trim(),
+          cor: String(corInput.value || '#2563eb').trim(),
+        };
+
+        state.admin.courseSaving = true;
+        state.admin.courseError = '';
+        renderAdminCoursesTab();
+
+        try {
+          const res = editing
+            ? await window.PortalDB.updateCourse(payload)
+            : await window.PortalDB.createCourse(payload);
+
+          if (res && Array.isArray(res.courses)) {
+            state.courses = res.courses;
+          } else if (res && res.course) {
+            if (editing) {
+              state.courses = state.courses.map(function (c) { return c.id === res.course.id ? res.course : c; });
+            } else {
+              state.courses.push(res.course);
+            }
+          }
+
+          // Atualizar sigla/cor nos simuladores em memória da cadeira editada
+          if (editing && res && res.course) {
+            state.simulators = state.simulators.map(function (s) {
+              return s.courseId === res.course.id
+                ? Object.assign({}, s, { courseSigla: res.course.sigla, courseColor: res.course.cor })
+                : s;
+            });
+          }
+
+          state.admin.courseSaving = false;
+          state.admin.editingCourseId = null;
+          showToast(editing
+            ? `Disciplina "${payload.sigla}" atualizada ✓ (Pages atualiza em ~45s)`
+            : `Disciplina "${payload.sigla}" criada ✓ (Pages atualiza em ~45s)`);
+          renderAdminCoursesTab();
+        } catch (err) {
+          state.admin.courseSaving = false;
+          state.admin.courseError = err.message || 'Erro ao guardar disciplina.';
+          renderAdminCoursesTab();
+        }
+      });
+    }
   }
 
   function openStudentDetail(userId) {
