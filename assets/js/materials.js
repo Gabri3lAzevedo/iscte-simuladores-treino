@@ -210,8 +210,10 @@
     const sectionName = ctx.section === 'powerpoint' ? 'PowerPoint' : 'Resumos';
     const formatHint = ctx.section === 'powerpoint' ? 'PDF, PPTX ou PPT' : 'PDF ou HTML';
 
+    const defaultDir = window.PortalPrefs && window.PortalPrefs.loadPrefs().defaultOrder === 'desc' ? 'desc' : 'asc';
     const localState = {
       search: '',
+      orderDir: defaultDir,
       queue: [], // { file, titulo, ext }
       batchGrupo: '',
       uploading: false,
@@ -363,17 +365,18 @@
         groupsMap.get(g).push(it);
       }
 
+      const dir = localState.orderDir === 'desc' ? -1 : 1;
       const groups = Array.from(groupsMap.entries()).sort(function (a, b) {
         if (a[0] === 'Geral') return -1;
         if (b[0] === 'Geral') return 1;
-        return a[0].localeCompare(b[0], 'pt', { numeric: true, sensitivity: 'base' });
+        return a[0].localeCompare(b[0], 'pt', { numeric: true, sensitivity: 'base' }) * dir;
       });
 
       let html = '<div class="simulators-sections">';
       for (let g = 0; g < groups.length; g++) {
         const groupName = groups[g][0];
         const items = groups[g][1].slice().sort(function (a, b) {
-          return a.titulo.localeCompare(b.titulo, 'pt', { numeric: true, sensitivity: 'base' });
+          return a.titulo.localeCompare(b.titulo, 'pt', { numeric: true, sensitivity: 'base' }) * dir;
         });
 
         html += `
@@ -500,6 +503,12 @@
                 <svg class="icon search-icon" aria-hidden="true"><use href="#i-search"></use></svg>
                 <input id="mat-search-input" type="search" class="control-input" value="${escapeHtml(localState.search)}" placeholder="Pesquisar em ${sectionName} por título ou grupo..." autocomplete="off">
               </div>
+              <div class="controls-right">
+                <button id="mat-order-toggle" type="button" class="btn btn-outline btn-order-dir" aria-pressed="${localState.orderDir === 'desc' ? 'true' : 'false'}" title="Inverter ordem dos grupos e ficheiros">
+                  <svg class="icon" aria-hidden="true"><use href="#i-sort-dir"></use></svg>
+                  <span id="mat-order-label">${localState.orderDir === 'desc' ? 'Mais recente' : 'Mais antigo'}</span>
+                </button>
+              </div>
             </div>
           ` : ''}
 
@@ -514,6 +523,17 @@
       if (searchInput) {
         searchInput.addEventListener('input', function (e) {
           localState.search = e.target.value;
+          renderListOnly();
+        });
+      }
+
+      const matOrderBtn = container.querySelector('#mat-order-toggle');
+      if (matOrderBtn) {
+        matOrderBtn.addEventListener('click', function () {
+          localState.orderDir = localState.orderDir === 'desc' ? 'asc' : 'desc';
+          matOrderBtn.setAttribute('aria-pressed', localState.orderDir === 'desc' ? 'true' : 'false');
+          const lbl = container.querySelector('#mat-order-label');
+          if (lbl) lbl.textContent = localState.orderDir === 'desc' ? 'Mais recente' : 'Mais antigo';
           renderListOnly();
         });
       }

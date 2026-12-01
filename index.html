@@ -9,13 +9,15 @@
   <script>
     (function () {
       try {
-        var key = 'moodle_sim_dark_mode';
-        var val = localStorage.getItem(key);
-        if (val === null) {
-          localStorage.setItem(key, 'true');
-        } else if (val === 'false') {
-          document.documentElement.classList.remove('dark-mode');
-        }
+        var raw = localStorage.getItem('portal_prefs');
+        var p = raw ? JSON.parse(raw) : null;
+        var theme = (p && p.theme) || (localStorage.getItem('moodle_sim_dark_mode') === 'false' ? 'light' : 'dark');
+        var isDark = theme === 'dark' || theme === 'amoled' || theme === 'nord';
+        document.documentElement.classList.toggle('dark-mode', isDark);
+        document.documentElement.setAttribute('data-theme', theme);
+        if (p && p.accent) document.documentElement.setAttribute('data-accent', p.accent);
+        if (p && p.density) document.documentElement.setAttribute('data-density', p.density);
+        if (localStorage.getItem('moodle_sim_dark_mode') === null) localStorage.setItem('moodle_sim_dark_mode', isDark ? 'true' : 'false');
       } catch (e) {}
     })();
   </script>
@@ -40,6 +42,8 @@
     <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
     <symbol id="i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></symbol>
     <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></symbol>
+    <symbol id="i-sort-dir" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v12M4 10l4-4 4 4M16 18V6M12 14l4 4 4-4"/></symbol>
   </svg>
 
   <!-- ============ ECRÃ 1 · PERFIS (AUTH GATE) ============ -->
@@ -153,6 +157,9 @@
         <button id="hub-theme-toggle" class="icon-btn" type="button" aria-label="Alternar tema claro ou escuro" title="Alternar tema claro ou escuro">
           <span class="theme-icon" aria-hidden="true"><svg class="icon when-dark" aria-hidden="true"><use href="#i-sun"></use></svg><svg class="icon when-light" aria-hidden="true"><use href="#i-moon"></use></svg></span>
         </button>
+        <button id="hub-prefs-btn" class="icon-btn" type="button" aria-label="Preferências de aspeto" title="Preferências (temas, cor e listas)">
+          <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg>
+        </button>
         <button id="hub-admin-btn" type="button" class="btn btn-outline btn-sm btn-mod hidden"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg><span>Moderação</span></button>
         <div class="profile-chip">
           <div id="hub-user-avatar" class="profile-avatar-box profile-avatar-sm"></div>
@@ -240,10 +247,15 @@
         </nav>
 
         <div class="sidebar-footer">
-          <button id="theme-toggle" class="btn btn-ghost btn-full" type="button" aria-label="Alternar tema claro ou escuro" title="Alternar tema claro ou escuro">
-            <span class="theme-icon" aria-hidden="true"><svg class="icon when-dark" aria-hidden="true"><use href="#i-sun"></use></svg><svg class="icon when-light" aria-hidden="true"><use href="#i-moon"></use></svg></span>
-            <span class="theme-label"><span class="when-dark">Modo Claro</span><span class="when-light">Modo Escuro</span></span>
-          </button>
+          <div class="sidebar-footer-row">
+            <button id="theme-toggle" class="btn btn-ghost btn-full" type="button" aria-label="Alternar tema claro ou escuro" title="Alternar tema claro ou escuro">
+              <span class="theme-icon" aria-hidden="true"><svg class="icon when-dark" aria-hidden="true"><use href="#i-sun"></use></svg><svg class="icon when-light" aria-hidden="true"><use href="#i-moon"></use></svg></span>
+              <span class="theme-label"><span class="when-dark">Modo Claro</span><span class="when-light">Modo Escuro</span></span>
+            </button>
+            <button id="sidebar-prefs-btn" class="icon-btn" type="button" aria-label="Preferências" title="Preferências (temas, cor e listas)">
+              <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg>
+            </button>
+          </div>
           <div class="sidebar-data-actions">
             <button id="export-btn" class="btn btn-outline btn-sm" type="button" title="Exportar progresso para JSON"><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg><span class="btn-label">Exportar</span></button>
             <button id="import-btn" class="btn btn-outline btn-sm" type="button" title="Importar progresso de JSON"><svg class="icon" aria-hidden="true"><use href="#i-upload"></use></svg><span class="btn-label">Importar</span></button>
@@ -329,6 +341,7 @@
                 <option value="least-practiced">Ordenar: Menos praticados</option>
                 <option value="num-questions">Ordenar: N.º de perguntas</option>
               </select>
+              <button id="order-dir-toggle" type="button" class="btn btn-outline btn-order-dir" aria-pressed="false" title="Inverter ordem da lista"><svg class="icon" aria-hidden="true"><use href="#i-sort-dir"></use></svg><span id="order-dir-label">Mais recente</span></button>
               <button id="favorites-toggle" type="button" class="btn btn-toggle" aria-pressed="false">★ Fixados</button>
             </div>
           </section>
@@ -465,9 +478,24 @@
     </div>
   </div>
 
+  <!-- ============ MODAL · PREFERÊNCIAS ============ -->
+  <div id="prefs-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="prefs-modal-title">
+    <div class="modal-card modal-card-wide" style="max-width:560px;">
+      <div class="modal-header">
+        <div>
+          <h3 id="prefs-modal-title" class="modal-title">Preferências</h3>
+          <p class="modal-sub">Personaliza o tema visual, cor de destaque e leitura das listas.</p>
+        </div>
+        <button id="prefs-modal-close" type="button" class="icon-btn icon-btn-subtle" aria-label="Fechar"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+      </div>
+      <div id="prefs-modal-body" class="prefs-stack"></div>
+    </div>
+  </div>
+
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="assets/js/prefs.js"></script>
   <script src="assets/js/supabase-client.js"></script>
   <script src="assets/js/sync.js"></script>
   <script src="assets/js/publisher.js"></script>

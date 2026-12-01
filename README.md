@@ -1,56 +1,44 @@
 # Simuladores LTDIA · ISCTE-Sintra
 
-Portal web estático para reunir e acompanhar o progresso nos simuladores de treino de testes e exames da Licenciatura em Tecnologias Digitais e Inteligência Artificial (LTDIA) do ISCTE-Sintra.
+Portal web estático alojado em **GitHub Pages** com backend **Supabase** (autenticação de perfis estilo Netflix, sincronização de tentativas, painel de moderação e armazenamento privado de PowerPoints e Resumos) para a turma de **LTDIA · ISCTE-Sintra**.
 
-Todo o progresso, tentativas e preferência de tema (Claro/Escuro) são guardados localmente no navegador de cada utilizador através de `localStorage`.
-
----
-
-## Como adicionar um novo simulador (Guia para colegas via browser GitHub)
-
-Não precisas de instalar Git nem de usar terminal. Podes fazer tudo diretamente no site do GitHub em 3 passos:
-
-1. **Fazer upload do ficheiro `.html`**
-   - Navega até à pasta da cadeira e do teste correspondente (por exemplo: `simuladores/prog/teste3/`).
-   - Clica em **Add file** → **Upload files**, arrasta o teu ficheiro `.html` (ex.: `meu_simulador.html`) e faz **Commit changes**.
-
-2. **Registar o simulador em `data/prog.json`**
-   - Abre o ficheiro `data/prog.json` no GitHub e clica no ícone de edição (**Edit this file**).
-   - Cola o bloco seguinte dentro do array `[ ... ]` (não te esqueças da vírgula a separar do objeto anterior, se já existirem outros):
-
-   ```json
-   {
-     "id": "prog-teste3-meu-simulador",
-     "titulo": "Título do Simulador",
-     "teste": "Teste 3",
-     "unidades": "U5, U6 e U7",
-     "tipo": "Treino",
-     "autor": "O Teu Nome",
-     "numPerguntas": 15,
-     "caminho": "simuladores/prog/teste3/meu_simulador.html",
-     "storageKey": "chave_localstorage_usada_no_simulador",
-     "suportaDarkMode": true
-   }
-   ```
-
-3. **Guardar e validar**
-   - Clica em **Commit changes** (ou abre um Pull Request).
-   - O GitHub Actions irá validar automaticamente se o JSON está bem formatado e se o caminho do ficheiro `.html` existe.
+URL público: `https://gabri3lazevedo.github.io/iscte-simuladores-treino/`
 
 ---
 
-## Testar localmente
+## Estrutura do Repositório
 
-Como o portal carrega os ficheiros JSON via `fetch()`, os navegadores bloqueiam pedidos a partir de `file://`. Inicia um servidor HTTP local na raiz do repositório:
+```text
+/
+├── index.html                  # Portal principal (Auth, Hub, Cadeiras, Moderação)
+├── simulador.html              # Wrapper iframe com sincronização automática de notas
+├── material.html               # Visualizador seguro de PDFs, PPTX e Resumos HTML
+├── assets/
+│   ├── css/style.css           # Temas (Escuro, Meia-Noite, Nord, Claro Suave, Sépia)
+│   ├── img/favicon.svg         # Logótipo vetorial LTDIA
+│   └── js/                     # app.js, prefs.js, materials.js, publisher.js, sync.js, supabase-client.js
+├── data/                       # Catálogo JSON por cadeira (courses.json, prog.json, fad.json...)
+├── simuladores/<uc>/<teste>/   # Ficheiros .html autónomos dos simuladores
+├── scripts/scan_simulators.py  # Atualização automática do catálogo JSON
+├── supabase/
+│   ├── functions/              # Edge Function publish-simulator
+│   └── sql/                    # Schemas SQL de referência (base de dados + storage)
+└── .github/workflows/          # auto-catalog.yml, validate.yml e keepalive.yml
+```
+
+---
+
+## Como Testar Localmente (Fish · CachyOS)
 
 ```fish
+git pull
 python -m http.server 8000
 ```
 
-Depois abre `http://localhost:8000` no navegador.
+Abrir `http://localhost:8000` no navegador (não abrir via `file://` devido a CORS nos `fetch()`).
 
-Para atualizar automaticamente `data/<uc>.json` a partir dos ficheiros `.html` existentes em `simuladores/`:
+## Publicar Alterações Locais
 
 ```fish
-python scripts/scan_simulators.py
+pub-sim "mensagem do commit"
 ```

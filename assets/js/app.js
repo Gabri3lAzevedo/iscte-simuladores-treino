@@ -44,6 +44,7 @@
       search: '',
       sort: 'default',
       onlyFavorites: false,
+      orderDir: 'desc',
     },
     admin: {
       loaded: false,
@@ -101,6 +102,7 @@
     // Ecrã 2 · Hub de Cadeiras
     hubScreen: document.getElementById('hub-screen'),
     hubThemeToggle: document.getElementById('hub-theme-toggle'),
+    hubPrefsBtn: document.getElementById('hub-prefs-btn'),
     hubAdminBtn: document.getElementById('hub-admin-btn'),
     hubUserAvatar: document.getElementById('hub-user-avatar'),
     hubUserName: document.getElementById('hub-user-name'),
@@ -132,6 +134,7 @@
     navCountTestes: document.getElementById('nav-count-testes'),
     navCountExame: document.getElementById('nav-count-exame'),
     themeToggle: document.getElementById('theme-toggle'),
+    sidebarPrefsBtn: document.getElementById('sidebar-prefs-btn'),
     exportBtn: document.getElementById('export-btn'),
     importBtn: document.getElementById('import-btn'),
     importFileInput: document.getElementById('import-file-input'),
@@ -156,6 +159,8 @@
     searchInput: document.getElementById('search-input'),
     filterTipo: document.getElementById('filter-tipo'),
     sortSelect: document.getElementById('sort-select'),
+    orderDirToggle: document.getElementById('order-dir-toggle'),
+    orderDirLabel: document.getElementById('order-dir-label'),
     favoritesToggle: document.getElementById('favorites-toggle'),
     simulatorsContainer: document.getElementById('simulators-container'),
     emptyState: document.getElementById('empty-state'),
@@ -202,6 +207,10 @@
     studentDetailTitle: document.getElementById('student-detail-title'),
     studentDetailSub: document.getElementById('student-detail-sub'),
     studentDetailBody: document.getElementById('student-detail-body'),
+
+    prefsModal: document.getElementById('prefs-modal'),
+    prefsModalClose: document.getElementById('prefs-modal-close'),
+    prefsModalBody: document.getElementById('prefs-modal-body'),
 
     toast: document.getElementById('toast'),
   };
@@ -365,11 +374,43 @@
   /* ==================== TEMA + SIDEBAR RECOLHÍVEL ==================== */
 
   function toggleTheme() {
+    if (window.PortalPrefs) {
+      window.PortalPrefs.toggleDarkLight(function (_prefs, isDark) {
+        if (state.user) {
+          window.PortalSync.syncUserStateToCloud(state.user.id, { dark_mode: isDark });
+        }
+      });
+      return;
+    }
     const isDark = document.documentElement.classList.toggle('dark-mode');
     safeSet(THEME_STORAGE_KEY, isDark ? 'true' : 'false');
     if (state.user) {
       window.PortalSync.syncUserStateToCloud(state.user.id, { dark_mode: isDark });
     }
+  }
+
+  function updateOrderDirButton() {
+    if (!els.orderDirToggle || !els.orderDirLabel) return;
+    const isAsc = state.filters.orderDir === 'asc';
+    els.orderDirLabel.textContent = isAsc ? 'Mais antigo' : 'Mais recente';
+    els.orderDirToggle.setAttribute('aria-pressed', isAsc ? 'true' : 'false');
+  }
+
+  function openPrefsModal() {
+    if (!window.PortalPrefs || !els.prefsModal) return;
+    window.PortalPrefs.renderPrefsModal(els.prefsModalBody, function (nextPrefs, isDark) {
+      state.filters.orderDir = nextPrefs.defaultOrder === 'asc' ? 'asc' : 'desc';
+      updateOrderDirButton();
+      if (state.user) {
+        window.PortalSync.syncUserStateToCloud(state.user.id, { dark_mode: isDark });
+      }
+      renderCurrentScreen();
+    });
+    els.prefsModal.classList.remove('hidden');
+  }
+
+  function closePrefsModal() {
+    if (els.prefsModal) els.prefsModal.classList.add('hidden');
   }
 
   function applySidebarCollapsed(collapsed) {
@@ -593,12 +634,10 @@
     }
 
     // Sincronizar tema hidratado (mantendo escuro por omissão)
-    const themeVal = safeGet(THEME_STORAGE_KEY);
-    if (themeVal === 'false') {
-      document.documentElement.classList.remove('dark-mode');
-    } else {
-      document.documentElement.classList.add('dark-mode');
-      if (themeVal === null) safeSet(THEME_STORAGE_KEY, 'true');
+    if (window.PortalPrefs) {
+      const loadedPrefs = window.PortalPrefs.applyPrefs();
+      state.filters.orderDir = loadedPrefs.defaultOrder === 'asc' ? 'asc' : 'desc';
+      updateOrderDirButton();
     }
 
     state.favorites = loadFavorites();
@@ -868,6 +907,8 @@
     els.sortSelect.value = 'default';
     els.favoritesToggle.classList.remove('active');
     els.favoritesToggle.setAttribute('aria-pressed', 'false');
+    state.filters.orderDir = window.PortalPrefs && window.PortalPrefs.loadPrefs().defaultOrder === 'asc' ? 'asc' : 'desc';
+    updateOrderDirButton();
   }
 
   function renderCourseSidebar(course, testesCount, exameCount, ppCount, resCount) {
@@ -983,6 +1024,9 @@
         return cleanTitle(a.titulo).localeCompare(cleanTitle(b.titulo), 'pt');
       });
     }
+    if (state.filters.orderDir === 'asc') {
+      list.reverse();
+    }
     return list;
   }
 
@@ -1002,11 +1046,12 @@
       map.get(key).sims.push(sim);
     }
     const groups = Array.from(map.values());
+    const dir = state.filters.orderDir === 'asc' ? -1 : 1;
     groups.sort(function (a, b) {
       const wa = getTestSortWeight(a.key);
       const wb = getTestSortWeight(b.key);
-      if (wa !== wb) return wb - wa;
-      return a.key.localeCompare(b.key, 'pt');
+      if (wa !== wb) return (wb - wa) * dir;
+      return a.key.localeCompare(b.key, 'pt', { numeric: true }) * dir;
     });
     return groups;
   }
@@ -1822,6 +1867,7 @@
 
     // Hub de Cadeiras
     els.hubThemeToggle.addEventListener('click', toggleTheme);
+    if (els.hubPrefsBtn) els.hubPrefsBtn.addEventListener('click', openPrefsModal);
     els.hubEditProfileBtn.addEventListener('click', openEditProfileModal);
     els.hubLogoutBtn.addEventListener('click', handleLogout);
     els.hubAdminBtn.addEventListener('click', function () { openAdmin('hub'); });
@@ -1838,6 +1884,7 @@
     els.sidebarClose.addEventListener('click', closeMobileSidebar);
     els.sidebarOverlay.addEventListener('click', closeMobileSidebar);
     els.themeToggle.addEventListener('click', toggleTheme);
+    if (els.sidebarPrefsBtn) els.sidebarPrefsBtn.addEventListener('click', openPrefsModal);
     els.editProfileBtn.addEventListener('click', openEditProfileModal);
     els.logoutBtn.addEventListener('click', handleLogout);
     els.changeCourseBtn.addEventListener('click', openHub);
@@ -1875,6 +1922,14 @@
       state.filters.sort = e.target.value;
       renderCourseView();
     });
+
+    if (els.orderDirToggle) {
+      els.orderDirToggle.addEventListener('click', function () {
+        state.filters.orderDir = state.filters.orderDir === 'asc' ? 'desc' : 'asc';
+        updateOrderDirButton();
+        renderCourseView();
+      });
+    }
 
     els.favoritesToggle.addEventListener('click', function () {
       state.filters.onlyFavorites = !state.filters.onlyFavorites;
@@ -2007,10 +2062,18 @@
       if (e.target === els.studentDetailModal) els.studentDetailModal.classList.add('hidden');
     });
 
+    if (els.prefsModalClose) els.prefsModalClose.addEventListener('click', closePrefsModal);
+    if (els.prefsModal) {
+      els.prefsModal.addEventListener('click', function (e) {
+        if (e.target === els.prefsModal) closePrefsModal();
+      });
+    }
+
     // Fechar modais ou drawer com Escape
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
-      if (!els.editProfileModal.classList.contains('hidden')) closeEditProfileModal();
+      if (els.prefsModal && !els.prefsModal.classList.contains('hidden')) closePrefsModal();
+      else if (!els.editProfileModal.classList.contains('hidden')) closeEditProfileModal();
       else if (!els.studentDetailModal.classList.contains('hidden')) els.studentDetailModal.classList.add('hidden');
       else if (els.sidebar.classList.contains('open')) closeMobileSidebar();
     });
