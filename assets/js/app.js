@@ -115,6 +115,8 @@
     // Ecrã 2 · Hub de Cadeiras
     hubScreen: document.getElementById('hub-screen'),
     hubThemeToggle: document.getElementById('hub-theme-toggle'),
+    hubCommunityBtn: document.getElementById('hub-community-btn'),
+    hubCommBadge: document.getElementById('hub-comm-badge'),
     hubPodiumBtn: document.getElementById('hub-podium-btn'),
     hubPrefsBtn: document.getElementById('hub-prefs-btn'),
     hubAdminBtn: document.getElementById('hub-admin-btn'),
@@ -159,7 +161,11 @@
     exportBtn: document.getElementById('export-btn'),
     importBtn: document.getElementById('import-btn'),
     importFileInput: document.getElementById('import-file-input'),
+    sidebarCommunityBtn: document.getElementById('sidebar-community-btn'),
+    sidebarCommBadge: document.getElementById('sidebar-comm-badge'),
     sidebarPodiumBtn: document.getElementById('sidebar-podium-btn'),
+    mobileCommunityBtn: document.getElementById('mobile-community-btn'),
+    mobileCommBadge: document.getElementById('mobile-comm-badge'),
     mobilePodiumBtn: document.getElementById('mobile-podium-btn'),
     mobilePrefsBtn: document.getElementById('mobile-prefs-btn'),
     navAdminBtn: document.getElementById('nav-admin-btn'),
@@ -236,6 +242,10 @@
     prefsModal: document.getElementById('prefs-modal'),
     prefsModalClose: document.getElementById('prefs-modal-close'),
     prefsModalBody: document.getElementById('prefs-modal-body'),
+
+    communityModal: document.getElementById('community-modal'),
+    communityModalClose: document.getElementById('community-modal-close'),
+    communityModalBody: document.getElementById('community-modal-body'),
 
     podiumModal: document.getElementById('podium-modal'),
     podiumModalClose: document.getElementById('podium-modal-close'),
@@ -401,9 +411,14 @@
   }
 
   function renderAvatarInto(container, profileLike) {
+    const bg = (profileLike && profileLike.avatar_bg) || '#2563eb';
+    const hasImg = Boolean(profileLike && profileLike.avatar_img);
     container.innerHTML = '';
-    container.style.backgroundColor = (profileLike && profileLike.avatar_bg) || '#2563eb';
-    if (profileLike && profileLike.avatar_img) {
+    container.style.backgroundColor = bg;
+    container.style.setProperty('--avatar-ring', bg);
+    container.style.borderColor = hasImg ? bg : '';
+    container.classList.toggle('has-photo', hasImg);
+    if (hasImg) {
       const img = document.createElement('img');
       img.src = profileLike.avatar_img;
       img.alt = profileLike.display_name || 'Avatar';
@@ -415,11 +430,13 @@
 
   function buildAvatarHtml(profileLike, sizeClass) {
     const bg = escapeHtml((profileLike && profileLike.avatar_bg) || '#2563eb');
-    const cls = sizeClass ? `profile-avatar-box ${sizeClass}` : 'profile-avatar-box';
-    if (profileLike && profileLike.avatar_img) {
-      return `<div class="${cls}" style="background-color:${bg};"><img src="${escapeHtml(profileLike.avatar_img)}" alt="${escapeHtml(profileLike.display_name || 'Avatar')}"></div>`;
+    const hasImg = Boolean(profileLike && profileLike.avatar_img);
+    const baseCls = sizeClass ? `profile-avatar-box ${sizeClass}` : 'profile-avatar-box';
+    const cls = hasImg ? `${baseCls} has-photo` : baseCls;
+    if (hasImg) {
+      return `<div class="${cls}" style="--avatar-ring:${bg};background-color:${bg};border-color:${bg};"><img src="${escapeHtml(profileLike.avatar_img)}" alt="${escapeHtml(profileLike.display_name || 'Avatar')}"></div>`;
     }
-    return `<div class="${cls}" style="background-color:${bg};">${escapeHtml((profileLike && profileLike.avatar_emoji) || '🎓')}</div>`;
+    return `<div class="${cls}" style="--avatar-ring:${bg};background-color:${bg};">${escapeHtml((profileLike && profileLike.avatar_emoji) || '🎓')}</div>`;
   }
 
   function showErrorBanner(messageHtml) {
@@ -527,6 +544,43 @@
     if (els.podiumModal) els.podiumModal.classList.add('hidden');
   }
 
+  function updateCommunityBadges(totalUnread) {
+    const label = totalUnread > 9 ? '9+' : String(totalUnread || '');
+    [els.hubCommBadge, els.sidebarCommBadge, els.mobileCommBadge].forEach(function (el) {
+      if (!el) return;
+      el.textContent = label;
+      el.classList.toggle('hidden', !totalUnread);
+    });
+  }
+
+  async function openCommunityModal(preferredTab) {
+    if (!window.PortalCommunity || !els.communityModal || !els.communityModalBody) return;
+    els.communityModal.classList.remove('hidden');
+    if (!state.publicProfiles || state.publicProfiles.length === 0) {
+      try { state.publicProfiles = await window.PortalDB.getPublicProfiles(); } catch (e) {}
+    }
+    await window.PortalCommunity.openModal(
+      els.communityModalBody,
+      {
+        userId: state.user ? state.user.id : null,
+        currentProfile: state.profile,
+        publicProfiles: state.publicProfiles,
+        showToast,
+        onUnreadChange: updateCommunityBadges,
+        onNavigateCourse: function (courseId, section) {
+          closeCommunityModal();
+          openCourse(courseId, section || null);
+        },
+      },
+      preferredTab || null
+    );
+  }
+
+  function closeCommunityModal() {
+    if (els.communityModal) els.communityModal.classList.add('hidden');
+    if (window.PortalCommunity) window.PortalCommunity.closeModal();
+  }
+
   function applySidebarCollapsed(collapsed) {
     els.appShell.classList.toggle('sidebar-collapsed', collapsed);
     els.sidebarToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
@@ -565,7 +619,7 @@
       }
 
       colorPaletteEl.querySelectorAll('.color-swatch').forEach(function (btn) {
-        btn.classList.toggle('active', !targetObj.img && btn.getAttribute('data-color').toLowerCase() === String(targetObj.bg || '').toLowerCase());
+        btn.classList.toggle('active', btn.getAttribute('data-color').toLowerCase() === String(targetObj.bg || '').toLowerCase());
       });
 
       const isPresetEmoji = AVATAR_EMOJIS.includes(targetObj.emoji);
@@ -590,13 +644,11 @@
       const btn = e.target.closest('.color-swatch');
       if (!btn) return;
       targetObj.bg = btn.getAttribute('data-color');
-      targetObj.img = null;
       refreshPreview();
     });
 
     colorCustomEl.addEventListener('input', function (e) {
       targetObj.bg = e.target.value;
-      targetObj.img = null;
       refreshPreview();
     });
 
@@ -744,6 +796,8 @@
       } catch (err) {
         console.warn('Erro ao carregar materiais:', err.message);
         state.materials = [];
+    if (window.PortalCommunity) window.PortalCommunity.disconnect();
+    updateCommunityBadges(0);
       }
     }
     if (window.PortalPodium) {
@@ -752,6 +806,22 @@
       } catch (err) {
         state.featureIdeas = [];
       }
+    }
+    if (!state.publicProfiles || state.publicProfiles.length === 0) {
+      try { state.publicProfiles = await window.PortalDB.getPublicProfiles(); } catch (e) {}
+    }
+    if (window.PortalCommunity) {
+      window.PortalCommunity.initSession({
+        userId: session.user.id,
+        currentProfile: state.profile,
+        publicProfiles: state.publicProfiles,
+        showToast,
+        onUnreadChange: updateCommunityBadges,
+        onNavigateCourse: function (courseId, section) {
+          closeCommunityModal();
+          openCourse(courseId, section || null);
+        },
+      });
     }
 
     // Sincronizar tema hidratado (mantendo escuro por omissão)
@@ -1441,6 +1511,34 @@
           onChange: function (evt) {
             if (evt.type === 'added' && Array.isArray(evt.rows)) {
               state.materials = state.materials.concat(evt.rows);
+              if (window.PortalCommunity && evt.rows.length > 0) {
+                const count = evt.rows.length;
+                const first = evt.rows[0];
+                const author = (state.profile && state.profile.display_name) || first.author_name || 'Colega';
+                const grupo = first.grupo && first.grupo !== 'Geral' ? first.grupo : '';
+                const isPP = state.activeSection === 'powerpoint';
+                let summaryText = '';
+                if (count === 1) {
+                  summaryText = isPP
+                    ? `${author} adicionou o PowerPoint "${first.titulo}"${grupo ? ` em "${grupo}"` : ''} na cadeira "${course.sigla}"`
+                    : `${author} adicionou o resumo "${first.titulo}"${grupo ? ` em "${grupo}"` : ''} na cadeira "${course.sigla}"`;
+                } else {
+                  summaryText = isPP
+                    ? `${author} adicionou ${count} PowerPoints${grupo ? ` em "${grupo}"` : ''} na cadeira "${course.sigla}"`
+                    : `${author} adicionou ${count} resumos${grupo ? ` em "${grupo}"` : ''} na cadeira "${course.sigla}"`;
+                }
+                window.PortalCommunity.logActivity({
+                  userId: state.user ? state.user.id : null,
+                  authorName: author,
+                  actionType: isPP ? 'powerpoint' : 'resumos',
+                  courseId: course.id,
+                  courseSigla: course.sigla,
+                  section: state.activeSection,
+                  contextLabel: grupo || null,
+                  summary: summaryText,
+                  itemCount: count,
+                });
+              }
             } else if (evt.type === 'updated' && evt.row) {
               state.materials = state.materials.map(function (m) { return m.id === evt.row.id ? evt.row : m; });
             } else if (evt.type === 'deleted' && evt.id) {
@@ -1483,8 +1581,28 @@
                 courseColor: course.cor || '#2563eb',
               });
               const idx = state.simulators.findIndex(function (s) { return s.caminho === enrichedNew.caminho; });
+              const wasNew = idx < 0;
               if (idx >= 0) state.simulators[idx] = enrichedNew;
               else state.simulators.push(enrichedNew);
+              if (wasNew && window.PortalCommunity) {
+                const author = enrichedNew.autor || (state.profile && state.profile.display_name) || 'Colega';
+                const isEx = isExamSim(enrichedNew);
+                const tLabel = enrichedNew.teste && enrichedNew.teste !== 'Geral' ? enrichedNew.teste : '';
+                const summaryText = isEx
+                  ? `${author} adicionou o exame "${cleanTitle(enrichedNew.titulo)}" na cadeira "${course.sigla}"`
+                  : `${author} adicionou o teste "${cleanTitle(enrichedNew.titulo)}"${tLabel ? ` em "${tLabel}"` : ''} na cadeira "${course.sigla}"`;
+                window.PortalCommunity.logActivity({
+                  userId: state.user ? state.user.id : null,
+                  authorName: author,
+                  actionType: isEx ? 'exame' : 'testes',
+                  courseId: course.id,
+                  courseSigla: course.sigla,
+                  section: isEx ? 'exame' : 'testes',
+                  contextLabel: tLabel || null,
+                  summary: summaryText,
+                  itemCount: 1,
+                });
+              }
               renderCourseView();
             }
           },
@@ -1572,7 +1690,7 @@
       materials: 'Filtrar material por título, cadeira, grupo ou autor...',
       simulators: 'Filtrar simulador por título, cadeira ou teste...',
       activity: 'Filtrar atividade por aluno ou simulador...',
-      courses: 'Filtrar disciplina por sigla, nome ou semestre...',
+      courses: 'Filtrar cadeira por sigla, nome ou semestre...',
       ideas: 'Filtrar ideia ou colega...',
     };
     els.adminSearchInput.placeholder = searchPlaceholders[state.admin.tab] || 'Filtrar...';
@@ -1619,8 +1737,28 @@
               courseColor: course ? course.cor : '#2563eb',
             });
             const idx = state.simulators.findIndex(function (s) { return s.caminho === enriched.caminho; });
+            const wasNew = idx < 0;
             if (idx >= 0) state.simulators[idx] = enriched;
             else state.simulators.push(enriched);
+            if (wasNew && window.PortalCommunity) {
+              const author = enriched.autor || (state.profile && state.profile.display_name) || 'Colega';
+              const isEx = isExamSim(enriched);
+              const tLabel = enriched.teste && enriched.teste !== 'Geral' ? enriched.teste : '';
+              const summaryText = isEx
+                ? `${author} adicionou o exame "${cleanTitle(enriched.titulo)}" na cadeira "${enriched.courseSigla}"`
+                : `${author} adicionou o teste "${cleanTitle(enriched.titulo)}"${tLabel ? ` em "${tLabel}"` : ''} na cadeira "${enriched.courseSigla}"`;
+              window.PortalCommunity.logActivity({
+                userId: state.user ? state.user.id : null,
+                authorName: author,
+                actionType: isEx ? 'exame' : 'testes',
+                courseId: enriched.courseId,
+                courseSigla: enriched.courseSigla,
+                section: isEx ? 'exame' : 'testes',
+                contextLabel: tLabel || null,
+                summary: summaryText,
+                itemCount: 1,
+              });
+            }
           }
         },
       });
@@ -1953,7 +2091,7 @@
         <section class="publish-panel admin-course-form-card">
           <div class="admin-course-form-head">
             <div>
-              <h3 class="modal-title">${editing ? `Editar disciplina: ${escapeHtml(editing.sigla)}` : 'Adicionar nova disciplina'}</h3>
+              <h3 class="modal-title">${editing ? `Editar cadeira: ${escapeHtml(editing.sigla)}` : 'Adicionar nova cadeira'}</h3>
               <p class="modal-sub">${editing
                 ? 'Altera sigla, nome, semestre ou cor em data/courses.json (o ID da pasta mantém-se intacto).'
                 : 'Cria automaticamente a entrada em data/courses.json e o catálogo data/<id>.json vazio no GitHub.'}</p>
@@ -2006,7 +2144,7 @@
               <button id="course-submit-btn" type="submit" class="btn btn-primary" ${state.admin.courseSaving ? 'disabled' : ''}>
                 ${state.admin.courseSaving
                   ? 'A guardar no GitHub...'
-                  : (editing ? 'Guardar alterações' : '+ Criar Disciplina')}
+                  : (editing ? 'Guardar alterações' : '+ Criar Cadeira')}
               </button>
             </div>
           </form>
@@ -2016,7 +2154,7 @@
           <table class="admin-table">
             <thead>
               <tr>
-                <th>Disciplina</th>
+                <th>Cadeira</th>
                 <th>ID / Ficheiro</th>
                 <th>Semestre</th>
                 <th>Simuladores</th>
@@ -2026,7 +2164,7 @@
             </thead>
             <tbody>
               ${filteredCourses.length === 0 ? `
-                <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:1.5rem;">Nenhuma disciplina encontrada.</td></tr>
+                <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:1.5rem;">Nenhuma cadeira encontrada.</td></tr>
               ` : filteredCourses.map(function (c) {
                 const simCount = state.simulators.filter(function (s) { return s.courseId === c.id; }).length;
                 const matCount = state.materials.filter(function (m) { return m.course_id === c.id; }).length;
@@ -2136,12 +2274,12 @@
           state.admin.courseSaving = false;
           state.admin.editingCourseId = null;
           showToast(editing
-            ? `Disciplina "${payload.sigla}" atualizada ✓ (Pages atualiza em ~45s)`
-            : `Disciplina "${payload.sigla}" criada ✓ (Pages atualiza em ~45s)`);
+            ? `Cadeira "${payload.sigla}" atualizada ✓ (Pages atualiza em ~45s)`
+            : `Cadeira "${payload.sigla}" criada ✓ (Pages atualiza em ~45s)`);
           renderAdminCoursesTab();
         } catch (err) {
           state.admin.courseSaving = false;
-          state.admin.courseError = err.message || 'Erro ao guardar disciplina.';
+          state.admin.courseError = err.message || 'Erro ao guardar cadeira.';
           renderAdminCoursesTab();
         }
       });
@@ -2264,6 +2402,15 @@
           });
           state.featureIdeas = [created].concat(state.featureIdeas || []);
           state.admin.ideaSaving = false;
+          if (window.PortalCommunity) {
+            window.PortalCommunity.logActivity({
+              userId: state.user ? state.user.id : null,
+              authorName: created.author_name,
+              actionType: 'ideia',
+              summary: `${created.author_name} ganhou +${created.points} pts no Pódio pela ideia "${created.titulo}"`,
+              itemCount: 1,
+            });
+          }
           showToast(`+${created.points} pts atribuídos a ${created.author_name} ✓`);
           renderAdminIdeasTab();
         } catch (err) {
@@ -2313,7 +2460,7 @@
         <div class="student-contrib-stats">
           <span class="podium-rule-chip">PPT: <strong>${pPpts}</strong></span>
           <span class="podium-rule-chip">Resumos: <strong>${pRes}</strong></span>
-          <span class="podium-rule-chip">Simuladores: <strong>${pSims}</strong></span>
+          <span class="podium-rule-chip">Testes + Exames: <strong>${pSims}</strong></span>
           <span class="podium-rule-chip">Ideias: <strong>${pIdeas.length} (+${pIdeaPts})</strong></span>
           <span class="podium-rule-chip is-highlight">Pódio: <strong>${pTotalPts} pts</strong></span>
         </div>
@@ -2715,6 +2862,7 @@
 
     // Hub de Cadeiras
     els.hubThemeToggle.addEventListener('click', toggleTheme);
+    if (els.hubCommunityBtn) els.hubCommunityBtn.addEventListener('click', function () { openCommunityModal(); });
     if (els.hubPodiumBtn) els.hubPodiumBtn.addEventListener('click', openPodiumModal);
     if (els.hubPrefsBtn) els.hubPrefsBtn.addEventListener('click', openPrefsModal);
     els.hubEditProfileBtn.addEventListener('click', openEditProfileModal);
@@ -2734,7 +2882,9 @@
     els.sidebarOverlay.addEventListener('click', closeMobileSidebar);
     els.themeToggle.addEventListener('click', toggleTheme);
     if (els.sidebarPrefsBtn) els.sidebarPrefsBtn.addEventListener('click', openPrefsModal);
+    if (els.sidebarCommunityBtn) els.sidebarCommunityBtn.addEventListener('click', function () { closeMobileSidebar(); openCommunityModal(); });
     if (els.sidebarPodiumBtn) els.sidebarPodiumBtn.addEventListener('click', function () { closeMobileSidebar(); openPodiumModal(); });
+    if (els.mobileCommunityBtn) els.mobileCommunityBtn.addEventListener('click', function () { openCommunityModal(); });
     if (els.mobilePodiumBtn) els.mobilePodiumBtn.addEventListener('click', openPodiumModal);
     if (els.mobilePrefsBtn) els.mobilePrefsBtn.addEventListener('click', openPrefsModal);
     els.editProfileBtn.addEventListener('click', openEditProfileModal);
@@ -2998,7 +3148,7 @@
         if (hasContent) {
           const typed = window.prompt(
             `ATENÇÃO: "${c.sigla}" tem ${simCount} simulador(es) e ${matCount} material(ais).\n` +
-            `Apagar vai remover permanentemente a disciplina e todos esses conteúdos do GitHub e do Supabase.\n\n` +
+            `Apagar vai remover permanentemente a cadeira e todos esses conteúdos do GitHub e do Supabase.\n\n` +
             `Escreve "${c.sigla}" para confirmar:`
           );
           if (typed === null || typed.trim() !== c.sigla) {
@@ -3006,7 +3156,7 @@
             return;
           }
         } else {
-          if (!window.confirm(`Apagar a disciplina vazia "${c.sigla} · ${c.nome}"?`)) return;
+          if (!window.confirm(`Apagar a cadeira vazia "${c.sigla} · ${c.nome}"?`)) return;
         }
 
         delCourseBtn.disabled = true;
@@ -3024,10 +3174,10 @@
             sessionRemove(SESSION_COURSE_KEY);
           }
           if (state.admin.editingCourseId === cid) state.admin.editingCourseId = null;
-          showToast(`Disciplina "${c.sigla}" removida ✓ (Pages atualiza em ~45s)`);
+          showToast(`Cadeira "${c.sigla}" removida ✓ (Pages atualiza em ~45s)`);
           renderAdminCoursesTab();
         } catch (err) {
-          showToast(err.message || 'Erro ao apagar disciplina.');
+          showToast(err.message || 'Erro ao apagar cadeira.');
           delCourseBtn.disabled = false;
           delCourseBtn.textContent = 'Apagar';
         }
@@ -3126,6 +3276,7 @@
             return m.uploaded_by === state.user.id ? Object.assign({}, m, { author_name: updated.display_name }) : m;
           });
         }
+        if (window.PortalCommunity) window.PortalCommunity.updateContext({ currentProfile: state.profile, publicProfiles: state.publicProfiles });
         renderUserIdentity();
         renderCurrentScreen();
         closeEditProfileModal();
@@ -3162,6 +3313,13 @@
     if (els.prefsModal) {
       els.prefsModal.addEventListener('click', function (e) {
         if (e.target === els.prefsModal) closePrefsModal();
+      });
+    }
+
+    if (els.communityModalClose) els.communityModalClose.addEventListener('click', closeCommunityModal);
+    if (els.communityModal) {
+      els.communityModal.addEventListener('click', function (e) {
+        if (e.target === els.communityModal) closeCommunityModal();
       });
     }
 
@@ -3227,6 +3385,7 @@
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
       if (els.editSimModal && !els.editSimModal.classList.contains('hidden')) closeEditSimModal();
+      else if (els.communityModal && !els.communityModal.classList.contains('hidden')) closeCommunityModal();
       else if (els.podiumModal && !els.podiumModal.classList.contains('hidden')) closePodiumModal();
       else if (els.prefsModal && !els.prefsModal.classList.contains('hidden')) closePrefsModal();
       else if (!els.editProfileModal.classList.contains('hidden')) closeEditProfileModal();

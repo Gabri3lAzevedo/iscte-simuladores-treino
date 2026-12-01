@@ -42,11 +42,13 @@
 
   function buildAvatarHtml(profileLike, sizeClass) {
     const bg = escapeHtml((profileLike && profileLike.avatar_bg) || '#2563eb');
-    const cls = sizeClass ? `profile-avatar-box ${sizeClass}` : 'profile-avatar-box';
-    if (profileLike && profileLike.avatar_img) {
-      return `<div class="${cls}" style="background-color:${bg};"><img src="${escapeHtml(profileLike.avatar_img)}" alt="${escapeHtml(profileLike.display_name || 'Avatar')}"></div>`;
+    const hasImg = Boolean(profileLike && profileLike.avatar_img);
+    const baseCls = sizeClass ? `profile-avatar-box ${sizeClass}` : 'profile-avatar-box';
+    const cls = hasImg ? `${baseCls} has-photo` : baseCls;
+    if (hasImg) {
+      return `<div class="${cls}" style="--avatar-ring:${bg};background-color:${bg};border-color:${bg};"><img src="${escapeHtml(profileLike.avatar_img)}" alt="${escapeHtml(profileLike.display_name || 'Avatar')}"></div>`;
     }
-    return `<div class="${cls}" style="background-color:${bg};">${escapeHtml((profileLike && profileLike.avatar_emoji) || '🎓')}</div>`;
+    return `<div class="${cls}" style="--avatar-ring:${bg};background-color:${bg};">${escapeHtml((profileLike && profileLike.avatar_emoji) || '🎓')}</div>`;
   }
 
   async function fetchFeatureIdeas() {
@@ -316,7 +318,7 @@
         <div class="podium-rules-bar">
           <span class="podium-rule-chip">PPT: <strong>1 pt</strong></span>
           <span class="podium-rule-chip">Resumo: <strong>1 pt</strong></span>
-          <span class="podium-rule-chip">Simulador / Exame: <strong>1 pt</strong></span>
+          <span class="podium-rule-chip">Testes + Exames: <strong>1 pt</strong></span>
           <span class="podium-rule-chip is-highlight podium-tip-trigger" tabindex="0" aria-describedby="podium-idea-tip">Ideia aprovada: <strong>3 pts</strong><span class="podium-tip-icon" aria-hidden="true">ⓘ</span><span id="podium-idea-tip" class="podium-tooltip" role="tooltip">Tens uma ideia de funcionalidade ou melhoria para o site? Diz ao Gabriel — se ele gostar e adicionar ao LTDIA Hub, ganhas <strong>+3 pontos extra</strong> no Pódio!</span></span>
         </div>
 
@@ -336,7 +338,7 @@
                   <th>Colega</th>
                   <th>PPT</th>
                   <th>Resumos</th>
-                  <th>Simuladores</th>
+                  <th>Testes + Exames</th>
                   <th>Ideias</th>
                   <th>Total</th>
                 </tr>

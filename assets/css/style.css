@@ -1691,7 +1691,7 @@ html[data-theme="mint"] .control-select {
 }
 
 /* ==========================================================================
-   PASSO 5 · FASE 4A (ABA DISCIPLINAS NA MODERAÇÃO)
+   PASSO 5 · FASE 4A (ABA CADEIRAS NA MODERAÇÃO)
    ========================================================================== */
 
 .admin-courses-stack {
@@ -2452,7 +2452,7 @@ html.dark-mode .badge-mod {
    PASSO 11 · HUB 5 CADEIRAS NUMA LINHA E TOOLTIP DE IDEIAS (+3 PTS)
    ========================================================================== */
 
-/* Hub de Cadeiras: manter as 5 disciplinas alinhadas numa única linha em desktop */
+/* Hub de Cadeiras: manter as 5 cadeiras alinhadas numa única linha em desktop */
 .hub-main {
   max-width: 1280px;
 }
@@ -2609,5 +2609,420 @@ html.dark-mode .badge-mod {
   }
   .toast {
     bottom: 2.3rem;
+  }
+}
+/* ==========================================================================
+   V1.3 · CONTORNO COLORIDO EM FOTOS DE PERFIL + COMUNIDADE (NOVIDADES E CHAT)
+   ========================================================================== */
+
+/* Contorno colorido nítido quando o perfil tem foto carregada */
+.profile-avatar-box.has-photo {
+  border-style: solid;
+  border-width: 2.5px;
+  border-color: var(--avatar-ring, var(--accent));
+  padding: 0;
+}
+
+.profile-avatar-box.profile-avatar-lg.has-photo {
+  border-width: 3px;
+}
+
+.profile-avatar-box.profile-avatar-sm.has-photo {
+  border-width: 2px;
+}
+
+.profile-avatar-box.profile-avatar-xs.has-photo {
+  border-width: 1.5px;
+}
+
+.profile-tile:hover .profile-avatar-box.has-photo,
+.profile-tile:focus-visible .profile-avatar-box.has-photo {
+  border-color: var(--avatar-ring, var(--text-primary));
+  box-shadow: 0 10px 28px -8px color-mix(in srgb, var(--avatar-ring, var(--accent)) 65%, transparent);
+}
+
+/* Botão Comunidade (Ciano / Turquesa distinto do Dourado do Pódio e Violeta da Moderação) */
+.btn-community {
+  position: relative;
+  border-color: rgba(8, 145, 178, 0.50);
+  color: #0e7490;
+  background: rgba(6, 182, 212, 0.10);
+}
+
+.btn-community:hover:not(:disabled) {
+  background: rgba(6, 182, 212, 0.20);
+  border-color: #0891b2;
+}
+
+html.dark-mode .btn-community {
+  border-color: rgba(56, 189, 248, 0.45);
+  color: #7dd3fc;
+  background: rgba(14, 165, 233, 0.12);
+}
+
+html.dark-mode .btn-community:hover:not(:disabled) {
+  background: rgba(14, 165, 233, 0.22);
+  border-color: #38bdf8;
+}
+
+.comm-unread-dot {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--danger-fill);
+  color: #ffffff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 2px var(--bg-surface);
+  font-variant-numeric: tabular-nums;
+}
+
+#mobile-community-btn {
+  position: relative;
+}
+
+/* Modal Comunidade */
+.comm-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.comm-tabs-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.comm-tabs {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem;
+  padding: 3px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-page);
+}
+
+.comm-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.7rem;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.comm-tab-btn:hover {
+  color: var(--text-primary);
+  background: var(--bg-surface-alt);
+}
+
+.comm-tab-btn.active {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.comm-tab-badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--danger-fill);
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 750;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.comm-tab-btn.active .comm-tab-badge {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.comm-empty {
+  padding: 2rem 1.25rem;
+}
+
+/* Feed de Novidades */
+.comm-feed-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.comm-filter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.comm-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.comm-pill {
+  padding: 0.28rem 0.65rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--bg-page);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.comm-pill:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.comm-pill.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.comm-notice-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-page);
+}
+
+.comm-notice-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.45rem;
+}
+
+.comm-feed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 56vh;
+  overflow-y: auto;
+  padding-right: 0.2rem;
+}
+
+.comm-feed-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.72rem 0.85rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-page);
+  transition: border-color 0.15s ease;
+}
+
+.comm-feed-item:hover {
+  border-color: var(--border-strong);
+}
+
+.comm-feed-item.is-notice {
+  border-color: color-mix(in srgb, var(--purple) 45%, var(--border-color));
+  background: color-mix(in srgb, var(--purple-soft) 50%, var(--bg-page));
+}
+
+.comm-feed-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.24rem;
+}
+
+.comm-feed-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.comm-course-tag {
+  padding: 0.1rem 0.48rem;
+  border-radius: 6px;
+  background: var(--bg-surface-alt);
+  color: var(--text-secondary);
+  font-size: 0.68rem;
+  font-weight: 750;
+}
+
+.comm-time {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.comm-feed-summary {
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.comm-feed-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+.comm-del-btn {
+  width: 28px;
+  height: 28px;
+  font-size: 0.78rem;
+}
+
+/* Chat da Turma */
+.comm-chat-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.chat-messages-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  height: min(52vh, 430px);
+  overflow-y: auto;
+  padding: 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-page);
+}
+
+.chat-day-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0.35rem 0;
+}
+
+.chat-day-divider span {
+  padding: 0.14rem 0.65rem;
+  border-radius: 999px;
+  background: var(--bg-surface-alt);
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 650;
+}
+
+.chat-msg {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.55rem;
+  max-width: 86%;
+}
+
+.chat-msg.is-me {
+  align-self: flex-end;
+}
+
+.chat-bubble {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.55rem 0.78rem;
+  border: 1px solid var(--border-color);
+  border-radius: 14px 14px 14px 4px;
+  background: var(--bg-surface);
+  min-width: 0;
+}
+
+.chat-msg.is-me .chat-bubble {
+  border-radius: 14px 14px 4px 14px;
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border-color));
+  background: color-mix(in srgb, var(--accent-soft) 75%, var(--bg-surface));
+}
+
+.chat-bubble-head {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.75rem;
+}
+
+.chat-bubble-head strong {
+  color: var(--text-primary);
+}
+
+.chat-del-btn {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  padding: 0 0.2rem;
+  cursor: pointer;
+  opacity: 0.65;
+}
+
+.chat-del-btn:hover {
+  color: var(--danger);
+  opacity: 1;
+}
+
+.chat-bubble-body {
+  font-size: 0.86rem;
+  line-height: 1.42;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.chat-composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.chat-textarea {
+  flex: 1;
+  min-height: 40px;
+  max-height: 110px;
+  padding: 0.55rem 0.8rem;
+  resize: vertical;
+  line-height: 1.35;
+}
+
+@media (max-width: 600px) {
+  .hub-topbar .btn-community span:not(.comm-unread-dot) {
+    display: none;
+  }
+  .comm-feed-item {
+    flex-wrap: wrap;
+  }
+  .comm-feed-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .chat-msg {
+    max-width: 95%;
   }
 }
