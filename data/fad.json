@@ -61,5 +61,18 @@
     "caminho": "simuladores/fad/teste_moodle/FAD_TesteExemplo_30perg_simulador.html",
     "storageKey": "moodle_fad_teste_exemplo_30_attempts",
     "suportaDarkMode": true
+  },
+  {
+    "id": "fad-teste1-diagn-stico-m-dulo-4-probabilidades-excel",
+    "titulo": "Diagnóstico Módulo 4 — Probabilidades & Excel",
+    "teste": "Teste 1",
+    "unidades": "modulo4",
+    "tipo": "Treino",
+    "autor": "Luís",
+    "authorId": "a1fb0d7b-86b5-4aec-b902-3ce106cd6943",
+    "numPerguntas": 0,
+    "caminho": "simuladores/fad/teste1/diagn_stico_m_dulo_4_probabilidades_excel.html",
+    "storageKey": "sim_fad_diagn-stico-m-dulo-4-probabilidades-excel",
+    "suportaDarkMode": false
   }
 ]

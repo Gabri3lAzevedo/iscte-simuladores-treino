@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="pt-PT" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diagnóstico Módulo 4 — Probabilidades &amp; Excel</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tipografia Inter & JetBrains Mono para fórmulas Excel e expressões matemáticas -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.22s ease-out forwards',
+                        'slide-up': 'slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideUp: {
+                            '0%': { opacity: '0', transform: 'translateY(8px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-[#0b0f19] text-slate-100 min-h-screen flex flex-col antialiased selection:bg-[#38bdf8]/30 selection:text-sky-200">
+
+    <!-- Cabeçalho Fixo -->
+    <header class="border-b border-[#334155]/80 bg-[#111827]/90 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-[860px] mx-auto px-4 sm:px-6 py-3.5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <!-- Identidade do Módulo e Curso -->
+                <div class="space-y-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-[#38bdf8]/15 text-[#38bdf8] border border-[#38bdf8]/30">
+                            Módulo 4 · Probabilidades, Contagem &amp; Normal
+                        </span>
+                        <span class="text-[11px] text-slate-400 hidden md:inline">Fundamentos de Análise de Dados</span>
+                    </div>
+                    <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-white leading-tight">
+                        Diagnóstico Módulo 4 — <span class="text-[#38bdf8]">Probabilidades &amp; Excel</span>
+                    </h1>
+                    <p class="text-xs text-slate-400 leading-snug">
+                        12 questões de exame com foco nas armadilhas da regra da soma, tabela dos 10 000, COMBIN/PERMUT e NORM.DIST.
+                    </p>
+                </div>
+
+                <!-- Placar ao Vivo e Botão Calculadora -->
+                <div class="flex items-center gap-2 self-start sm:self-center shrink-0">
+                    <div class="px-3 py-1.5 rounded-lg bg-[#1e293b] border border-[#334155] text-xs font-medium flex items-center gap-1.5">
+                        <span>🎯</span>
+                        <span class="text-slate-400">Acertos:</span>
+                        <strong id="score-count" class="text-[#10b981] font-mono">0</strong>
+                        <span class="text-slate-500">/</span>
+                        <span id="answered-total" class="text-white font-mono">0</span>
+                    </div>
+
+                    <button type="button" id="toggle-calc-btn" class="px-3 py-1.5 rounded-lg bg-[#38bdf8]/15 hover:bg-[#38bdf8]/25 text-[#38bdf8] border border-[#38bdf8]/40 text-xs font-semibold transition-all flex items-center gap-1.5" aria-expanded="false" aria-controls="calc-drawer">
+                        <span>🧮</span>
+                        <span>Calculadora &amp; Tabela 10k</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Painel Recolhível: Calculadora & Tabela 10k (Canto Superior Direito) -->
+        <div id="calc-drawer" class="hidden max-w-[860px] mx-auto px-4 sm:px-6 relative">
+            <div class="sm:w-[440px] w-full sm:ml-auto mt-2 mb-3 p-4 rounded-2xl bg-[#111827] border border-[#334155] shadow-2xl shadow-black/80 animate-slide-up">
+                <!-- Cabeçalho do Drawer -->
+                <div class="flex items-center justify-between pb-2.5 mb-3 border-b border-[#334155]">
+                    <div class="flex items-center gap-2">
+                        <span class="text-sm">🧮</span>
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-white">Ferramentas Rápidas de Exame</h2>
+                    </div>
+                    <button type="button" id="close-calc-btn" class="text-xs text-slate-400 hover:text-white px-2 py-0.5 rounded hover:bg-[#1e293b] transition-colors">
+                        Fechar ✕
+                    </button>
+                </div>
+
+                <!-- 3 Separadores (Tabs) -->
+                <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#0b0f19] border border-[#334155] mb-3.5 text-[11px] font-semibold" role="tablist">
+                    <button type="button" role="tab" data-tab="tab-10k" class="calc-tab active py-1.5 px-2 rounded-lg bg-[#38bdf8] text-[#0b0f19] transition-all">
+                        Tabela 10 000
+                    </button>
+                    <button type="button" role="tab" data-tab="tab-comb" class="calc-tab py-1.5 px-2 rounded-lg text-slate-400 hover:text-white transition-all">
+                        COMBIN &amp; PERMUT
+                    </button>
+                    <button type="button" role="tab" data-tab="tab-z" class="calc-tab py-1.5 px-2 rounded-lg text-slate-400 hover:text-white transition-all">
+                        Z-Score
+                    </button>
+                </div>
+
+                <!-- TAB A: Tabela 10 000 -->
+                <div id="tab-10k" class="calc-panel space-y-3">
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label for="inp-prev" class="block text-[11px] text-slate-400 mb-1">Prevalência (%)</label>
+                            <input type="number" id="inp-prev" value="1" min="0" max="100" step="0.1" class="w-full bg-[#0b0f19] border border-[#334155] focus:border-[#38bdf8] rounded-lg px-2.5 py-1.5 text-xs font-mono text-white focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="inp-sens" class="block text-[11px] text-slate-400 mb-1">Sensibilidade (%)</label>
+                            <input type="number" id="inp-sens" value="90" min="0" max="100" step="0.1" class="w-full bg-[#0b0f19] border border-[#334155] focus:border-[#38bdf8] rounded-lg px-2.5 py-1.5 text-xs font-mono text-white focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="inp-spec" class="block text-[11px] text-slate-400 mb-1">Especificidade (%)</label>
+                            <input type="number" id="inp-spec" value="95" min="0" max="100" step="0.1" class="w-full bg-[#0b0f19] border border-[#334155] focus:border-[#38bdf8] rounded-lg px-2.5 py-1.5 text-xs font-mono text-white focus:outline-none">
+                        </div>
+                    </div>
+
+                    <!-- Matriz 2x2 de 10 000 pessoas -->
+                    <div class="overflow-hidden rounded-xl border border-[#334155] bg-[#0b0f19] text-xs font-mono">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-[#334155] text-[10px] uppercase text-slate-400 bg-[#1e293b]/60">
+                                    <th class="py-1.5 px-2.5">Grupo (N = 10 000)</th>
+                                    <th class="py-1.5 px-2 text-right">Teste +</th>
+                                    <th class="py-1.5 px-2 text-right">Teste −</th>
+                                    <th class="py-1.5 px-2.5 text-right">Subtotal</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-[#334155]/60">
+                                <tr>
+                                    <td class="py-1.5 px-2.5 text-slate-300 font-sans font-medium">Doentes</td>
+                                    <td id="t10k-vp" class="py-1.5 px-2 text-right text-[#10b981] font-bold">90</td>
+                                    <td id="t10k-fn" class="py-1.5 px-2 text-right text-slate-400">10</td>
+                                    <td id="t10k-doentes" class="py-1.5 px-2.5 text-right text-white">100</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-1.5 px-2.5 text-slate-300 font-sans font-medium">Saudáveis</td>
+                                    <td id="t10k-fp" class="py-1.5 px-2 text-right text-[#f43f5e] font-bold">495</td>
+                                    <td id="t10k-vn" class="py-1.5 px-2 text-right text-slate-400">9 405</td>
+                                    <td id="t10k-saudaveis" class="py-1.5 px-2.5 text-right text-white">9 900</td>
+                                </tr>
+                                <tr class="bg-[#1e293b]/50 font-bold">
+                                    <td class="py-1.5 px-2.5 text-slate-200 font-sans">Total</td>
+                                    <td id="t10k-tot-pos" class="py-1.5 px-2 text-right text-[#38bdf8]">585</td>
+                                    <td id="t10k-tot-neg" class="py-1.5 px-2 text-right text-slate-300">9 415</td>
+                                    <td class="py-1.5 px-2.5 text-right text-white">10 000</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Valor Preditivo Positivo (VPP) -->
+                    <div class="p-2.5 rounded-xl bg-[#1e293b]/70 border border-[#334155] flex items-center justify-between text-xs">
+                        <span class="text-slate-300 font-mono">VPP = VP / Total Positivos:</span>
+                        <strong id="t10k-vpp" class="font-mono text-[#38bdf8] text-sm">15,38% (90 / 585)</strong>
+                    </div>
+                </div>
+
+                <!-- TAB B: COMBIN & PERMUT -->
+                <div id="tab-comb" class="calc-panel hidden space-y-3">
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label for="inp-n" class="block text-[11px] text-slate-400 mb-1">Total de elementos (n)</label>
+                            <input type="number" id="inp-n" value="10" min="0" max="170" step="1" class="w-full bg-[#0b0f19] border border-[#334155] focus:border-[#38bdf8] rounded-lg px-3 py-1.5 text-xs font-mono text-white focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="inp-k" class="block text-[11px] text-slate-400 mb-1">Escolhidos (k)</label>
+                            <input type="number" id="inp-k" value="3" min="0" max="170" step="1" class="w-full bg-[#0b0f19] border border-[#334155] focus:border-[#38bdf8] rounded-lg px-3 py-1.5 text-xs font-mono text-white focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div class="space-y-2 font-mono text-xs">
+                        <div class="p-2.5 rounded-lg bg-[#0b0f19] border border-[#334155] flex items-center justify-between">
+                            <span class="text-slate-400">Fatorial <span class="text-slate-200">n!</span>:</span>
+                            <strong id="res-fact" class="text-slate-200">3 628 800</strong>
+                        </div>
+                        <div class="p-2.5 rounded-lg bg-[#0b0f19] border border-[#334155] flex items-center justify-between">
+                            <span class="text-slate-400">Ordem NÃO importa <span id="lbl-combin" class="text-[#38bdf8]">=COMBIN(10, 3)</span>:</span>
+                            <strong id="res-combin" class="text-[#10b981] text-sm">120</strong>
+                        </div>
+                        <div class="p-2.5 rounded-lg bg-[#0b0f19] border border-[#334155] flex items-center justify-between">
+                            <span class="text-slate-400">Ordem IMPORTA <span id="lbl-permut" class="text-[#38bdf8]">=PERMUT(10, 3)</span>:</span>
+                            <strong id="res-permut" class="text-amber-300 text-sm">720</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB C: Z-Score & NORM.DIST -->
+                <div id="tab-z" class="calc-panel hidden space-y-3">
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label for="inp-x" class="block text-[11px] text-slate-400 mb-1">Valor (x)</label>
+                            <input type="number" id="inp-x" value="48" step="any" class="w-full bg-[#0b0f19] border border-[#334155] focus:border-[#38bdf8] rounded-lg px-2.5 py-1.5 text-xs font-mono text-white focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="inp-mu" class="block text-[11px] text-slate-400 mb-1">Média (μ)</label>
+                            <input type="number" id="inp-mu" value="40" step="any" class="w-full bg-[#0b0f19] border border-[#334155] focus:border-[#38bdf8] rounded-lg px-2.5 py-1.5 text-xs font-mono text-white focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="inp-sigma" class="block text-[11px] text-slate-400 mb-1">Desvio-padrão (σ)</label>
+                            <input type="number" id="inp-sigma" value="5" min="0.0001" step="any" class="w-full bg-[#0b0f19] border border-[#334155] focus:border-[#38bdf8] rounded-lg px-2.5 py-1.5 text-xs font-mono text-white focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div class="p-3 rounded-xl bg-[#0b0f19] border border-[#334155] space-y-2 font-mono text-xs">
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-400">Z = (x − μ) / σ:</span>
+                            <strong id="res-z" class="text-[#38bdf8] text-sm">+1,60</strong>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-400">Área acumulada P(X ≤ x):</span>
+                            <strong id="res-norm-prob" class="text-[#10b981]">94,52% (0,9452)</strong>
+                        </div>
+                        <div class="pt-2 border-t border-[#334155]/70 flex items-center justify-between gap-2">
+                            <code id="res-excel-formula" class="text-amber-300 text-[11px] select-all">=NORM.DIST(48, 40, 5, TRUE)</code>
+                            <button type="button" id="copy-formula-btn" class="px-2 py-1 rounded bg-[#1e293b] hover:bg-[#334155] text-slate-200 text-[10px] font-sans font-semibold transition-colors shrink-0">
+                                Copiar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal Centrado (860px max-width) -->
+    <main class="flex-1 max-w-[860px] w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col justify-between">
+
+        <!-- Barra de Filtros por Tópico e Baralhar -->
+        <section id="controls-bar" class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex flex-wrap gap-1.5" id="topic-filters" role="group" aria-label="Filtrar questões por tópico">
+                <button type="button" data-topic="all" class="topic-btn active px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-[#38bdf8] text-[#0b0f19] shadow-sm">
+                    Todas (12)
+                </button>
+                <button type="button" data-topic="soma" class="topic-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-[#111827] text-slate-300 border border-[#334155] hover:border-[#38bdf8]/50 hover:text-white">
+                    1. Regra da Soma (3)
+                </button>
+                <button type="button" data-topic="diagnostico" class="topic-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-[#111827] text-slate-300 border border-[#334155] hover:border-[#38bdf8]/50 hover:text-white">
+                    2. Teste Diagnóstico 10k (3)
+                </button>
+                <button type="button" data-topic="contagem" class="topic-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-[#111827] text-slate-300 border border-[#334155] hover:border-[#38bdf8]/50 hover:text-white">
+                    3. COMBIN vs. PERMUT (3)
+                </button>
+                <button type="button" data-topic="normal" class="topic-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-[#111827] text-slate-300 border border-[#334155] hover:border-[#38bdf8]/50 hover:text-white">
+                    4. NORM.DIST &amp; Z (3)
+                </button>
+            </div>
+
+            <button type="button" id="shuffle-toggle" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#111827] text-slate-300 border border-[#334155] hover:border-[#38bdf8]/50 hover:text-white transition-all flex items-center gap-1.5 self-start sm:self-auto shrink-0">
+                <span>🔀</span>
+                <span id="shuffle-label">Baralhar</span>
+            </button>
+        </section>
+
+        <!-- Vista do Quiz Ativo -->
+        <section id="quiz-view" class="animate-fade-in">
+            <!-- Progresso -->
+            <div class="mb-4">
+                <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+                    <span id="question-counter" class="font-semibold text-white">Pergunta 1 de 12</span>
+                    <span id="topic-tag" class="px-2.5 py-0.5 rounded-md bg-[#38bdf8]/15 text-[#38bdf8] border border-[#38bdf8]/30 font-medium text-[11px]">
+                        Regra da Soma
+                    </span>
+                </div>
+                <div class="w-full h-2 bg-[#111827] rounded-full overflow-hidden border border-[#334155]">
+                    <div id="progress-bar" class="h-full bg-[#38bdf8] rounded-full transition-all duration-300" style="width: 8.33%"></div>
+                </div>
+            </div>
+
+            <!-- Cartão da Questão -->
+            <article class="bg-[#111827] border border-[#334155] rounded-2xl p-5 sm:p-7 shadow-2xl">
+                <!-- Cabeçalho do Cartão -->
+                <div class="flex items-center justify-between gap-2 mb-4">
+                    <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-md bg-[#f59e0b]/10 text-[#f59e0b] border border-[#f59e0b]/25">
+                        ⚡ Questão de Exame
+                    </span>
+                    <span class="text-xs text-slate-400 hidden sm:inline">
+                        Atalhos: <kbd class="px-1.5 py-0.5 bg-[#1e293b] border border-[#334155] rounded text-slate-200 font-mono">A</kbd>–<kbd class="px-1.5 py-0.5 bg-[#1e293b] border border-[#334155] rounded text-slate-200 font-mono">D</kbd> • <kbd class="px-1.5 py-0.5 bg-[#1e293b] border border-[#334155] rounded text-slate-200 font-mono">Enter</kbd> / <kbd class="px-1.5 py-0.5 bg-[#1e293b] border border-[#334155] rounded text-slate-200 font-mono">→</kbd>
+                    </span>
+                </div>
+
+                <!-- Enunciado -->
+                <div id="question-text" class="text-base sm:text-[17px] font-semibold text-white leading-relaxed mb-5">
+                    <!-- Preenchido via JS -->
+                </div>
+
+                <!-- Opções (A, B, C, D) -->
+                <div id="options-container" class="space-y-3" role="radiogroup" aria-label="Opções de escolha múltipla">
+                    <!-- Botões gerados via JS -->
+                </div>
+
+                <!-- Cartão de Explicação e Armadilha de Exame -->
+                <div id="feedback-box" class="hidden mt-6 p-4 sm:p-5 rounded-xl border animate-slide-up">
+                    <div class="flex items-start gap-3.5">
+                        <div id="feedback-icon" class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 font-bold text-sm mt-0.5">
+                            ✓
+                        </div>
+                        <div class="flex-1 min-w-0 space-y-3">
+                            <h3 id="feedback-title" class="font-bold text-sm sm:text-base">
+                                Resposta Correta!
+                            </h3>
+
+                            <!-- Resolução Passo a Passo -->
+                            <div class="text-xs sm:text-sm leading-relaxed text-slate-200">
+                                <span class="font-bold text-white block mb-1">Resolução passo a passo:</span>
+                                <p id="feedback-explanation" class="text-slate-300"></p>
+                            </div>
+
+                            <!-- Caixa de Destaque: Armadilha de Exame -->
+                            <div class="p-3.5 rounded-xl bg-[#f59e0b]/10 border border-[#f59e0b]/30 text-xs sm:text-sm leading-relaxed">
+                                <span class="font-bold text-[#f59e0b] block mb-1">⚠️ Armadilha de exame:</span>
+                                <p id="feedback-trap" class="text-amber-100/90"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Rodapé de Navegação -->
+                <div class="mt-6 pt-4 border-t border-[#334155] flex items-center justify-between gap-3">
+                    <span id="hint-status" class="text-xs text-slate-400">
+                        Seleciona uma opção para validar.
+                    </span>
+                    <button type="button" id="next-btn" disabled class="px-5 py-2.5 rounded-xl font-semibold text-sm transition-all flex items-center gap-2 bg-[#1e293b] text-slate-500 cursor-not-allowed">
+                        <span id="next-btn-text">Próxima pergunta →</span>
+                    </button>
+                </div>
+            </article>
+        </section>
+
+        <!-- Vista de Relatório Final e Checklist "Já sei fazer?" -->
+        <section id="results-view" class="hidden animate-slide-up space-y-6">
+            <div class="bg-[#111827] border border-[#334155] rounded-2xl p-6 sm:p-8 shadow-2xl">
+                <!-- Resumo de Pontuação -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#334155]">
+                    <div>
+                        <span class="text-xs font-mono font-semibold uppercase tracking-wider text-[#38bdf8]">Módulo 4 • Fundamentos de Análise de Dados</span>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">Relatório Final</h2>
+                        <p id="result-subtitle" class="text-sm text-slate-400 mt-1">Confere o teu desempenho por tópico na checklist abaixo.</p>
+                    </div>
+
+                    <div class="flex items-center gap-4 bg-[#1e293b] px-5 py-3.5 rounded-2xl border border-[#334155] self-start sm:self-auto">
+                        <div class="text-center">
+                            <div id="final-percentage" class="text-2xl sm:text-3xl font-extrabold text-[#38bdf8] font-mono">0%</div>
+                            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Aproveitamento</div>
+                        </div>
+                        <div class="h-9 w-px bg-[#334155]"></div>
+                        <div class="text-center">
+                            <div id="final-fraction" class="text-lg sm:text-xl font-bold text-white font-mono">0/12</div>
+                            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Corretas</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Checklist Interativa "Já sei fazer?" -->
+                <div class="mt-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <h3 class="text-lg font-bold text-white">Já sei fazer?</h3>
+                        <span class="text-xs text-slate-400">Marcado a verde com ≥ 2/3 no tópico</span>
+                    </div>
+                    <div id="checklist-summary" class="space-y-2.5">
+                        <!-- Os 4 itens da checklist são renderizados aqui -->
+                    </div>
+                </div>
+
+                <!-- Botões de Ação -->
+                <div class="mt-7 pt-5 border-t border-[#334155] flex flex-wrap items-center gap-3">
+                    <button type="button" id="retry-missed-btn" class="hidden px-4 py-2.5 rounded-xl bg-[#f43f5e]/15 hover:bg-[#f43f5e]/25 text-[#f43f5e] border border-[#f43f5e]/40 font-semibold text-sm transition-all flex items-center gap-2">
+                        <span>🎯</span>
+                        <span id="retry-missed-label">Repetir apenas as que errei</span>
+                    </button>
+                    <button type="button" id="restart-all-btn" class="px-5 py-2.5 rounded-xl bg-[#38bdf8] hover:bg-sky-300 text-[#0b0f19] font-bold text-sm transition-all shadow-lg flex items-center gap-2">
+                        <span>↻</span>
+                        <span>Reiniciar teste completo</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="max-w-[860px] w-full mx-auto px-4 sm:px-6 py-4 text-center text-xs text-slate-500">
+        Fundamentos de Análise de Dados • Atalhos de teclado: <span class="text-slate-400 font-mono">A–D</span> / <span class="text-slate-400 font-mono">1–4</span> para responder e <span class="text-slate-400 font-mono">Enter</span> para avançar.
+    </footer>
+
+    <script>
+        /**
+         * Banco Exato das 12 Questões do Módulo 4 (3 por tópico)
+         * Idioma: Português de Portugal (pt-PT)
+         */
+        const QUESTIONS_DB = [
+            // --- TÓPICO 1: Regra da Soma ---
+            {
+                id: 1,
+                topicId: 'soma',
+                label: 'Regra da Soma',
+                question: 'Numa turma do ISCTE, 60% dos alunos usam Python (evento A), 45% usam SQL (evento B) e 25% usam ambas as linguagens (A ∩ B). Ao escolher um aluno ao acaso, qual é a probabilidade de usar Python ou SQL (pelo menos uma das duas)?',
+                options: [
+                    { text: '80%', isCorrect: true },
+                    { text: '105%', isCorrect: false },
+                    { text: '78%', isCorrect: false },
+                    { text: '55%', isCorrect: false }
+                ],
+                explanation: 'Pela regra da soma: <code class="font-mono text-[#38bdf8]">P(A ∪ B) = P(A) + P(B) − P(A ∩ B) = 0,60 + 0,45 − 0,25 = 0,80 (80%)</code>.',
+                trap: 'Somar 60% + 45% = 105% (impossível) por esquecer de subtrair a interseção (os 25% que foram contados duas vezes), ou calcular 55%, que corresponde a "apenas uma das duas" (35% + 20%).'
+            },
+            {
+                id: 2,
+                topicId: 'soma',
+                label: 'Regra da Soma',
+                question: 'Num inquérito aos clientes de uma plataforma, 50% subscrevem a newsletter (A), 40% têm a app instalada (B) e 20% não têm nenhuma das duas opções. Qual é a probabilidade de um cliente ter ambas (A ∩ B)?',
+                options: [
+                    { text: '10%', isCorrect: true },
+                    { text: '20%', isCorrect: false },
+                    { text: '30%', isCorrect: false },
+                    { text: '70%', isCorrect: false }
+                ],
+                explanation: 'Se 20% não têm nenhuma das duas, então <code class="font-mono text-[#38bdf8]">P(A ∪ B) = 1 − 0,20 = 0,80</code>. Substituindo na regra da soma: <code class="font-mono text-[#38bdf8]">0,80 = 0,50 + 0,40 − P(A ∩ B) ⇒ P(A ∩ B) = 0,90 − 0,80 = 0,10 (10%)</code>.',
+                trap: 'Assumir independência e multiplicar P(A) × P(B) = 0,50 × 0,40 = 20% sem verificar a informação dada sobre quem não tem nenhuma das opções.'
+            },
+            {
+                id: 3,
+                topicId: 'soma',
+                label: 'Regra da Soma',
+                question: 'Dois eventos A e B têm probabilidades P(A) = 0,40 e P(B) = 0,30 e são mutuamente exclusivos (disjuntos). Qual é o valor de P(A ∪ B)?',
+                options: [
+                    { text: '0,70', isCorrect: true },
+                    { text: '0,58', isCorrect: false },
+                    { text: '0,12', isCorrect: false },
+                    { text: '0,10', isCorrect: false }
+                ],
+                explanation: 'Eventos mutuamente exclusivos não podem ocorrer em simultâneo, pelo que <code class="font-mono text-[#38bdf8]">P(A ∩ B) = 0</code>. Logo, <code class="font-mono text-[#38bdf8]">P(A ∪ B) = 0,40 + 0,30 − 0 = 0,70</code>.',
+                trap: 'Confundir "mutuamente exclusivos" com "independentes" e subtrair 0,40 × 0,30 = 0,12 (obtendo 0,58). Se dois eventos têm probabilidade positiva e são disjuntos, nunca são independentes.'
+            },
+
+            // --- TÓPICO 2: Teste Diagnóstico 10k ---
+            {
+                id: 4,
+                topicId: 'diagnostico',
+                label: 'Teste Diagnóstico 10k',
+                question: 'Uma doença rara afeta 1% da população. Um teste tem sensibilidade de 90% (deteta 90% dos doentes) e taxa de falsos positivos de 5% (5% dos saudáveis dão positivo). Usando a técnica dos 10 000 habitantes, se uma pessoa tiver resultado positivo, qual é a probabilidade aproximada de estar realmente doente?',
+                options: [
+                    { text: '15,4% (90 em 585 positivos)', isCorrect: true },
+                    { text: '90,0% (igual à sensibilidade do teste)', isCorrect: false },
+                    { text: '18,2% (90 dividido por 495)', isCorrect: false },
+                    { text: '95,0% (100% menos 5% de falsos positivos)', isCorrect: false }
+                ],
+                explanation: 'Em 10 000 pessoas: 1% são doentes (100) e 99% são saudáveis (9 900). Nos 100 doentes, 90% dão positivo = 90 verdadeiros positivos (VP). Nos 9 900 saudáveis, 5% dão positivo = 495 falsos positivos (FP). Total de positivos = 90 + 495 = 585. Logo, <code class="font-mono text-[#38bdf8]">P(Doente | +) = 90 / 585 ≈ 15,38%</code>.',
+                trap: 'Confundir P(+ | Doente) = 90% com P(Doente | +), ou dividir 90 apenas pelos 495 falsos positivos esquecendo de somar os 90 verdadeiros positivos no denominador.'
+            },
+            {
+                id: 5,
+                topicId: 'diagnostico',
+                label: 'Teste Diagnóstico 10k',
+                question: 'Num sistema de deteção de fraude aplicado a 10 000 transações, a prevalência de fraude é 2%. O modelo tem sensibilidade de 85% e especificidade de 96%. Quantos falsos positivos (transações legítimas bloqueadas por engano) ocorrem nestas 10 000 transações?',
+                options: [
+                    { text: '392 transações', isCorrect: true },
+                    { text: '400 transações', isCorrect: false },
+                    { text: '9 408 transações', isCorrect: false },
+                    { text: '30 transações', isCorrect: false }
+                ],
+                explanation: 'Em 10 000 transações: 2% são fraudulentas (200) e 98% são legítimas (9 800). Especificidade de 96% significa que 96% das legítimas são corretamente aprovadas (9 408 verdadeiros negativos) e os restantes 4% são falsos positivos: <code class="font-mono text-[#38bdf8]">0,04 × 9 800 = 392</code>.',
+                trap: 'Aplicar os 4% diretamente às 10 000 transações totais (obtendo 400) em vez de aplicar apenas às 9 800 transações legítimas, ou calcular 96% × 9 800 = 9 408 (verdadeiros negativos).'
+            },
+            {
+                id: 6,
+                topicId: 'diagnostico',
+                label: 'Teste Diagnóstico 10k',
+                question: 'Mesmo com um teste de 99% de sensibilidade e 99% de especificidade, numa doença com prevalência de 0,1% (10 em 10 000 pessoas), apenas ~9% dos testes positivos correspondem a pessoas doentes. Qual é a explicação direta observada na tabela de 10 000 pessoas?',
+                options: [
+                    { text: 'O grupo de saudáveis (9 990) é tão vasto que 1% de falsos positivos (~100 pessoas) supera largamente os ~10 verdadeiros positivos.', isCorrect: true },
+                    { text: 'A sensibilidade de 99% aplica-se apenas aos falsos negativos, reduzindo os doentes detetados para metade.', isCorrect: false },
+                    { text: 'A regra da soma obriga a subtrair a especificidade da sensibilidade quando a prevalência é inferior a 1%.', isCorrect: false },
+                    { text: 'O teste deixa de ser independente quando aplicado a populações superiores a 1 000 habitantes.', isCorrect: false }
+                ],
+                explanation: 'Com prevalência de 0,1% em 10 000 pessoas, há 10 doentes (9,9 positivos reais) e 9 990 saudáveis (99,9 falsos positivos). Como os saudáveis são quase 1 000 vezes mais numerosos, uma pequena taxa de erro nos saudáveis gera mais positivos do que os doentes reais.',
+                trap: 'Ignorar a taxa base (prevalência) e julgar a fiabilidade de um resultado positivo olhando apenas para os 99% de precisão do teste.'
+            },
+
+            // --- TÓPICO 3: COMBIN vs. PERMUT ---
+            {
+                id: 7,
+                topicId: 'contagem',
+                label: 'COMBIN vs. PERMUT',
+                question: 'Uma equipa de projeto tem 10 membros. Precisas de calcular no Excel: (I) de quantas formas podes escolher 3 membros para formar uma comissão sem cargos distintos, e (II) de quantas formas podes atribuir os cargos específicos de Líder, Relator e Tesoureiro a 3 membros. Que fórmulas deves usar, respetivamente?',
+                options: [
+                    { text: '(I) <code class="font-mono text-[#38bdf8]">=COMBIN(10, 3)</code> e (II) <code class="font-mono text-[#38bdf8]">=PERMUT(10, 3)</code>', isCorrect: true },
+                    { text: '(I) <code class="font-mono text-[#38bdf8]">=PERMUT(10, 3)</code> e (II) <code class="font-mono text-[#38bdf8]">=COMBIN(10, 3)</code>', isCorrect: false },
+                    { text: '(I) <code class="font-mono text-[#38bdf8]">=COMBIN(10, 3)</code> e (II) <code class="font-mono text-[#38bdf8]">=COMBIN(10, 3)</code>', isCorrect: false },
+                    { text: '(I) <code class="font-mono text-[#38bdf8]">=PERMUT(3, 10)</code> e (II) <code class="font-mono text-[#38bdf8]">=COMBIN(3, 10)</code>', isCorrect: false }
+                ],
+                explanation: 'Em (I), escolher {Ana, Bruno, Carla} é o mesmo grupo que {Carla, Ana, Bruno}: a ordem não importa → <code class="font-mono text-[#38bdf8]">=COMBIN(10, 3) = 120</code>. Em (II), Ana como Líder e Bruno como Relator é diferente do inverso: a ordem/cargo importa → <code class="font-mono text-[#38bdf8]">=PERMUT(10, 3) = 720</code>.',
+                trap: 'Trocar COMBIN por PERMUT ou inverter a ordem dos argumentos no Excel (no Excel, o total number vem sempre primeiro e number_chosen em segundo).'
+            },
+            {
+                id: 8,
+                topicId: 'contagem',
+                label: 'COMBIN vs. PERMUT',
+                question: 'Numa final de ciência de dados com 6 equipas, vão ser atribuídos o 1.º, 2.º e 3.º lugares do pódio. Qual é a fórmula correta no Excel para saber quantos pódios distintos são possíveis e qual o respetivo resultado?',
+                options: [
+                    { text: '<code class="font-mono text-[#38bdf8]">=PERMUT(6, 3)</code> → 120 pódios', isCorrect: true },
+                    { text: '<code class="font-mono text-[#38bdf8]">=COMBIN(6, 3)</code> → 20 pódios', isCorrect: false },
+                    { text: '<code class="font-mono text-[#38bdf8]">=PERMUT(3, 6)</code> → #NUM!', isCorrect: false },
+                    { text: '<code class="font-mono text-[#38bdf8]">=COMBIN(6, 3)</code> → 120 pódios', isCorrect: false }
+                ],
+                explanation: 'Como 1.º, 2.º e 3.º lugares são posições distintas, a ordem importa. Usamos <code class="font-mono text-[#38bdf8]">=PERMUT(6, 3) = 6 × 5 × 4 = 120</code> pódios possíveis.',
+                trap: 'Usar COMBIN(6, 3) = 20, que apenas contaria quais 3 equipas sobem ao pódio sem distinguir quem ganha o ouro, a prata ou o bronze.'
+            },
+            {
+                id: 9,
+                topicId: 'contagem',
+                label: 'COMBIN vs. PERMUT',
+                question: 'Tens um dataset com 8 variáveis candidatas e queres testar todos os modelos possíveis com exatamente 2 variáveis (sabendo que o modelo com {idade, salário} é idêntico ao modelo com {salário, idade}). Quantos modelos distintos existem e que fórmula Excel o calcula?',
+                options: [
+                    { text: '<code class="font-mono text-[#38bdf8]">=COMBIN(8, 2)</code> → 28 modelos', isCorrect: true },
+                    { text: '<code class="font-mono text-[#38bdf8]">=PERMUT(8, 2)</code> → 56 modelos', isCorrect: false },
+                    { text: '<code class="font-mono text-[#38bdf8]">=COMBIN(8, 2)</code> → 56 modelos', isCorrect: false },
+                    { text: '<code class="font-mono text-[#38bdf8]">=PERMUT(2, 8)</code> → 28 modelos', isCorrect: false }
+                ],
+                explanation: 'Como a ordem das variáveis no conjunto não altera o modelo ({A, B} = {B, A}), trata-se de uma combinação: <code class="font-mono text-[#38bdf8]">=COMBIN(8, 2) = (8 × 7) / 2 = 28</code>.',
+                trap: 'Usar PERMUT(8, 2) = 56, duplicando cada par ao contar {idade, salário} e {salário, idade} como dois modelos diferentes.'
+            },
+
+            // --- TÓPICO 4: NORM.DIST & Z ---
+            {
+                id: 10,
+                topicId: 'normal',
+                label: 'NORM.DIST & Z',
+                question: 'O tempo de entrega de encomendas segue uma distribuição Normal com média μ = 40 min e desvio-padrão σ = 5 min. Que fórmula deves escrever no Excel para obter a probabilidade acumulada de uma encomenda demorar no máximo 48 minutos, P(X ≤ 48)?',
+                options: [
+                    { text: '<code class="font-mono text-[#38bdf8]">=NORM.DIST(48, 40, 5, TRUE)</code>', isCorrect: true },
+                    { text: '<code class="font-mono text-[#38bdf8]">=NORM.DIST(48, 40, 5, FALSE)</code>', isCorrect: false },
+                    { text: '<code class="font-mono text-[#38bdf8]">=1 - NORM.DIST(48, 40, 5, TRUE)</code>', isCorrect: false },
+                    { text: '<code class="font-mono text-[#38bdf8]">=NORM.DIST(48, 40, 25, TRUE)</code>', isCorrect: false }
+                ],
+                explanation: 'A sintaxe da função no Excel é <code class="font-mono text-[#38bdf8]">=NORM.DIST(x, mean, standard_dev, cumulative)</code>. Para probabilidade acumulada P(X ≤ x), o 4.º argumento tem de ser <code class="font-mono text-[#38bdf8]">TRUE</code> (ou 1) e o 3.º argumento é o desvio-padrão (5), nunca a variância (25).',
+                trap: 'Colocar FALSE no 4.º argumento (devolve a altura da função densidade de probabilidade em vez da área/probabilidade acumulada) ou passar a variância σ² = 25 em vez de σ = 5.'
+            },
+            {
+                id: 11,
+                topicId: 'normal',
+                label: 'NORM.DIST & Z',
+                question: 'As classificações de uma avaliação seguem uma distribuição Normal com média μ = 12 valores e desvio-padrão σ = 2 valores. Como escreves no Excel a probabilidade de um estudante obter nota superior a 15 valores, P(X > 15)?',
+                options: [
+                    { text: '<code class="font-mono text-[#38bdf8]">=1 - NORM.DIST(15, 12, 2, TRUE)</code>', isCorrect: true },
+                    { text: '<code class="font-mono text-[#38bdf8]">=NORM.DIST(15, 12, 2, TRUE)</code>', isCorrect: false },
+                    { text: '<code class="font-mono text-[#38bdf8]">=NORM.DIST(15, 12, 2, FALSE)</code>', isCorrect: false },
+                    { text: '<code class="font-mono text-[#38bdf8]">=NORM.DIST(-15, 12, 2, TRUE)</code>', isCorrect: false }
+                ],
+                explanation: 'A função <code class="font-mono text-[#38bdf8]">NORM.DIST(..., TRUE)</code> devolve sempre a área acumulada à esquerda: P(X ≤ 15). Para obter a cauda direita P(X > 15), aplica-se o complementar: <code class="font-mono text-[#38bdf8]">=1 - NORM.DIST(15, 12, 2, TRUE)</code>.',
+                trap: 'Usar =NORM.DIST(15, 12, 2, TRUE) diretamente, que calcula a probabilidade de ter nota menor ou igual a 15 (~93,3%) em vez de superior a 15 (~6,7%).'
+            },
+            {
+                id: 12,
+                topicId: 'normal',
+                label: 'NORM.DIST & Z',
+                question: 'Num processo industrial com média μ = 500 g e desvio-padrão σ = 20 g, uma embalagem pesa x = 470 g. Qual é o respetivo valor estandardizado Z e qual fórmula no Excel devolve a mesma probabilidade acumulada P(X ≤ 470) usando esse Z?',
+                options: [
+                    { text: 'Z = −1,5 e <code class="font-mono text-[#38bdf8]">=NORM.DIST(-1.5, 0, 1, TRUE)</code>', isCorrect: true },
+                    { text: 'Z = +1,5 e <code class="font-mono text-[#38bdf8]">=NORM.DIST(1.5, 0, 1, TRUE)</code>', isCorrect: false },
+                    { text: 'Z = −1,5 e <code class="font-mono text-[#38bdf8]">=NORM.DIST(-1.5, 0, 1, FALSE)</code>', isCorrect: false },
+                    { text: 'Z = −0,75 e <code class="font-mono text-[#38bdf8]">=NORM.DIST(-0.75, 500, 20, TRUE)</code>', isCorrect: false }
+                ],
+                explanation: 'Calcula-se <code class="font-mono text-[#38bdf8]">Z = (x − μ) / σ = (470 − 500) / 20 = −30 / 20 = −1,5</code> (está 1,5 desvios-padrão abaixo da média). Na Normal Padrão (média 0, desvio-padrão 1), a probabilidade acumulada escreve-se <code class="font-mono text-[#38bdf8]">=NORM.DIST(-1.5, 0, 1, TRUE)</code>.',
+                trap: 'Inverter a subtração para (μ − x) / σ obtendo Z = +1,5 positivo para um valor que está abaixo da média, ou usar FALSE no argumento cumulative.'
+            }
+        ];
+
+        // Os 4 itens exatos da checklist "Já sei fazer?" da imagem do utilizador
+        const CHECKLIST_ITEMS = [
+            {
+                topicId: 'soma',
+                text: 'Aplico a regra da soma P(A ∪ B) = P(A) + P(B) − P(A ∩ B).'
+            },
+            {
+                topicId: 'diagnostico',
+                text: 'Resolvo um problema de teste diagnóstico com a técnica da população de 10 000 pessoas.'
+            },
+            {
+                topicId: 'contagem',
+                text: 'Decido se a ordem importa e escolho entre COMBIN e PERMUT.'
+            },
+            {
+                topicId: 'normal',
+                text: 'Escrevo NORM.DIST para uma probabilidade acumulada e calculo o Z.'
+            }
+        ];
+
+        // Estado Global
+        const state = {
+            selectedTopic: 'all',
+            shuffle: false,
+            activeQuestions: [],
+            currentIndex: 0,
+            currentShuffledOptions: [],
+            isAnswered: false,
+            history: [] // { question, isCorrect }
+        };
+
+        // Referências DOM
+        const els = {
+            scoreCount: document.getElementById('score-count'),
+            answeredTotal: document.getElementById('answered-total'),
+            toggleCalcBtn: document.getElementById('toggle-calc-btn'),
+            closeCalcBtn: document.getElementById('close-calc-btn'),
+            calcDrawer: document.getElementById('calc-drawer'),
+            controlsBar: document.getElementById('controls-bar'),
+            topicFilters: document.getElementById('topic-filters'),
+            shuffleToggle: document.getElementById('shuffle-toggle'),
+            shuffleLabel: document.getElementById('shuffle-label'),
+            quizView: document.getElementById('quiz-view'),
+            resultsView: document.getElementById('results-view'),
+            questionCounter: document.getElementById('question-counter'),
+            topicTag: document.getElementById('topic-tag'),
+            progressBar: document.getElementById('progress-bar'),
+            questionText: document.getElementById('question-text'),
+            optionsContainer: document.getElementById('options-container'),
+            feedbackBox: document.getElementById('feedback-box'),
+            feedbackIcon: document.getElementById('feedback-icon'),
+            feedbackTitle: document.getElementById('feedback-title'),
+            feedbackExplanation: document.getElementById('feedback-explanation'),
+            feedbackTrap: document.getElementById('feedback-trap'),
+            hintStatus: document.getElementById('hint-status'),
+            nextBtn: document.getElementById('next-btn'),
+            nextBtnText: document.getElementById('next-btn-text'),
+            // Resultados
+            finalPercentage: document.getElementById('final-percentage'),
+            finalFraction: document.getElementById('final-fraction'),
+            resultSubtitle: document.getElementById('result-subtitle'),
+            checklistSummary: document.getElementById('checklist-summary'),
+            retryMissedBtn: document.getElementById('retry-missed-btn'),
+            retryMissedLabel: document.getElementById('retry-missed-label'),
+            restartAllBtn: document.getElementById('restart-all-btn')
+        };
+
+        // --- CALCULADORA & TABELA 10 000 ---
+        function formatPtNumber(num, decimals = 0) {
+            if (!Number.isFinite(num)) return '—';
+            const fixed = decimals > 0 ? num.toFixed(decimals).replace(/\.?0+$/, '') : Math.round(num).toString();
+            const parts = fixed.split('.');
+            parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+            return parts.join(',');
+        }
+
+        // Tab A: Tabela 10 000
+        function updateTable10k() {
+            const prev = Math.max(0, Math.min(100, parseFloat(document.getElementById('inp-prev').value) || 0)) / 100;
+            const sens = Math.max(0, Math.min(100, parseFloat(document.getElementById('inp-sens').value) || 0)) / 100;
+            const spec = Math.max(0, Math.min(100, parseFloat(document.getElementById('inp-spec').value) || 0)) / 100;
+
+            const N = 10000;
+            const doentes = N * prev;
+            const saudaveis = N - doentes;
+            const vp = doentes * sens;
+            const fn = doentes - vp;
+            const vn = saudaveis * spec;
+            const fp = saudaveis - vn;
+            const totPos = vp + fp;
+            const totNeg = fn + vn;
+            const vpp = totPos > 0 ? (vp / totPos) * 100 : 0;
+
+            const dec = Number.isInteger(vp) && Number.isInteger(fp) ? 0 : 1;
+
+            document.getElementById('t10k-doentes').textContent = formatPtNumber(doentes, dec);
+            document.getElementById('t10k-saudaveis').textContent = formatPtNumber(saudaveis, dec);
+            document.getElementById('t10k-vp').textContent = formatPtNumber(vp, dec);
+            document.getElementById('t10k-fn').textContent = formatPtNumber(fn, dec);
+            document.getElementById('t10k-fp').textContent = formatPtNumber(fp, dec);
+            document.getElementById('t10k-vn').textContent = formatPtNumber(vn, dec);
+            document.getElementById('t10k-tot-pos').textContent = formatPtNumber(totPos, dec);
+            document.getElementById('t10k-tot-neg').textContent = formatPtNumber(totNeg, dec);
+
+            const vppStr = vpp.toFixed(2).replace('.', ',');
+            document.getElementById('t10k-vpp').textContent = `${vppStr}% (${formatPtNumber(vp, dec)} / ${formatPtNumber(totPos, dec)})`;
+        }
+
+        // Tab B: COMBIN & PERMUT
+        function factorial(n) {
+            if (n < 0 || !Number.isInteger(n)) return NaN;
+            if (n > 170) return Infinity;
+            let res = 1;
+            for (let i = 2; i <= n; i++) res *= i;
+            return res;
+        }
+
+        function nPr(n, k) {
+            if (n < 0 || k < 0 || k > n || !Number.isInteger(n) || !Number.isInteger(k)) return NaN;
+            let res = 1;
+            for (let i = 0; i < k; i++) res *= (n - i);
+            return res;
+        }
+
+        function nCr(n, k) {
+            if (n < 0 || k < 0 || k > n || !Number.isInteger(n) || !Number.isInteger(k)) return NaN;
+            if (k > n - k) k = n - k;
+            let res = 1;
+            for (let i = 1; i <= k; i++) {
+                res = (res * (n - i + 1)) / i;
+            }
+            return Math.round(res);
+        }
+
+        function formatBigResult(val) {
+            if (Number.isNaN(val)) return '#NUM!';
+            if (!Number.isFinite(val)) return '∞ (Excede limite)';
+            if (val >= 1e12) return val.toExponential(4).replace('.', ',');
+            return formatPtNumber(val, 0);
+        }
+
+        function updateCombinPermut() {
+            const n = parseInt(document.getElementById('inp-n').value, 10);
+            const k = parseInt(document.getElementById('inp-k').value, 10);
+
+            const nDisplay = Number.isNaN(n) ? 0 : n;
+            const kDisplay = Number.isNaN(k) ? 0 : k;
+
+            document.getElementById('lbl-combin').textContent = `=COMBIN(${nDisplay}, ${kDisplay})`;
+            document.getElementById('lbl-permut').textContent = `=PERMUT(${nDisplay}, ${kDisplay})`;
+
+            document.getElementById('res-fact').textContent = formatBigResult(factorial(nDisplay));
+            document.getElementById('res-combin').textContent = formatBigResult(nCr(nDisplay, kDisplay));
+            document.getElementById('res-permut').textContent = formatBigResult(nPr(nDisplay, kDisplay));
+        }
+
+        // Tab C: Z-Score & CDF Normal (aproximação de Abramowitz & Stegun)
+        function normalCDF(z) {
+            const sign = z < 0 ? -1 : 1;
+            const x = Math.abs(z) / Math.sqrt(2);
+            const t = 1 / (1 + 0.3275911 * x);
+            const a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741, a4 = -1.453152027, a5 = 1.061405429;
+            const erf = 1 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
+            return 0.5 * (1 + sign * erf);
+        }
+
+        function updateZScore() {
+            const x = parseFloat(document.getElementById('inp-x').value);
+            const mu = parseFloat(document.getElementById('inp-mu').value);
+            const sigma = parseFloat(document.getElementById('inp-sigma').value);
+
+            const resZEl = document.getElementById('res-z');
+            const resProbEl = document.getElementById('res-norm-prob');
+            const resFormulaEl = document.getElementById('res-excel-formula');
+
+            if (Number.isNaN(x) || Number.isNaN(mu) || Number.isNaN(sigma) || sigma <= 0) {
+                resZEl.textContent = '#DIV/0!';
+                resProbEl.textContent = 'σ deve ser > 0';
+                return;
+            }
+
+            const z = (x - mu) / sigma;
+            const prob = normalCDF(z);
+            const zSign = z > 0 ? '+' : '';
+
+            resZEl.textContent = `${zSign}${z.toFixed(2).replace('.', ',')}`;
+            resProbEl.textContent = `${(prob * 100).toFixed(2).replace('.', ',')}% (${prob.toFixed(4).replace('.', ',')})`;
+            resFormulaEl.textContent = `=NORM.DIST(${x}, ${mu}, ${sigma}, TRUE)`;
+        }
+
+        // Eventos da Calculadora Drawer e Tabs
+        els.toggleCalcBtn.addEventListener('click', () => {
+            const isHidden = els.calcDrawer.classList.toggle('hidden');
+            els.toggleCalcBtn.setAttribute('aria-expanded', String(!isHidden));
+        });
+        els.closeCalcBtn.addEventListener('click', () => {
+            els.calcDrawer.classList.add('hidden');
+            els.toggleCalcBtn.setAttribute('aria-expanded', 'false');
+        });
+
+        document.querySelectorAll('.calc-tab').forEach(tabBtn => {
+            tabBtn.addEventListener('click', () => {
+                document.querySelectorAll('.calc-tab').forEach(b => {
+                    b.className = 'calc-tab py-1.5 px-2 rounded-lg text-slate-400 hover:text-white transition-all';
+                });
+                tabBtn.className = 'calc-tab active py-1.5 px-2 rounded-lg bg-[#38bdf8] text-[#0b0f19] transition-all';
+
+                document.querySelectorAll('.calc-panel').forEach(p => p.classList.add('hidden'));
+                document.getElementById(tabBtn.dataset.tab).classList.remove('hidden');
+            });
+        });
+
+        ['inp-prev', 'inp-sens', 'inp-spec'].forEach(id => {
+            document.getElementById(id).addEventListener('input', updateTable10k);
+        });
+        ['inp-n', 'inp-k'].forEach(id => {
+            document.getElementById(id).addEventListener('input', updateCombinPermut);
+        });
+        ['inp-x', 'inp-mu', 'inp-sigma'].forEach(id => {
+            document.getElementById(id).addEventListener('input', updateZScore);
+        });
+
+        // Copiar fórmula Excel com fallback compatível com iframe
+        document.getElementById('copy-formula-btn').addEventListener('click', () => {
+            const formulaText = document.getElementById('res-excel-formula').textContent;
+            const tempInput = document.createElement('input');
+            tempInput.value = formulaText;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+
+            const btn = document.getElementById('copy-formula-btn');
+            btn.textContent = 'Copiado ✓';
+            btn.classList.add('text-[#10b981]');
+            setTimeout(() => {
+                btn.textContent = 'Copiar';
+                btn.classList.remove('text-[#10b981]');
+            }, 1400);
+        });
+
+        // --- MECÂNICA DO QUIZ ---
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function startSession(customQuestions = null) {
+            let pool;
+            if (customQuestions) {
+                pool = [...customQuestions];
+            } else if (state.selectedTopic === 'all') {
+                pool = [...QUESTIONS_DB];
+            } else {
+                pool = QUESTIONS_DB.filter(q => q.topicId === state.selectedTopic);
+            }
+
+            if (state.shuffle) {
+                pool = shuffleArray(pool);
+            }
+
+            state.activeQuestions = pool;
+            state.currentIndex = 0;
+            state.isAnswered = false;
+            state.history = [];
+
+            els.resultsView.classList.add('hidden');
+            els.quizView.classList.remove('hidden');
+            els.controlsBar.classList.remove('hidden');
+
+            updateTopScore();
+            renderQuestion();
+        }
+
+        function updateTopScore() {
+            const correctCount = state.history.filter(h => h.isCorrect).length;
+            els.scoreCount.textContent = correctCount;
+            els.answeredTotal.textContent = state.history.length;
+        }
+
+        function renderQuestion() {
+            const q = state.activeQuestions[state.currentIndex];
+            const total = state.activeQuestions.length;
+            state.isAnswered = false;
+
+            // Baralhar ordem das 4 opções para evitar padrões fixos
+            state.currentShuffledOptions = shuffleArray(q.options);
+
+            els.questionCounter.textContent = `Pergunta ${state.currentIndex + 1} de ${total}`;
+            els.topicTag.textContent = q.label;
+            const pct = ((state.currentIndex + 1) / total) * 100;
+            els.progressBar.style.width = `${pct}%`;
+
+            els.questionText.innerHTML = q.question;
+
+            els.feedbackBox.classList.add('hidden');
+            els.hintStatus.textContent = 'Seleciona uma opção para validar.';
+            els.nextBtn.disabled = true;
+            els.nextBtn.className = 'px-5 py-2.5 rounded-xl font-semibold text-sm transition-all flex items-center gap-2 bg-[#1e293b] text-slate-500 cursor-not-allowed';
+            els.nextBtnText.textContent = (state.currentIndex === total - 1) ? 'Ver relatório final' : 'Próxima pergunta →';
+
+            const letters = ['A', 'B', 'C', 'D'];
+            els.optionsContainer.innerHTML = '';
+
+            state.currentShuffledOptions.forEach((optObj, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.dataset.index = idx;
+                btn.className = 'option-card w-full text-left p-4 rounded-xl border border-[#334155] bg-[#1e293b]/55 hover:bg-[#1e293b] hover:border-[#38bdf8]/60 transition-all flex items-start gap-3.5 group focus:outline-none focus:ring-2 focus:ring-[#38bdf8]/40';
+                btn.innerHTML = `
+                    <span class="option-letter w-7 h-7 rounded-lg bg-[#0b0f19] border border-[#334155] text-slate-300 group-hover:border-[#38bdf8] group-hover:text-[#38bdf8] font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 transition-colors">
+                        ${letters[idx]}
+                    </span>
+                    <span class="text-sm sm:text-[15px] text-slate-100 leading-snug flex-1">${optObj.text}</span>
+                `;
+                btn.addEventListener('click', () => handleSelectOption(idx));
+                els.optionsContainer.appendChild(btn);
+            });
+        }
+
+        function handleSelectOption(chosenIdx) {
+            if (state.isAnswered) return;
+            state.isAnswered = true;
+
+            const q = state.activeQuestions[state.currentIndex];
+            const chosenObj = state.currentShuffledOptions[chosenIdx];
+            const isCorrect = chosenObj.isCorrect;
+
+            state.history.push({
+                question: q,
+                isCorrect
+            });
+
+            updateTopScore();
+
+            // Destacar opção selecionada e opção correta
+            const optionBtns = els.optionsContainer.querySelectorAll('.option-card');
+            optionBtns.forEach((btn, idx) => {
+                btn.disabled = true;
+                btn.classList.remove('hover:bg-[#1e293b]', 'hover:border-[#38bdf8]/60');
+                const opt = state.currentShuffledOptions[idx];
+                const letterSpan = btn.querySelector('.option-letter');
+
+                if (opt.isCorrect) {
+                    btn.classList.remove('border-[#334155]', 'bg-[#1e293b]/55');
+                    btn.classList.add('border-[#10b981]', 'bg-[#10b981]/10');
+                    letterSpan.classList.remove('bg-[#0b0f19]', 'border-[#334155]', 'text-slate-300');
+                    letterSpan.classList.add('bg-[#10b981]', 'border-[#10b981]', 'text-[#0b0f19]');
+                    letterSpan.textContent = '✓';
+                } else if (idx === chosenIdx && !isCorrect) {
+                    btn.classList.remove('border-[#334155]', 'bg-[#1e293b]/55');
+                    btn.classList.add('border-[#f43f5e]', 'bg-[#f43f5e]/10');
+                    letterSpan.classList.remove('bg-[#0b0f19]', 'border-[#334155]', 'text-slate-300');
+                    letterSpan.classList.add('bg-[#f43f5e]', 'border-[#f43f5e]', 'text-white');
+                    letterSpan.textContent = '✕';
+                } else {
+                    btn.classList.add('opacity-45');
+                }
+            });
+
+            // Revelar cartão de explicação e armadilha
+            els.feedbackBox.classList.remove('hidden', 'border-[#10b981]/40', 'bg-[#10b981]/10', 'border-[#f43f5e]/40', 'bg-[#f43f5e]/10');
+            els.feedbackIcon.classList.remove('bg-[#10b981]/20', 'text-[#10b981]', 'bg-[#f43f5e]/20', 'text-[#f43f5e]');
+
+            if (isCorrect) {
+                els.feedbackBox.classList.add('border-[#10b981]/40', 'bg-[#10b981]/10');
+                els.feedbackIcon.classList.add('bg-[#10b981]/20', 'text-[#10b981]');
+                els.feedbackIcon.textContent = '✓';
+                els.feedbackTitle.textContent = 'Correto!';
+                els.feedbackTitle.className = 'font-bold text-sm sm:text-base text-[#10b981]';
+            } else {
+                els.feedbackBox.classList.add('border-[#f43f5e]/40', 'bg-[#f43f5e]/10');
+                els.feedbackIcon.classList.add('bg-[#f43f5e]/20', 'text-[#f43f5e]');
+                els.feedbackIcon.textContent = '!';
+                els.feedbackTitle.textContent = 'Incorreto — atenção à armadilha!';
+                els.feedbackTitle.className = 'font-bold text-sm sm:text-base text-[#f43f5e]';
+            }
+
+            els.feedbackExplanation.innerHTML = q.explanation;
+            els.feedbackTrap.innerHTML = q.trap;
+
+            // Ativar botão seguinte
+            els.hintStatus.textContent = 'Lê a resolução e prime Enter ou → para avançar.';
+            els.nextBtn.disabled = false;
+            els.nextBtn.className = 'px-5 py-2.5 rounded-xl font-bold text-sm transition-all flex items-center gap-2 bg-[#38bdf8] hover:bg-sky-300 text-[#0b0f19] shadow-lg cursor-pointer';
+        }
+
+        function handleNext() {
+            if (!state.isAnswered) return;
+            if (state.currentIndex < state.activeQuestions.length - 1) {
+                state.currentIndex += 1;
+                renderQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            els.quizView.classList.add('hidden');
+            els.controlsBar.classList.add('hidden');
+            els.resultsView.classList.remove('hidden');
+
+            const total = state.history.length;
+            const correct = state.history.filter(h => h.isCorrect).length;
+            const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+
+            els.finalPercentage.textContent = `${pct}%`;
+            els.finalFraction.textContent = `${correct}/${total}`;
+
+            if (pct >= 85) {
+                els.resultSubtitle.textContent = 'Domínio excelente do Módulo 4! Estás pronto para resolver qualquer exercício de exame.';
+            } else if (pct >= 65) {
+                els.resultSubtitle.textContent = 'Bom desempenho, mas há algumas armadilhas para afinar. Confere os tópicos a âmbar abaixo.';
+            } else {
+                els.resultSubtitle.textContent = 'Vale a pena rever a regra da soma, a tabela dos 10 000 e as funções do Excel antes de repetir.';
+            }
+
+            // Construir checklist interativa "Já sei fazer?"
+            els.checklistSummary.innerHTML = '';
+            CHECKLIST_ITEMS.forEach(item => {
+                const attempts = state.history.filter(h => h.question.topicId === item.topicId);
+                const topicCorrect = attempts.filter(h => h.isCorrect).length;
+                const topicTotal = attempts.length;
+
+                // Verde se ≥ 2/3 (ou 100% se filtrado para menos de 3 questões)
+                const isMastered = topicTotal > 0 && (
+                    topicTotal >= 3 ? topicCorrect >= 2 : topicCorrect === topicTotal
+                );
+
+                let badgeHtml = '';
+                let rowClasses = '';
+
+                if (topicTotal === 0) {
+                    badgeHtml = `<span class="text-xs font-mono px-2.5 py-1 rounded-md bg-[#1e293b] border border-[#334155] text-slate-400">Não testado</span>`;
+                    rowClasses = 'border-[#334155] bg-[#1e293b]/40 text-slate-400';
+                } else if (isMastered) {
+                    badgeHtml = `<span class="text-xs font-mono px-2.5 py-1 rounded-md bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/35 font-semibold">✓ ${topicCorrect}/${topicTotal}</span>`;
+                    rowClasses = 'border-[#10b981]/45 bg-[#10b981]/10 text-white';
+                } else {
+                    badgeHtml = `<span class="text-xs font-mono px-2.5 py-1 rounded-md bg-[#f59e0b]/15 text-[#f59e0b] border border-[#f59e0b]/35 font-semibold">⚠️ ${topicCorrect}/${topicTotal} · Rever</span>`;
+                    rowClasses = 'border-[#f59e0b]/45 bg-[#f59e0b]/10 text-slate-100';
+                }
+
+                const label = document.createElement('label');
+                label.className = `p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer transition-all hover:brightness-110 ${rowClasses}`;
+                label.innerHTML = `
+                    <div class="flex items-start sm:items-center gap-3">
+                        <input type="checkbox" ${isMastered ? 'checked' : ''} class="w-4 h-4 mt-0.5 sm:mt-0 rounded accent-[#10b981] bg-[#0b0f19] border-[#334155] cursor-pointer shrink-0">
+                        <span class="text-sm font-medium leading-snug">${item.text}</span>
+                    </div>
+                    <div class="self-end sm:self-auto shrink-0">${badgeHtml}</div>
+                `;
+                els.checklistSummary.appendChild(label);
+            });
+
+            // Botão "Repetir apenas as que errei"
+            const missed = state.history.filter(h => !h.isCorrect).map(h => h.question);
+            if (missed.length > 0) {
+                els.retryMissedBtn.classList.remove('hidden');
+                els.retryMissedLabel.textContent = `Repetir apenas as que errei (${missed.length})`;
+                els.retryMissedBtn.onclick = () => startSession(missed);
+            } else {
+                els.retryMissedBtn.classList.add('hidden');
+            }
+        }
+
+        // Eventos dos Filtros de Tópico
+        els.topicFilters.addEventListener('click', (e) => {
+            const btn = e.target.closest('.topic-btn');
+            if (!btn) return;
+
+            state.selectedTopic = btn.dataset.topic;
+
+            els.topicFilters.querySelectorAll('.topic-btn').forEach(b => {
+                b.className = 'topic-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-[#111827] text-slate-300 border border-[#334155] hover:border-[#38bdf8]/50 hover:text-white';
+            });
+            btn.className = 'topic-btn active px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-[#38bdf8] text-[#0b0f19] shadow-sm';
+
+            startSession();
+        });
+
+        // Botão Baralhar
+        els.shuffleToggle.addEventListener('click', () => {
+            state.shuffle = !state.shuffle;
+            if (state.shuffle) {
+                els.shuffleLabel.textContent = 'Baralhar: On';
+                els.shuffleToggle.classList.add('border-[#38bdf8]', 'text-[#38bdf8]', 'bg-[#38bdf8]/10');
+            } else {
+                els.shuffleLabel.textContent = 'Baralhar';
+                els.shuffleToggle.classList.remove('border-[#38bdf8]', 'text-[#38bdf8]', 'bg-[#38bdf8]/10');
+            }
+            startSession();
+        });
+
+        // Navegação e Reinício
+        els.nextBtn.addEventListener('click', handleNext);
+        els.restartAllBtn.addEventListener('click', () => startSession());
+
+        // Atalhos de Teclado (A–D ou 1–4 para responder; Enter ou ArrowRight para avançar)
+        document.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+            if (els.quizView.classList.contains('hidden')) return;
+
+            const key = e.key.toUpperCase();
+            const map = { 'A': 0, '1': 0, 'B': 1, '2': 1, 'C': 2, '3': 2, 'D': 3, '4': 3 };
+
+            if (key in map && !state.isAnswered) {
+                e.preventDefault();
+                handleSelectOption(map[key]);
+            } else if ((e.key === 'Enter' || e.key === 'ArrowRight') && state.isAnswered) {
+                e.preventDefault();
+                handleNext();
+            }
+        });
+
+        // Inicialização
+        window.addEventListener('DOMContentLoaded', () => {
+            updateTable10k();
+            updateCombinPermut();
+            updateZScore();
+            startSession();
+        });
+    </script>
+</body>
+</html>
