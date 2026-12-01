@@ -379,6 +379,13 @@
         // Hook direto ao localStorage do iframe (mesma origem) + polling leve de segurança
         els.frame.addEventListener('load', function () {
           try {
+            const doc = els.frame.contentDocument;
+            if (doc) {
+              doc.querySelectorAll("button, a").forEach(function (el) {
+                const txt = (el.textContent || "").replace(/[←→❮❯]/g, "").trim().toLowerCase();
+                if (txt === "voltar") el.style.display = "none";
+              });
+            }
             const w = els.frame.contentWindow;
             if (w && w.Storage && w.Storage.prototype && !w.__portalHooked) {
               w.__portalHooked = true;
