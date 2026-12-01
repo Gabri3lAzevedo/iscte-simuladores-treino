@@ -196,7 +196,7 @@ Deno.serve(async (req: Request) => {
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const ghPat = Deno.env.get("GH_PAT");
     const ghOwner = Deno.env.get("GH_OWNER") || "Gabri3lAzevedo";
-    const ghRepo = Deno.env.get("GH_REPO") || "iscte-simuladores-treino";
+    const ghRepo = Deno.env.get("GH_REPO") || "ltdia-hub";
     const ghBranch = Deno.env.get("GH_BRANCH") || "main";
 
     if (!supabaseUrl || !serviceRoleKey) {

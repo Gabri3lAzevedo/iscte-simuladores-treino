@@ -1,5 +1,5 @@
 -- ============================================================================
--- Simuladores LTDIA · ISCTE-Sintra
+-- LTDIA Hub · ISCTE-Sintra
 -- Schema PostgreSQL + Autenticação Estilo Netflix + RLS + Moderação (Supabase)
 -- ============================================================================
 
