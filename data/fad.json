@@ -19,7 +19,7 @@
     "tipo": "Treino",
     "autor": "Luís",
     "authorId": "a1fb0d7b-86b5-4aec-b902-3ce106cd6943",
-    "numPerguntas": 0,
+    "numPerguntas": 18,
     "caminho": "simuladores/fad/teste1/Treino_extra_de_Analise_de_Dados.html",
     "storageKey": "sim_fad_treino-extra-de-analise-de-dados",
     "suportaDarkMode": false
@@ -32,7 +32,7 @@
     "tipo": "Treino",
     "autor": "Luís",
     "authorId": "a1fb0d7b-86b5-4aec-b902-3ce106cd6943",
-    "numPerguntas": 0,
+    "numPerguntas": 12,
     "caminho": "simuladores/fad/teste1/diagn_stico_crisp_dm_m_dulo_2.html",
     "storageKey": "sim_fad_diagn-stico-crisp-dm-m-dulo-2",
     "suportaDarkMode": false
@@ -45,7 +45,7 @@
     "tipo": "Treino",
     "autor": "Luís",
     "authorId": "a1fb0d7b-86b5-4aec-b902-3ce106cd6943",
-    "numPerguntas": 0,
+    "numPerguntas": 16,
     "caminho": "simuladores/fad/teste1/diagn_stico_excel_an_lise_de_dados.html",
     "storageKey": "sim_fad_diagn-stico-excel-an-lise-de-dados",
     "suportaDarkMode": false
@@ -58,7 +58,7 @@
     "tipo": "Treino",
     "autor": "Luís",
     "authorId": "a1fb0d7b-86b5-4aec-b902-3ce106cd6943",
-    "numPerguntas": 0,
+    "numPerguntas": 12,
     "caminho": "simuladores/fad/teste1/diagn_stico_interativo_an_lise_de_dados.html",
     "storageKey": "sim_fad_diagn-stico-interativo-an-lise-de-dados",
     "suportaDarkMode": false
@@ -71,7 +71,7 @@
     "tipo": "Treino",
     "autor": "Luís",
     "authorId": "a1fb0d7b-86b5-4aec-b902-3ce106cd6943",
-    "numPerguntas": 0,
+    "numPerguntas": 15,
     "caminho": "simuladores/fad/teste1/diagn_stico_m_dulo_3_estat_stica_descritiva_outliers.html",
     "storageKey": "sim_fad_diagn-stico-m-dulo-3-estat-stica-descritiva-outliers",
     "suportaDarkMode": false
@@ -84,7 +84,7 @@
     "tipo": "Treino",
     "autor": "Luís",
     "authorId": "a1fb0d7b-86b5-4aec-b902-3ce106cd6943",
-    "numPerguntas": 0,
+    "numPerguntas": 12,
     "caminho": "simuladores/fad/teste1/diagn_stico_m_dulo_4_probabilidades_excel.html",
     "storageKey": "sim_fad_diagn-stico-m-dulo-4-probabilidades-excel",
     "suportaDarkMode": false
@@ -97,7 +97,7 @@
     "tipo": "Treino",
     "autor": "Luís",
     "authorId": "a1fb0d7b-86b5-4aec-b902-3ce106cd6943",
-    "numPerguntas": 0,
+    "numPerguntas": 12,
     "caminho": "simuladores/fad/teste1/diagn_stico_m_dulo_5_correla_o_regress_o_linear.html",
     "storageKey": "sim_fad_diagn-stico-m-dulo-5-correla-o-regress-o-linear",
     "suportaDarkMode": false

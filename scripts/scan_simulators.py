@@ -140,7 +140,11 @@ def extract_metadata(html_path: Path, uc: str, teste_folder: str) -> dict:
                 num_perguntas = int(title_num_match.group(1))
             else:
                 ans_matches = re.findall(r'(?:"ans"|"correct")\s*:', content)
-                num_perguntas = len(ans_matches)
+                if ans_matches:
+                    num_perguntas = len(ans_matches)
+                else:
+                    opt_matches = re.findall(r'\boptions\s*:\s*\[', content)
+                    num_perguntas = len(opt_matches)
 
     suporta_dark_mode = "moodle_sim_dark_mode" in content
     teste = format_teste(teste_folder)

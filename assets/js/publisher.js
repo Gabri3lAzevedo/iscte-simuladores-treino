@@ -111,7 +111,12 @@
           numPerguntas = parseInt(titleNum[1], 10);
         } else {
           const ansMatches = htmlText.match(/(?:"ans"|"correct")\s*:/g);
-          numPerguntas = ansMatches ? ansMatches.length : 0;
+          if (ansMatches && ansMatches.length > 0) {
+            numPerguntas = ansMatches.length;
+          } else {
+            const optMatches = htmlText.match(/\boptions\s*:\s*\[/g);
+            numPerguntas = optMatches ? optMatches.length : 0;
+          }
         }
       }
     }

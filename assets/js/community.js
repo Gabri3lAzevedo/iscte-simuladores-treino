@@ -227,7 +227,7 @@
            data-chat-ref-id="${escapeHtml(ref.id)}"
            title="Ir para ${escapeHtml(ref.s)} · ${escapeHtml(ref.n)}">
         <div class="chat-ref-top">
-          <span class="badge ${meta.badgeCls}">${meta.icon} ${meta.label}${ptsSuffix}</span>
+          <span class="badge ${meta.badgeCls}">${meta.icon} ${meta.label}</span>
           <span class="comm-course-tag">${escapeHtml(ref.s)}</span>
         </div>
         <div class="chat-ref-bottom">
@@ -808,7 +808,7 @@
               ${buildAvatarHtml(prof, 'profile-avatar-sm')}
               <div class="notif-item-body">
                 <div class="notif-item-top">
-                  <span class="badge ${meta.badgeCls}">${meta.icon} ${meta.label}</span>
+                  <span class="badge ${meta.badgeCls}">${meta.icon} ${meta.label}${ptsSuffix}</span>
                   ${it.course_sigla ? `<span class="comm-course-tag">${escapeHtml(it.course_sigla)}</span>` : ''}
                   <span class="comm-time">${escapeHtml(formatRelativeTime(it.created_at))}</span>
                 </div>
@@ -1174,6 +1174,20 @@
         renderChatMessagesOnly(false);
       } catch (err) {
         if (state.ctx && state.ctx.showToast) state.ctx.showToast(err.message || 'Erro ao apagar mensagem.');
+      }
+    });
+
+    msgBox.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const refCard = e.target.closest('.chat-ref-card[data-chat-ref-id]');
+      if (!refCard || e.target.closest('.chat-ref-launch')) return;
+      e.preventDefault();
+      if (state.ctx && typeof state.ctx.onOpenRef === 'function') {
+        state.ctx.onOpenRef({
+          c: refCard.getAttribute('data-chat-ref-course'),
+          sec: refCard.getAttribute('data-chat-ref-section'),
+          id: refCard.getAttribute('data-chat-ref-id'),
+        });
       }
     });
 

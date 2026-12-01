@@ -33,7 +33,7 @@
     accent: 'blue',            // preset id ou 'custom'
     customAccent: '#2563eb',   // hex livre quando accent === 'custom'
     fontScale: 'normal',       // 'small' | 'normal' | 'large'
-    fontFamily: 'system',      // 'system' | 'clean' | 'serif' | 'mono'
+    fontFamily: 'system',      // 'system' | 'serif' | 'mono'
     contentWidth: 'normal',    // 'normal' | 'wide' | 'full'
     radius: 'normal',          // 'sharp' | 'normal' | 'round'
     reduceMotion: false,
@@ -437,6 +437,11 @@
         if (!window.confirm('Repor todas as preferências visuais e de listas para os valores originais?')) return;
         resetPrefs(onChange);
         renderPrefsModal(container, onChange, actions);
+        return;
+      }
+
+      if (e.target.closest('#pref-delete-account-btn') && typeof act.onDeleteMyProfile === 'function') {
+        act.onDeleteMyProfile();
       }
     };
 

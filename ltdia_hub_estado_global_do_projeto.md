@@ -1,156 +1,110 @@
 # LTDIA Hub — Estado Global do Projeto & Especificação Técnica
 
-> **Versão Atual:** `v1.2`  
+> **Versão Atual:** `v2.0`  
 > **Última Atualização:** 1 de Dezembro de 2026  
-> **Finalidade deste documento:** Servir como fonte única de verdade sobre a arquitetura, funcionalidades ativas, modelo de base de dados (Supabase), Edge Functions, workflows CI/CD, chaves de persistência e histórico de versões do **LTDIA Hub**. Qualquer programador ou agente de IA pode consultar este ficheiro para compreender o estado completo do projeto sem inspecionar todo o código-fonte.
+> **Finalidade deste documento:** Fonte única de verdade sobre a arquitetura, funcionalidades ativas, modelo de base de dados (Supabase), Edge Functions, workflows CI/CD, chaves de persistência e histórico de versões do **LTDIA Hub**.
 
 ---
 
 ## 1. Visão Geral & Contexto
 
-O **LTDIA Hub** é um portal académico colaborativo para a turma da Licenciatura em Tecnologias Digitais e Inteligência Artificial (**LTDIA**) no **ISCTE-Sintra**, reunindo simuladores de treino interativos, exames cronometrados, PowerPoints, resumos, progresso sincronizado na nuvem, pódio e ferramentas de moderação.
+O **LTDIA Hub** é um portal académico colaborativo para a Licenciatura em Tecnologias Digitais e Inteligência Artificial (**LTDIA**) no **ISCTE-Sintra**, reunindo PowerPoints, Resumos, Testes de Treino, Exames cronometrados, Pódio de Contribuidores, Novidades Recentes, Mini-Chat em tempo real e Painel de Moderação.
 
 - **URL de Produção (GitHub Pages):** `https://gabri3lazevedo.github.io/ltdia-hub/`
 - **Repositório GitHub:** `https://github.com/Gabri3lAzevedo/ltdia-hub`
 - **Diretório Local (CachyOS Linux):** `/home/gabriel/OneDrive/!Iscte Sintra/zExtra e Projetos (uni)/iscte-simuladores-treino/`
-- **Ambiente Operacional:** CachyOS (Arch Linux, KDE Plasma Wayland, Fish Shell) com publicação rápida via função Fish `pub-sim "mensagem"`.
-- **Filosofia do Stack:**
-  - **Frontend:** HTML5 semântico, CSS3 moderno (tokens claro/escuro + múltiplos temas) e Vanilla JavaScript modular (zero frameworks, zero build step).
-  - **Backend (BaaS):** **Supabase** (PostgreSQL + Auth + Row Level Security + Storage privado + Edge Functions em Deno/TypeScript), plano gratuito (500 MB Postgres, 1 GB Storage, 5 GB Egress/mês).
-  - **Automação:** GitHub Actions para auto-catalogação de simuladores, validação de JSONs e *keep-alive* do Supabase.
+- **Stack:**
+  - **Frontend:** HTML5 semântico, CSS3 moderno (9 temas + cor de destaque livre) e Vanilla JavaScript modular (zero frameworks, zero build step).
+  - **Backend (BaaS):** **Supabase** (PostgreSQL + Auth + Row Level Security + Realtime + Storage privado + Edge Function Deno/TypeScript).
+  - **Automação:** GitHub Actions (`auto-catalog.yml`, `validate.yml` e `keepalive.yml`) e função Fish local `pub-sim "mensagem"`.
 
 ---
 
 ## 2. Esquema de Versionamento & Histórico
 
 - **Formato:** `vMAJOR.MINOR` (fonte única de verdade em `assets/js/version.js` → `window.PORTAL_VERSION`).
-- **Indicador Visual:** Badge discreto e permanente no canto inferior direito (`index.html`, `simulador.html` e `material.html`), permitindo confirmar de imediato após `Ctrl + Shift + R` que o GitHub Pages publicou a nova versão.
-- **Regras de Incremento:**
-  - `v1.x` (`v1.1`, `v1.2`, `v1.3`...): Incrementado a cada melhoria pontual, ajuste de UI, nova funcionalidade menor ou correção de bug.
-  - `v2.0`: Reservado para grandes alterações estruturais ou mudanças arquiteturais maiores.
+- **Indicador Visual:** Badge permanente no canto inferior direito (`index.html`, `simulador.html` e `material.html`), ajustando automaticamente a posição vertical conforme o estado do Mini-Chat.
 
 ### Histórico de Versões
-- **`v1.2` (01-Dez-2026) — Navegação Contextual, Limpeza de Simuladores & Sistema de Versões:**
-  - **Badge Permanente de Versão (`assets/js/version.js`):** Fonte única de verdade da versão exibida no canto inferior direito de todas as páginas do portal.
-  - **Regresso Contextual nos Materiais e Simuladores (`material.html`, `simulador.html`, `app.js`):** O botão superior passa a mostrar `"← PowerPoints"` ou `"← Resumos"` e envia `?course=<uc>&section=<sec>` + `sessionStorage`, regressando diretamente à cadeira e secção certas em vez do Hub.
-  - **Ocultação do Botão `"Voltar"` Interno (`simulador.html`):** O wrapper `<iframe>` oculta automaticamente botões `"Voltar"` redundantes dentro dos simuladores `.html` autónomos.
-  - **Documentação Central (`PROJECT_STATE.md`):** Criação da especificação técnica e changelog do projeto.
-- **`v1.1` (01-Dez-2026) — Rebranding para LTDIA Hub, Preferências, Colaboração & Pódio:**
-  - Renomeação do portal e repositório para **LTDIA Hub** (`ltdia-hub`).
-  - Painel de **Preferências (`⚙️`)** com 5 temas (`Escuro`, `Meia-Noite`, `Nord`, `Claro Suave`, `Sépia / Papel`), 6 cores de destaque, densidade (`Confortável` / `Compacta`) e ordem padrão das listas.
-  - Botão de inversão de ordem (`⇅`) nas listas de Simuladores, PowerPoints e Resumos.
-  - Atribuição de autor (`por <Nome>`) nos materiais e módulo **Pódio** / sugestões de funcionalidades.
-  - Fix do alinhamento de badges (`PDF`, `HTML`, `Tipo`) em títulos compridos e organização dos ficheiros SQL em `supabase/sql/`.
-- **`v1.0` (01-Dez-2026) — Lançamento Inicial para a Turma:**
-  - Autenticação estilo Netflix (sem email visível, compatível com Google Autofill) com construtor de avatar (cor livre, qualquer emoji ou foto recortada a 128×128px).
-  - Hub de Cadeiras estilo Netflix com as 5 UCs do 1.º semestre (`PROG`, `F.A.D`, `MAT`, `TOT`, `APTT`).
-  - Página dedicada por cadeira com sidebar recolhível (carril de `84px` em desktop, drawer em mobile) e vista 100% em lista.
-  - Sincronização automática de tentativas de simuladores via `simulador.html` + `sync.js` (sem modificar os `.html` originais).
-  - Módulo de PowerPoints e Resumos em **Supabase Storage** privado com upload Drag & Drop multi-ficheiros e visualizador `material.html`.
-  - Painel de **Moderação** (`role = "admin"`) com KPIs da turma, detalhe por aluno, estatísticas por simulador, atividade recente e publicador Drag & Drop via Edge Function (`publish-simulator`).
+- **`v2.0` (01-Dez-2026) — Auditoria Completa, Correção de Bugs Críticos & Limpeza Estrutural:**
+  - **Fix Crítico no Chat e Novidades (`community.js`):** corrigido `ReferenceError: ptsSuffix is not defined` em `buildRefCardHtml()` ao enviar anexos no Chat e aplicado `${ptsSuffix}` (`+1`/`+N`/`+3`) nos badges das Novidades + acessibilidade de teclado (`Enter`/`Space`) nos cartões anexados.
+  - **Botão `"Eliminar o meu perfil"` funcional (`prefs.js`):** adicionado listener em `#pref-delete-account-btn` na aba `"Dados e Sistema"`.
+  - **Logout limpo (`app.js`):** movido `PortalCommunity.disconnect()` e `updateNotifBadges(0)` do `catch` de `fetchAllMaterials()` para `handleLogout()`, fechando o canal Realtime e o polling de 5 s ao trocar de perfil.
+  - **Preservação de estado em Materiais (`app.js`):** `window.focus` deixa de re-renderizar `"PowerPoint"` / `"Resumos"`, evitando perder a fila de upload ou pesquisa ao fazer Alt+Tab.
+  - **HTML, Tema e Preferências (`index.html`, `simulador.html`, `app.js`):** removida tag `</div>` órfã em `index.html`, aplicada cor `"custom"` logo no `<head>` (zero flash), respeitada a preferência `"Mostrar nota 0–20"` em `buildListRowHtml()` e sincronizado `data-theme` em `simulador.html`.
+  - **Contagem de perguntas em F.A.D (`scripts/scan_simulators.py`, `publisher.js`, `data/fad.json`):** adicionado fallback `options: [` para detetar automaticamente o número de perguntas dos 7 diagnósticos em `simuladores/fad/teste1/`.
+  - **Limpeza de Dead Code (`style.css`, `index.html`, `app.js`, `sync.js`):** removidos 25 seletores CSS obsoletos da v1.3, consolidadas regras duplicadas das Novidades/Chat, removido `#soon-state`, referências DOM inexistentes (`kpiCompleted*`, `editSimAuthorList`, `hubError`) e escrita inútil de `VIEW_MODE_KEY`; adicionada limpeza de chaves `fp_` no logout.
+- **`v1.10` (01-Dez-2026):** Avatar do autor real em Ideias (`resolveProfile` prioriza `authorName`) e gravação de `created.user_id` ao atribuir pontos.
+- **`v1.9` (01-Dez-2026):** Fix de propagação (`stopPropagation` + `composedPath`) para impedir o fecho das Novidades ao clicar nos filtros internos.
+- **`v1.8` (01-Dez-2026):** Anexos clicáveis no Chat (Drag & Drop de PowerPoints, Resumos, Testes e Exames + seletor `📎` com salto direto e destaque visual), clique na barra superior do Chat para recolher/reabrir, e ajustes de texto no Pódio/Ideias.
+- **`v1.7` (01-Dez-2026):** Splash screen de arranque (`#app-splash`), Moderação > Alunos renovada (Estado Online/Hoje/Offline, Tentativas, Contribuições, Última Atividade), data de criação da conta e notas `certas/total (pct%)` no Detalhe do Aluno, suporte a split-screen desktop (`>=640px` com rato sem modo mobile), fechar Novidades ao clicar fora, bloqueio de scroll chaining e modal dedicado `"Editar Material"`.
+- **`v1.5 – v1.6` (01-Dez-2026):** Filtros das Novidades numa única linha, caixa de texto do Chat em `<input type="text">` de 1 linha e correção de `flex-shrink` no popover de Novidades.
+- **`v1.4` (01-Dez-2026):** Popover `"Novidades Recentes"` no topo direito, Mini-Chat flutuante estilo Gmail (`"Chat · LTDIA Hub"`) com Realtime + polling incremental de 5 s, deslocação dinâmica do badge de versão e gerador `supabase/sql/backfill_novidades.sql`.
+- **`v1.3` (01-Dez-2026):** Uniformização `"Testes + Exames"`, cor de perfil aplicada como contorno em fotos carregadas (`.has-photo`), migração `"disciplina"` → `"cadeira"` e módulo inicial de Comunidade.
+- **`v1.0 – v1.2` (01-Dez-2026):** Lançamento inicial estilo Netflix (Auth, Hub, Cadeiras, Moderação, Storage, Edge Function), preferências avançadas (9 temas + cor livre), colaboração aberta, Pódio de Contribuidores, ocultação do botão `"Voltar"` interno nos simuladores, regresso contextual nos materiais e sistema de versões.
 
 ---
 
-## 3. Arquitetura do Sistema
-
-```mermaid
-flowchart TD
-    subgraph Frontend: GitHub Pages
-        IDX[index.html<br/>Auth · Hub · Cadeira · Moderação]
-        SIM[simulador.html<br/>Wrapper iframe + Auto-Sync]
-        MAT[material.html<br/>Visualizador PDF / PPTX / HTML]
-        JS[app.js · prefs.js · sync.js<br/>materials.js · publisher.js · version.js]
-    end
-
-    subgraph Backend: Supabase
-        AUTH[Supabase Auth<br/>username@ltdia.iscte.app]
-        DB[(PostgreSQL + RLS<br/>profiles · attempts · user_state · materials)]
-        ST[(Storage Privado<br/>bucket: materials)]
-        EDGE[Edge Function<br/>publish-simulator]
-    end
-
-    subgraph GitHub Repo & CI
-        GH[GitHub Contents/Git API<br/>simuladores/ & data/*.json]
-        ACT[GitHub Actions<br/>auto-catalog · validate · keepalive]
-    end
-
-    IDX & SIM & MAT --> JS
-    JS <--> AUTH & DB & ST
-    JS -->|JWT + Admin/Auth| EDGE
-    EDGE -->|GH_PAT| GH
-    GH --> ACT
-```
-
----
-
-## 4. Estrutura de Ficheiros & Responsabilidades
+## 3. Arquitetura & Estrutura de Ficheiros
 
 | Ficheiro / Pasta | Responsabilidade Principal |
 | :--- | :--- |
-| **`index.html`** | Portal principal com os 4 ecrãs: Auth Gate (perfis), Hub de Cadeiras, Página da Cadeira (sidebar recolhível + lista) e Painel de Moderação + modais. |
-| **`simulador.html`** | Wrapper `<iframe>` que hidrata o `localStorage` do utilizador, oculta botões `"Voltar"` internos e sincroniza automaticamente novas tentativas para `public.attempts`. |
+| **`index.html`** | Portal principal: Splash screen, Auth Gate, Hub de Cadeiras, Página da Cadeira (sidebar recolhível + lista), Painel de Moderação e modais (Editar Perfil, Detalhe do Aluno, Preferências, Pódio, Editar Simulador, Editar Material). |
+| **`simulador.html`** | Wrapper `<iframe>` que hidrata `localStorage`, oculta botões `"Voltar"` internos, mantém `data-theme` sincronizado e grava novas tentativas automaticamente em `public.attempts`. |
 | **`material.html`** | Visualizador autenticado para o bucket privado `materials` (PDF via URL assinado de 1h, PPTX via Office Embed + download, Resumos HTML via `Blob text/html`). |
-| **`assets/css/style.css`** | Tokens de design, 5 temas visuais, 6 cores de destaque, densidade compacta, sidebar recolhível, lista responsiva, modais, publicador e badge de versão. |
-| **`assets/img/favicon.svg`** | Logótipo vetorial geométrico do LTDIA Hub. |
-| **`assets/js/version.js`** | Fonte única de verdade da versão (`window.PORTAL_VERSION`) e injeção automática do badge fixo no canto inferior direito. |
-| **`assets/js/prefs.js`** | Gestão de preferências (`portal_prefs`), temas, cores de destaque, densidade e sincronização com `moodle_sim_dark_mode`. |
-| **`assets/js/supabase-client.js`** | Cliente Supabase, normalização de `@username`, login/registo sem email visível, CRUD de perfil e invocação da Edge Function `publish-simulator`. |
-| **`assets/js/sync.js`** | Motor bidirecional entre `localStorage` e Supabase (`attempts` e `user_state`), deduplicação por `fingerprint` e recorte de avatares em canvas. |
-| **`assets/js/materials.js`** | Upload Drag & Drop multi-ficheiros para Supabase Storage, gestão de grupos/pastas, pesquisa, ordenação e download autenticado. |
-| **`assets/js/publisher.js`** | Interface Drag & Drop para publicar novos simuladores `.html` com deteção automática de título, `storageKey`, n.º de perguntas e unidades. |
-| **`assets/js/app.js`** | Controlador principal do portal: navegação entre ecrãs, restauração de sessão/URL (`?course=&section=`), KPIs, filtros, favoritos, export/import e Moderação. |
-| **`data/courses.json`** | Lista de cadeiras ativas (`prog`, `fad`, `mat`, `tot`, `aptt`), sigla, nome, semestre, cor e caminho do respetivo catálogo `data/<uc>.json`. |
-| **`simuladores/<uc>/<teste>/`** | Ficheiros `.html` autónomos dos simuladores de treino e exames. |
-| **`scripts/scan_simulators.py`** | Scanner Python que atualiza automaticamente `data/<uc>.json` e `data/courses.json` a partir dos `.html` em `simuladores/`. |
-| **`supabase/functions/publish-simulator/`** | Edge Function Deno/TypeScript que valida JWT e faz commits atómicos na API do GitHub (`publish` e `delete`). |
-| **`supabase/sql/`** | Schemas SQL de referência (`supabase_schema.sql`, `supabase_materials.sql`). |
-| **`.github/workflows/`** | `auto-catalog.yml` (scanner automático), `validate.yml` (integridade dos JSONs) e `keepalive.yml` (ping de 3 em 3 dias ao Supabase). |
+| **`assets/css/style.css`** | Tokens claro/escuro, 9 temas, cor livre, preferências avançadas, Pódio, Novidades Popover, Mini-Chat estilo Gmail, split-screen desktop e barra inferior mobile. |
+| **`assets/js/version.js`** | Fonte única de verdade da versão (`window.PORTAL_VERSION`) e badge fixo no canto inferior direito. |
+| **`assets/js/prefs.js`** | Preferências (`portal_prefs`), temas, cor livre, densidade, acordeões, export/import, reposição e eliminação de conta própria. |
+| **`assets/js/supabase-client.js`** | Cliente Supabase, normalização `@username`, Auth sem email visível, perfis e invocação da Edge Function `publish-simulator`. |
+| **`assets/js/sync.js`** | Sincronização bidirecional `localStorage` ↔ Supabase (`attempts`, `user_state`), deduplicação por `fingerprint`, limpeza por utilizador (`moodle_*`, `sim_*`, `fp_*`) e recorte de avatares em canvas (128×128px). |
+| **`assets/js/materials.js`** | Upload Drag & Drop multi-ficheiros para Supabase Storage, pesquisa, inversão de ordem, itens arrastáveis para o Chat e delegação de edição ao modal `"Editar Material"`. |
+| **`assets/js/publisher.js`** | Publicador Drag & Drop de simuladores `.html` (inline nas cadeiras e na Moderação) com deteção automática de metadados e `numPerguntas`. |
+| **`assets/js/podium.js`** | Cálculo do ranking geral e por categoria (`PPT`, `Resumos`, `Testes + Exames`, `Ideias`) e renderização do modal Pódio + Mural de Ideias. |
+| **`assets/js/community.js`** | Popover `"Novidades Recentes"` (filtros, pontos `+1`/`+3`, click-outside, scroll lock, avisos `MOD`) e Mini-Chat estilo Gmail (Realtime + polling 5 s, Drag & Drop de anexos `[[REF:...]]`, picker `📎`). |
+| **`assets/js/app.js`** | Controlador central: ecrãs, split-screen auto-rail, catálogo, KPIs, filtros, salto para anexos (`focusItemByRef`), Moderação e modais. |
+| **`scripts/scan_simulators.py`** | Scanner Python automático de `simuladores/<uc>/<teste>/*.html` para `data/<uc>.json` e `data/courses.json`. |
+| **`supabase/functions/publish-simulator/index.ts`** | Edge Function Deno/TypeScript com ações `publish`, `update_simulator`, `delete`, `create_course`, `update_course`, `delete_course` e `delete_profile`. |
+| **`supabase/sql/`** | `supabase_schema.sql`, `supabase_materials.sql`, `fase3a_materiais_colaborativos.sql`, `fase4b_podio_ideias.sql`, `supabase_community.sql` e `backfill_novidades.sql`. |
 
 ---
 
-## 5. Base de Dados & Segurança (Supabase)
+## 4. Base de Dados & Segurança (Supabase)
 
 - **Projeto:** `iscte-simuladores` (`https://eiglbnlnqchacdmhybwr.supabase.co`)
-- **Tabelas Principais (todas com Row Level Security ativo):**
+- **Tabelas (todas com Row Level Security ativo):**
   - `public.profiles`: `id`, `username`, `display_name`, `avatar_bg`, `avatar_emoji`, `avatar_img`, `role` (`student` | `admin`), `created_at`.
-  - `public.attempts`: `user_id`, `simulator_id`, `course_id`, `teste`, `storage_key`, `fingerprint`, `certas`, `total`, `pct`, `tempo_seg`, `raw_attempt`, `completed_at`. Chave única `(user_id, simulator_id, fingerprint)`.
-  - `public.user_state`: `user_id`, `favorites`, `last_opened`, `dark_mode`, `view_mode` (`list`), `updated_at`.
-  - `public.materials`: `id`, `course_id`, `section` (`powerpoint` | `resumos`), `grupo`, `titulo`, `filename`, `file_ext`, `mime_type`, `size_bytes`, `storage_path`, `uploaded_by`, `created_at`.
-- **Funções SQL:**
-  - `public.is_admin()` (`SECURITY DEFINER`) para evitar recursão de RLS.
-  - `public.get_public_profiles()` (RPC pública para o ecrã estilo Netflix; expõe apenas `username`, `display_name` e avatar).
-- **Storage:** Bucket privado `materials` (limite 50 MB/ficheiro; leitura restrita a utilizadores autenticados).
+  - `public.attempts`: tentativas dos simuladores com chave única `(user_id, simulator_id, fingerprint)`.
+  - `public.user_state`: `favorites`, `last_opened`, `dark_mode`, `view_mode`, `updated_at`.
+  - `public.materials`: catálogo de PowerPoints e Resumos com `author_name` e triggers de proteção de autoria/update.
+  - `public.feature_ideas`: ideias de funcionalidades aprovadas pelo `MOD` (+3 pts no Pódio).
+  - `public.chat_messages`: mensagens do Mini-Chat (Realtime ativo; `user_id` com `ON DELETE CASCADE`).
+  - `public.activity_feed`: histórico de Novidades Recentes (Realtime ativo; `user_id` com `ON DELETE SET NULL`).
+- **Storage:** Bucket privado `materials` (limite 50 MB/ficheiro; todos os autenticados lêem/carregam; dono ou `MOD` atualiza/apaga).
 
 ---
 
-## 6. Chaves de Persistência Local (`localStorage` & `sessionStorage`)
+## 5. Chaves de Persistência Local (`localStorage` & `sessionStorage`)
 
 | Chave | Armazenamento | Finalidade |
 | :--- | :--- | :--- |
 | `moodle_sim_dark_mode` | `localStorage` | Sincroniza modo escuro/claro entre o portal e os simuladores `.html` autónomos. |
-| `portal_prefs` | `localStorage` | Tema visual, cor de destaque, densidade e ordem padrão das listas. |
-| `portal_favorites` | `localStorage` | IDs dos simuladores fixados com estrela (`★`), sincronizado com `user_state`. |
+| `portal_prefs` | `localStorage` | Tema visual, cor de destaque (`accent` + `customAccent`), escala, fonte, largura, cantos, densidade, acordeões e comportamento das listas. |
+| `portal_favorites` | `localStorage` | IDs dos simuladores fixados com estrela (`★`). |
 | `portal_last_opened` | `localStorage` | Último simulador aberto para o banner `"Continuar último simulador"`. |
-| `portal_sidebar_collapsed` | `localStorage` | Estado recolhido/expandido da barra lateral em desktop. |
-| `portal_owner_uid` | `localStorage` | UID do utilizador dono dos dados locais para isolamento entre contas no mesmo browser. |
-| `portal_session_course` | `sessionStorage` | Cadeira ativa na aba atual (restaurada em `F5` ou ao voltar de um simulador/material). |
-| `portal_session_section` | `sessionStorage` | Secção ativa (`powerpoint`, `resumos`, `testes`, `exame`). |
+| `portal_sidebar_collapsed` | `localStorage` | Preferência recolhida/expandida da barra lateral em desktop. |
+| `portal_owner_uid` | `localStorage` | UID do dono dos dados locais para isolamento entre contas. |
+| `portal_last_seen_feed` / `portal_last_seen_chat` | `localStorage` | Timestamps de leitura para contagem de badges não lidos nas Novidades e no Chat. |
+| `portal_chat_dock_state` | `localStorage` | Estado do Mini-Chat (`closed`, `open`, `minimized`, `expanded`). |
+| `portal_session_screen` / `_course` / `_section` / `_admin_tab` / `_admin_return` | `sessionStorage` | Restaura exatamente o ecrã/cadeira/secção após `F5` ou regresso de `simulador.html` / `material.html`. |
 
 ---
 
-## 7. Fluxo de Desenvolvimento & Publicação (Fish · CachyOS)
+## 6. Fluxo de Desenvolvimento & Publicação (Fish · CachyOS)
 
-1. **Testar localmente:**
-   ```fish
-   cd "/home/gabriel/OneDrive/!Iscte Sintra/zExtra e Projetos (uni)/iscte-simuladores-treino"
-   git pull
-   python -m http.server 8000
-   ```
-2. **Incrementar versão antes de publicar:**
-   - Editar `window.PORTAL_VERSION` em `assets/js/version.js` (ex.: `v1.2` → `v1.3`) e registar a entrada no Histórico deste ficheiro `PROJECT_STATE.md`.
-3. **Publicar para o GitHub Pages:**
-   ```fish
-   pub-sim "feat(v1.3): descrição curta da alteração"
-   ```
-4. **Confirmar em produção:**
-   - Aguardar ~45 segundos, fazer `Ctrl + Shift + R` e confirmar que o badge no canto inferior direito mudou para a nova versão.
+```fish
+cd "/home/gabriel/OneDrive/!Iscte Sintra/zExtra e Projetos (uni)/iscte-simuladores-treino"
+git pull
+python -m http.server 8000
+# Após validar em http://localhost:8000:
+pub-sim "chore(v2.0): mensagem do commit"
+```

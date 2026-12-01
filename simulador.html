@@ -379,12 +379,25 @@
           syncTimer = setTimeout(runSync, 250);
         }
 
-        // Observar alterações de tema e storage
+        // Observar alterações de tema e storage (mantém data-theme sincronizado com portal_prefs)
         function checkTheme() {
           const isDark = localStorage.getItem('moodle_sim_dark_mode') === 'true';
           const prevDark = document.documentElement.classList.contains('dark-mode');
           if (isDark !== prevDark) {
             document.documentElement.classList.toggle('dark-mode', isDark);
+            try {
+              const raw = localStorage.getItem('portal_prefs');
+              const p = raw ? JSON.parse(raw) : {};
+              const lightIds = ['light', 'sepia', 'mint'];
+              const nextTheme = isDark
+                ? (!lightIds.includes(p.lastDarkTheme) && p.lastDarkTheme ? p.lastDarkTheme : 'dark')
+                : (lightIds.includes(p.lastLightTheme) ? p.lastLightTheme : 'light');
+              document.documentElement.setAttribute('data-theme', nextTheme);
+              p.theme = nextTheme;
+              localStorage.setItem('portal_prefs', JSON.stringify(p));
+            } catch (e) {
+              document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+            }
             window.PortalSync.syncUserStateToCloud(userId, { dark_mode: isDark });
           }
         }

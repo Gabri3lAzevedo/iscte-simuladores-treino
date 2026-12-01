@@ -5,7 +5,6 @@
   const THEME_STORAGE_KEY = 'moodle_sim_dark_mode';
   const FAVORITES_KEY = 'portal_favorites';
   const LAST_OPENED_KEY = 'portal_last_opened';
-  const VIEW_MODE_KEY = 'portal_view_mode';
 
   function safeGet(key) {
     try {
@@ -126,7 +125,7 @@
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
         if (!k) continue;
-        if ((k.startsWith('moodle_') && k !== THEME_STORAGE_KEY) || k.startsWith('sim_')) {
+        if ((k.startsWith('moodle_') && k !== THEME_STORAGE_KEY) || k.startsWith('sim_') || k.startsWith('fp_')) {
           keys.add(k);
         }
       }
@@ -303,9 +302,6 @@
       }
       if (st.last_opened && typeof st.last_opened === 'object') {
         safeSet(LAST_OPENED_KEY, JSON.stringify(st.last_opened));
-      }
-      if (typeof st.view_mode === 'string') {
-        safeSet(VIEW_MODE_KEY, st.view_mode);
       }
       if (typeof st.dark_mode === 'boolean') {
         safeSet(THEME_STORAGE_KEY, st.dark_mode ? 'true' : 'false');

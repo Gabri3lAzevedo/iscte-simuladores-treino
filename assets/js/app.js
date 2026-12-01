@@ -129,7 +129,6 @@
     hubUserName: document.getElementById('hub-user-name'),
     hubEditProfileBtn: document.getElementById('hub-edit-profile-btn'),
     hubLogoutBtn: document.getElementById('hub-logout-btn'),
-    hubError: document.getElementById('hub-error'),
     coursesGrid: document.getElementById('courses-grid'),
 
     // Ecrã 3 · Página da Cadeira + Sidebar
@@ -185,8 +184,6 @@
     continueMeta: document.getElementById('continue-meta'),
     continueLink: document.getElementById('continue-link'),
     continueDismiss: document.getElementById('continue-dismiss'),
-    kpiCompleted: document.getElementById('kpi-completed'),
-    kpiCompletedBar: document.getElementById('kpi-completed-bar'),
     kpiAttempts: document.getElementById('kpi-attempts'),
     kpiAverage: document.getElementById('kpi-average'),
     kpiFavorites: document.getElementById('kpi-favorites'),
@@ -201,10 +198,6 @@
     emptyTitle: document.getElementById('empty-title'),
     emptyMessage: document.getElementById('empty-message'),
     resetFiltersBtn: document.getElementById('reset-filters-btn'),
-    soonState: document.getElementById('soon-state'),
-    soonTitle: document.getElementById('soon-title'),
-    soonMessage: document.getElementById('soon-message'),
-    soonGoTests: document.getElementById('soon-go-tests'),
 
     // Ecrã 4 · Moderação
     adminWorkspace: document.getElementById('admin-workspace'),
@@ -261,7 +254,6 @@
     editSimUnidades: document.getElementById('edit-sim-unidades'),
     editSimNum: document.getElementById('edit-sim-num'),
     editSimAutor: document.getElementById('edit-sim-autor'),
-    editSimAuthorList: document.getElementById('edit-sim-author-list'),
     editSimAutorHint: document.getElementById('edit-sim-autor-hint'),
     editSimError: document.getElementById('edit-sim-error'),
     editSimSave: document.getElementById('edit-sim-save'),
@@ -885,8 +877,6 @@
       } catch (err) {
         console.warn('Erro ao carregar materiais:', err.message);
         state.materials = [];
-    if (window.PortalCommunity) window.PortalCommunity.disconnect();
-    updateNotifBadges(0);
       }
     }
     if (window.PortalPodium) {
@@ -984,6 +974,8 @@
     state.activeCourseId = null;
     state.favorites = new Set();
     state.materials = [];
+    if (window.PortalCommunity) window.PortalCommunity.disconnect();
+    updateNotifBadges(0);
     state.admin.loaded = false;
     state.admin.profiles = [];
     state.admin.attempts = [];
@@ -1133,7 +1125,6 @@
       const mats = state.materials.filter(function (m) { return m.course_id === c.id; });
       const total = sims.length;
       const matTotal = mats.length;
-      const isAdmin = Boolean(state.profile && state.profile.role === 'admin');
       const color = escapeHtml(c.cor || '#2563eb');
 
       if (total === 0 && matTotal === 0) {
@@ -1338,13 +1329,6 @@
       }
     }
 
-    if (els.kpiCompleted) {
-      els.kpiCompleted.textContent = `${completed} / ${total}`;
-    }
-    if (els.kpiCompletedBar) {
-      const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
-      els.kpiCompletedBar.style.width = `${pct}%`;
-    }
     els.kpiAttempts.textContent = String(attempts);
     els.kpiFavorites.textContent = `${favCount} ★`;
     if (completed > 0) {
@@ -1443,7 +1427,7 @@
       ? `
         <div class="sim-row-progress">
           <div class="sim-stats-row">
-            <strong>${st.bestPct}% (${formatGrade20(st.bestPct)}/20)</strong>
+            <strong>${formatPctScore(st.bestPct)}</strong>
             <span>${st.attemptsCount} ${st.attemptsCount === 1 ? 'tentativa' : 'tentativas'}</span>
           </div>
           <div class="progress-track">
@@ -1523,8 +1507,6 @@
     for (let g = 0; g < groups.length; g++) {
       const group = groups[g];
       const sorted = sortSimsWithinGroup(group.sims);
-      const completed = sorted.filter(function (s) { return s.stats.attemptsCount > 0; }).length;
-      const pct = sorted.length > 0 ? Math.round((completed / sorted.length) * 100) : 0;
 
       const unitsSet = new Set();
       for (let i = 0; i < sorted.length; i++) {
@@ -1582,7 +1564,6 @@
 
     const isMaterials = state.activeSection === 'powerpoint' || state.activeSection === 'resumos';
     els.studentWorkspace.classList.toggle('hidden', isMaterials);
-    els.soonState.classList.add('hidden');
     if (els.materialsWorkspace) {
       els.materialsWorkspace.classList.toggle('hidden', !isMaterials);
     }
@@ -3172,12 +3153,6 @@
       });
     }
 
-    els.soonGoTests.addEventListener('click', function () {
-      const courseSims = state.simulators.filter(function (s) { return s.courseId === state.activeCourseId; });
-      const hasTestes = courseSims.some(function (s) { return !isExamSim(s); });
-      setCourseSection(hasTestes ? 'testes' : 'exame');
-    });
-
     // Controlos de Lista
     els.continueDismiss.addEventListener('click', function () {
       state.continueDismissed = true;
@@ -3685,18 +3660,31 @@
       else if (els.sidebar.classList.contains('open')) closeMobileSidebar();
     });
 
+    function refreshIfSafeScreen() {
+      if (!state.user) return;
+      // Em PowerPoint/Resumos evita destruir a fila de upload ou a pesquisa ativa ao mudar de janela
+      if (state.screen === 'course' && (state.activeSection === 'powerpoint' || state.activeSection === 'resumos')) {
+        return;
+      }
+      if (state.screen === 'hub' || state.screen === 'course') {
+        renderCurrentScreen();
+      }
+    }
+
     window.addEventListener('storage', function (e) {
       if (e.key === THEME_STORAGE_KEY) {
-        document.documentElement.classList.toggle('dark-mode', e.newValue !== 'false');
+        if (window.PortalPrefs) window.PortalPrefs.applyPrefs();
+        else document.documentElement.classList.toggle('dark-mode', e.newValue !== 'false');
+        return;
       }
       if (e.key === FAVORITES_KEY) {
         state.favorites = loadFavorites();
       }
-      if (state.user) renderCurrentScreen();
+      refreshIfSafeScreen();
     });
 
     window.addEventListener('focus', function () {
-      if (state.user) renderCurrentScreen();
+      refreshIfSafeScreen();
     });
   }
 

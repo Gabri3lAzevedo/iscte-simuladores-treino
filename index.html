@@ -20,7 +20,20 @@
         var isDark = theme !== 'light' && theme !== 'sepia' && theme !== 'mint';
         document.documentElement.classList.toggle('dark-mode', isDark);
         document.documentElement.setAttribute('data-theme', theme);
-        if (p && p.accent) document.documentElement.setAttribute('data-accent', p.accent);
+        if (p && p.accent) {
+          document.documentElement.setAttribute('data-accent', p.accent);
+          if (p.accent === 'custom' && /^#[0-9a-f]{6}$/i.test(p.customAccent || '')) {
+            var hx = p.customAccent, rr = parseInt(hx.slice(1, 3), 16), gg = parseInt(hx.slice(3, 5), 16), bb = parseInt(hx.slice(5, 7), 16);
+            var mix = function (t, w) {
+              var f = function (a, b) { return Math.round(a * (1 - w) + b * w).toString(16).padStart(2, '0'); };
+              return '#' + f(rr, t) + f(gg, t) + f(bb, t);
+            };
+            document.documentElement.style.setProperty('--accent', hx);
+            document.documentElement.style.setProperty('--accent-hover', mix(isDark ? 255 : 0, 0.14));
+            document.documentElement.style.setProperty('--accent-text', mix(isDark ? 255 : 0, isDark ? 0.42 : 0.18));
+            document.documentElement.style.setProperty('--accent-soft', 'rgba(' + rr + ',' + gg + ',' + bb + ',' + (isDark ? '0.16' : '0.13') + ')');
+          }
+        }
         if (p && p.density) document.documentElement.setAttribute('data-density', p.density);
         if (p && p.fontScale) document.documentElement.setAttribute('data-font-scale', p.fontScale);
         if (p && p.fontFamily) document.documentElement.setAttribute('data-font-family', p.fontFamily);
@@ -31,7 +44,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="assets/css/style.css?v=16">
+  <link rel="stylesheet" href="assets/css/style.css?v=17">
 </head>
 <body>
   <!-- Ícones SVG reutilizáveis -->
@@ -393,14 +406,6 @@
         <!-- Secções PowerPoint e Resumos (Materiais) -->
         <section id="materials-workspace" class="materials-workspace hidden" aria-label="Materiais da cadeira"></section>
 
-        <!-- Secções PowerPoint e Resumos -->
-        <div id="soon-state" class="empty-state empty-state-soon hidden">
-          <div class="empty-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-notes"></use></svg></div>
-          <span class="soon-tag">Em preparação</span>
-          <h2 id="soon-title">Conteúdos a caminho</h2>
-          <p id="soon-message">Esta secção ainda está a ser preparada. Entretanto, podes praticar nos testes de treino.</p>
-          <button id="soon-go-tests" type="button" class="btn btn-primary btn-sm">Ir para Testes de Treino</button>
-        </div>
       </main>
     </div>
 
@@ -562,7 +567,6 @@
       </div>
       <div id="prefs-modal-body" class="prefs-stack"></div>
     </div>
-  </div>
   </div>
 
   <!-- ============ MODAL · PÓDIO DE CONTRIBUIDORES ============ -->
