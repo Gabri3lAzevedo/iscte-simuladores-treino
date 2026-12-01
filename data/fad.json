@@ -12,6 +12,19 @@
     "suportaDarkMode": true
   },
   {
+    "id": "fad-teste1-treino-extra-de-analise-de-dados",
+    "titulo": "Treino extra de Análise de Dados",
+    "teste": "Teste 1",
+    "unidades": "todos os capitulos",
+    "tipo": "Treino",
+    "autor": "Luís",
+    "authorId": "a1fb0d7b-86b5-4aec-b902-3ce106cd6943",
+    "numPerguntas": 0,
+    "caminho": "simuladores/fad/teste1/Treino_extra_de_Analise_de_Dados.html",
+    "storageKey": "sim_fad_treino-extra-de-analise-de-dados",
+    "suportaDarkMode": false
+  },
+  {
     "id": "fad-teste1-diagn-stico-crisp-dm-m-dulo-2",
     "titulo": "Diagnóstico CRISP-DM — Módulo 2",
     "teste": "Teste 1",
@@ -100,18 +113,5 @@
     "caminho": "simuladores/fad/teste_moodle/FAD_TesteExemplo_30perg_simulador.html",
     "storageKey": "moodle_fad_teste_exemplo_30_attempts",
     "suportaDarkMode": true
-  },
-  {
-    "id": "fad-teste1-treino-extra-de-analise-de-dados",
-    "titulo": "Treino extra de Análise de Dados",
-    "teste": "Teste 1",
-    "unidades": "todos os capitulos",
-    "tipo": "Treino",
-    "autor": "Luís",
-    "authorId": "a1fb0d7b-86b5-4aec-b902-3ce106cd6943",
-    "numPerguntas": 0,
-    "caminho": "simuladores/fad/teste1/Treino_extra_de_Analise_de_Dados.html",
-    "storageKey": "sim_fad_treino-extra-de-analise-de-dados",
-    "suportaDarkMode": false
   }
 ]
