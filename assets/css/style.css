@@ -1652,3 +1652,7 @@ body {
     width: 100%;
   }
 }
+
+@media (min-width: 901px) {
+  .mobile-only { display: none !important; }
+}
