@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador Oficial – Teste Exemplo F.A.D (30 Perguntas)</title>
+<script>
+  (function() {
+    try {
+      if (localStorage.getItem("moodle_sim_dark_mode") === "true") {
+        document.documentElement.classList.add("dark-mode");
+      }
+    } catch (e) {}
+  })();
+</script>
+<style>
+  :root {
+    --iscte-blue: #0d28c2;
+    --iscte-blue-hover: #091d91;
+    --moodle-link: #0d28c2;
+    --page-bg: #f4f5f7;
+    --header-bg: #ffffff;
+    --card-bg: #ffffff;
+    --border-color: #dee2e6;
+    --text-color: #1d2125;
+    --text-muted: #5c636a;
+
+    --btn-sec-bg: #ced4da;
+    --btn-sec-hover: #bfc7cf;
+    --btn-sec-border: #ced4da;
+    --btn-sec-text: #000000;
+
+    --qinfo-bg: #f8f9fa;
+    --qinfo-border: #cad0d7;
+    --qbox-bg: #e6f2f5;
+    --qbox-border: #b3d9e0;
+    --qbox-text: #001a1e;
+    --option-hover: rgba(13, 40, 194, 0.06);
+
+    --code-bg: #1e1e1e;
+    --code-text: #d4d4d4;
+    --code-border: #333333;
+
+    --intro-panel-bg: #f8f9fa;
+    --bar-track: #dee2e6;
+    --shadow-sheet: 0 0 6px 2px rgba(0, 0, 0, 0.08);
+  }
+
+  /* Modo Escuro Híbrido: escurece cabeçalho, fundo da página e menu inicial */
+  html.dark-mode {
+    --moodle-link: #60a5fa;
+    --page-bg: #0f1218;
+    --header-bg: #161b24;
+    --card-bg: #181e29;
+    --border-color: #2a3342;
+    --text-color: #e2e8f0;
+    --text-muted: #94a3b8;
+
+    --btn-sec-bg: #252e3d;
+    --btn-sec-hover: #303b4e;
+    --btn-sec-border: #374357;
+    --btn-sec-text: #e2e8f0;
+
+    --intro-panel-bg: #1f2735;
+    --bar-track: #2a3342;
+    --shadow-sheet: 0 4px 18px rgba(0, 0, 0, 0.45);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 13.5px;
+    line-height: 1.48;
+    background-color: var(--page-bg);
+    color: var(--text-color);
+    margin: 0;
+    padding: 0;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  /* ==================== BARRA SUPERIOR LIMPA ==================== */
+  .moodle-header {
+    background-color: var(--header-bg);
+    padding: 14px 32px 12px 32px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .header-left {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .breadcrumb {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  .breadcrumb a {
+    color: var(--moodle-link);
+    text-decoration: none;
+  }
+
+  .breadcrumb a:hover { text-decoration: underline; }
+
+  .page-title {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+  }
+
+  .icon-quiz {
+    background: #e83e8c;
+    color: #ffffff;
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .page-title h1 {
+    font-size: 20px;
+    font-weight: 700;
+    margin: 0;
+    color: var(--text-color);
+    line-height: 1.25;
+  }
+
+  .btn-dark-toggle {
+    background-color: var(--btn-sec-bg);
+    border: 1px solid var(--btn-sec-border);
+    color: var(--btn-sec-text);
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease, transform 0.1s ease;
+  }
+
+  .btn-dark-toggle:hover { background-color: var(--btn-sec-hover); }
+  .btn-dark-toggle:active { transform: scale(0.97); }
+
+  /* ==================== LAYOUT PRINCIPAL LARGO (ESTILO SEB/MOODLE REAL) ==================== */
+  .main-layout {
+    display: flex;
+    width: 100%;
+    max-width: 1720px;
+    margin: 22px auto 40px auto;
+    padding: 0 28px;
+    gap: 28px;
+    align-items: flex-start;
+  }
+
+  .main-layout.intro-centered {
+    max-width: 1240px;
+  }
+
+  .content-area {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .sidebar-area {
+    width: 300px;
+    flex-shrink: 0;
+    position: sticky;
+    top: 20px;
+  }
+
+  /* Botões Moodle ISCTE */
+  .btn-voltar {
+    background-color: var(--btn-sec-bg);
+    border: 1px solid var(--btn-sec-border);
+    color: var(--btn-sec-text);
+    padding: 6px 14px;
+    border-radius: 3.5px;
+    font-size: 13.5px;
+    line-height: 20px;
+    cursor: pointer;
+    margin-bottom: 18px;
+    display: inline-block;
+    transition: background-color 0.15s ease;
+  }
+
+  .btn-voltar:hover { background-color: var(--btn-sec-hover); }
+
+  .btn-moodle-primary {
+    background-color: var(--iscte-blue);
+    color: #ffffff;
+    border: 1px solid var(--iscte-blue);
+    border-radius: 3.5px;
+    padding: 6px 14px;
+    font-size: 13.5px;
+    font-weight: 400;
+    line-height: 20px;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+  }
+
+  .btn-moodle-primary:hover {
+    background-color: var(--iscte-blue-hover);
+    border-color: var(--iscte-blue-hover);
+  }
+
+  .btn-moodle-secondary {
+    background-color: var(--btn-sec-bg);
+    color: var(--btn-sec-text);
+    border: 1px solid var(--btn-sec-border);
+    border-radius: 3.5px;
+    padding: 6px 14px;
+    font-size: 13.5px;
+    font-weight: 400;
+    line-height: 20px;
+    cursor: pointer;
+  }
+
+  .btn-moodle-secondary:hover { background-color: var(--btn-sec-hover); }
+
+  /* ==================== MENU INICIAL ==================== */
+  .card-intro {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 28px 32px;
+    box-shadow: var(--shadow-sheet);
+  }
+
+  .card-intro h2 {
+    color: var(--iscte-blue);
+    font-size: 19px;
+    margin: 0 0 14px 0;
+    border-bottom: 2px solid var(--border-color);
+    padding-bottom: 10px;
+  }
+
+  html.dark-mode .card-intro h2 {
+    color: #60a5fa;
+  }
+
+  .card-intro p {
+    margin: 0 0 10px 0;
+    font-size: 14px;
+  }
+
+  .card-intro ul {
+    margin: 8px 0 16px 0;
+    padding-left: 20px;
+    font-size: 14px;
+  }
+
+  .card-intro li {
+    margin-bottom: 5px;
+  }
+
+  .mode-picker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    background-color: var(--intro-panel-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 11px 14px;
+    margin: 14px 0 18px 0;
+    font-size: 13.5px;
+  }
+
+  .mode-picker label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    padding: 2px 6px;
+  }
+
+  .mode-picker input[type="radio"] {
+    accent-color: var(--iscte-blue);
+    cursor: pointer;
+  }
+
+  html.dark-mode .mode-picker input[type="radio"] {
+    accent-color: #60a5fa;
+  }
+
+  .btn-iniciar {
+    background-color: var(--iscte-blue);
+    color: #ffffff;
+    border: none;
+    padding: 11px 24px;
+    font-size: 14px;
+    font-weight: 600;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+  }
+
+  .btn-iniciar:hover { background-color: var(--iscte-blue-hover); }
+
+  html.dark-mode .btn-iniciar {
+    background-color: #2563eb;
+  }
+
+  html.dark-mode .btn-iniciar:hover {
+    background-color: #1d4ed8;
+  }
+
+  .intro-section {
+    margin-top: 24px;
+    border-top: 1px solid var(--border-color);
+    padding-top: 18px;
+  }
+
+  .section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+
+  .section-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-color);
+    margin: 0;
+  }
+
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .kpi-card {
+    background-color: var(--intro-panel-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 11px 14px;
+  }
+
+  .kpi-label {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    margin-bottom: 2px;
+  }
+
+  .kpi-val {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text-color);
+  }
+
+  .attempts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
+    gap: 14px;
+  }
+
+  .attempt-card {
+    background-color: var(--intro-panel-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 14px 16px;
+  }
+
+  .attempt-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 9px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .attempt-card-head h3 {
+    font-size: 14px;
+    margin: 0;
+    color: var(--text-color);
+  }
+
+  .btn-del-attempt {
+    background: transparent;
+    color: #dc3545;
+    border: 1px solid rgba(220, 53, 69, 0.45);
+    border-radius: 3.5px;
+    padding: 2px 8px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .btn-del-attempt:hover {
+    background-color: #dc3545;
+    color: #ffffff;
+  }
+
+  .attempt-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.5px;
+    margin-bottom: 4px;
+    gap: 8px;
+  }
+
+  .attempt-row span.label {
+    font-weight: 600;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+
+  .attempt-row span.val {
+    color: var(--text-color);
+    text-align: right;
+  }
+
+  .attempt-btn-clear {
+    background-color: transparent;
+    color: #dc3545;
+    border: 1px solid #dc3545;
+    border-radius: 3.5px;
+    padding: 5px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .attempt-btn-clear:hover {
+    background-color: #dc3545;
+    color: #ffffff;
+  }
+
+  /* Estatísticas (Menu Inicial e Revisão) */
+  .stats-panel {
+    background-color: var(--intro-panel-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 15px 18px;
+    margin-bottom: 14px;
+  }
+
+  .stats-panel:last-child { margin-bottom: 0; }
+
+  .stats-panel h3 {
+    font-size: 14px;
+    font-weight: 700;
+    margin: 0 0 11px 0;
+    color: var(--text-color);
+  }
+
+  .tema-row {
+    margin-bottom: 9px;
+    font-size: 13px;
+  }
+
+  .tema-row:last-child { margin-bottom: 0; }
+
+  .tema-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 3px;
+  }
+
+  .tema-head span { color: var(--text-color); }
+  .tema-head b { color: var(--text-color); white-space: nowrap; }
+
+  .bar {
+    height: 8px;
+    background-color: var(--bar-track);
+    border-radius: 5px;
+    overflow: hidden;
+  }
+
+  .bar span {
+    display: block;
+    height: 100%;
+    border-radius: 5px;
+  }
+
+  .stats-empty {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin: 0;
+  }
+
+  /* ==================== FOLHA DO QUESTIONÁRIO (PROPORÇÕES REAIS MOODLE SEB) ==================== */
+  .quiz-sheet {
+    background: #ffffff;
+    border: 1px solid #e2e6ea;
+    border-radius: 4px;
+    padding: 26px 32px 30px 32px;
+    box-shadow: var(--shadow-sheet);
+    color: #1d2125;
+  }
+
+  .que {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    margin-bottom: 24px;
+  }
+
+  .que .info {
+    width: 104px;
+    flex-shrink: 0;
+    background-color: var(--qinfo-bg);
+    border: 1px solid var(--qinfo-border);
+    border-radius: 2px;
+    padding: 8px 9px;
+    color: #1d2125;
+  }
+
+  .que .info .no {
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 14px;
+    margin: 0;
+    color: #1d2125;
+  }
+
+  .que .info .no .qno {
+    font-size: 15px;
+    font-weight: 700;
+    margin-left: 2px;
+  }
+
+  .que .info .state {
+    font-size: 11.5px;
+    font-weight: 400;
+    line-height: 16px;
+    margin-top: 7px;
+    color: #1d2125;
+  }
+
+  .que .info .grade {
+    font-size: 11px;
+    line-height: 15px;
+    margin-top: 4px;
+    color: #5c636a;
+  }
+
+  .que .info .questionflag {
+    font-size: 11.5px;
+    line-height: 15px;
+    margin-top: 8px;
+    color: var(--iscte-blue);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 4px;
+    user-select: none;
+  }
+
+  .que .info .questionflag:hover { text-decoration: underline; }
+  .que .info .questionflag.is-flagged .flag-ico { color: #dc3545; }
+
+  .que .formulation {
+    flex: 1;
+    min-width: 0;
+    background-color: var(--qbox-bg);
+    border: 1px solid var(--qbox-border);
+    border-radius: 3.2px;
+    padding: 16px 20px 22px 20px;
+    color: var(--qbox-text);
+  }
+
+  .q-meta-subtle {
+    font-size: 11px;
+    color: #4f6f77;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .qtext {
+    font-size: 13.5px;
+    font-weight: 400;
+    line-height: 1.48;
+    color: var(--qbox-text);
+    margin: 0 0 18px 0;
+  }
+
+  pre.code-block {
+    background-color: var(--code-bg);
+    color: var(--code-text);
+    border: 1px solid var(--code-border);
+    padding: 11px 14px;
+    border-radius: 4px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 12.5px;
+    line-height: 1.42;
+    margin: 12px 0 0 0;
+    white-space: pre-wrap;
+    overflow-x: auto;
+  }
+
+  .answer {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .answer label {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    padding: 4px 6px;
+    margin: 1px 0;
+    border-radius: 3px;
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: var(--qbox-text);
+    cursor: pointer;
+    transition: background-color 0.1s ease;
+  }
+
+  .answer label:hover {
+    background-color: var(--option-hover);
+  }
+
+  .answer input[type="radio"] {
+    width: 13.5px;
+    height: 13.5px;
+    margin: 3.5px 0 0 0;
+    accent-color: var(--iscte-blue);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .answer .answernumber {
+    min-width: 16px;
+    flex-shrink: 0;
+  }
+
+  .answer .answertext {
+    white-space: pre-wrap;
+  }
+
+  .submitbtns {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 20px;
+  }
+
+  .feedback-box {
+    margin-top: 14px;
+    padding: 11px 14px;
+    border-radius: 3.2px;
+    font-size: 13px;
+    display: none;
+  }
+
+  .fb-ok { background-color: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
+  .fb-no { background-color: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
+
+  .review-banner {
+    background-color: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 3.5px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    color: #1d2125;
+  }
+
+  .review-banner h2 {
+    margin: 0 0 8px 0;
+    font-size: 16.5px;
+    color: var(--iscte-blue);
+  }
+
+  .rev-sec { margin-top: 14px; }
+  .rev-sec h3 {
+    font-size: 13.5px;
+    font-weight: 700;
+    margin: 0 0 8px 0;
+    color: #1d2125;
+  }
+
+  .rev-sec ul {
+    margin: 0;
+    padding-left: 18px;
+  }
+
+  .rev-sec li {
+    margin-bottom: 5px;
+    font-size: 13px;
+  }
+
+  .link-q {
+    display: inline-block;
+    color: #721c24;
+    background: #f8d7da;
+    border: 1px solid #f5c6cb;
+    border-radius: 3px;
+    padding: 2px 7px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    margin: 0 6px 6px 0;
+  }
+
+  .link-q:hover { background: #f1b0b7; }
+
+  .summary-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 18px;
+    font-size: 13.5px;
+  }
+
+  .summary-table th, .summary-table td {
+    border: 1px solid #dee2e6;
+    padding: 7px 12px;
+    text-align: left;
+  }
+
+  .summary-table th {
+    background-color: #f8f9fa;
+    font-weight: 600;
+  }
+
+  /* ==================== PAINEL DIREITO: NAVEGAÇÃO DO TESTE ==================== */
+  .sidebar-card {
+    background-color: #ffffff;
+    border: 1px solid rgba(0, 0, 0, 0.176);
+    border-radius: 3.5px;
+    padding: 16px;
+    color: #1d2125;
+    box-shadow: var(--shadow-sheet);
+  }
+
+  .sidebar-title {
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 22px;
+    color: #1d2125;
+    margin: 0 0 12px 0;
+  }
+
+  .timer-display {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #1d2125;
+    background-color: #f8f9fa;
+    border: 1px solid #cad0d7;
+    border-radius: 3px;
+    padding: 5px 8px;
+    margin-bottom: 12px;
+    text-align: center;
+  }
+
+  .timer-display.timer-warn {
+    color: #842029;
+    background-color: #f8d7da;
+    border-color: #dc3545;
+  }
+
+  .qn_buttons {
+    display: flex;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+
+  .qnbutton {
+    position: relative;
+    width: 30px;
+    height: 40px;
+    margin: 0 6px 6px 0;
+    border: 1px solid #495057;
+    border-radius: 3px;
+    background-color: #ffffff;
+    color: #1d2125;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 20px;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  .qnbutton:hover { background-color: #f1f3f5; }
+
+  .qnbutton.thispage {
+    border: 2px solid #000000;
+    font-weight: 600;
+  }
+
+  .qnbutton.answersaved {
+    background-color: #dee2e6;
+  }
+
+  .qnbutton.flagged::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 0;
+    height: 0;
+    border-style: solid;
+    border-width: 0 9px 9px 0;
+    border-color: transparent #dc3545 transparent transparent;
+  }
+
+  .qnbutton.correct-rev {
+    background-color: #d4edda !important;
+    border-color: #28a745 !important;
+    color: #155724 !important;
+  }
+
+  .qnbutton.wrong-rev {
+    background-color: #f8d7da !important;
+    border-color: #dc3545 !important;
+    color: #721c24 !important;
+  }
+
+  .endtestlink {
+    display: block;
+    font-size: 13.5px;
+    line-height: 20px;
+    color: var(--iscte-blue);
+    text-decoration: none;
+    margin: 8px 0 0 0;
+    cursor: pointer;
+  }
+
+  .endtestlink:hover { text-decoration: underline; }
+
+  .kbd-hint {
+    font-size: 11px;
+    color: #5c636a;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #dee2e6;
+    line-height: 1.6;
+  }
+
+  .kbd-hint kbd {
+    border: 1px solid #ced4da;
+    border-bottom-width: 2px;
+    border-radius: 3px;
+    padding: 0 4px;
+    font-size: 10.5px;
+    background: #f8f9fa;
+    color: #1d2125;
+  }
+
+  /* Modo Escuro Híbrido: manter .quiz-sheet e .sidebar-card com as cores oficiais claras do Moodle */
+  html.dark-mode .quiz-sheet,
+  html.dark-mode .sidebar-card {
+    --text-color: #1d2125;
+    --text-muted: #5c636a;
+    --border-color: #dee2e6;
+    --btn-sec-bg: #ced4da;
+    --btn-sec-hover: #bfc7cf;
+    --btn-sec-border: #ced4da;
+    --btn-sec-text: #000000;
+    --bar-track: #dee2e6;
+    background-color: #ffffff;
+    color: #1d2125;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+  }
+
+  @media (max-width: 960px) {
+    .moodle-header { padding: 12px 16px; }
+    .main-layout {
+      flex-direction: column;
+      padding: 0 12px;
+      gap: 16px;
+    }
+    .sidebar-area {
+      width: 100%;
+      position: static;
+    }
+    .que { flex-direction: column; }
+    .que .info { width: 100%; }
+    .quiz-sheet { padding: 18px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="moodle-header">
+  <div class="header-left">
+    <div class="breadcrumb">
+      <a href="#" onclick="confirmarVoltar(); return false;">FAD_04148-2026_04148-1_0387</a> /
+      <a href="#" onclick="confirmarVoltar(); return false;">Semana 11</a> /
+      <span>Teste Exemplo (Banco Oficial · 30 Perguntas)</span>
+    </div>
+    <div class="page-title">
+      <div class="icon-quiz">✓</div>
+      <h1>Simulador Oficial – Teste Exemplo F.A.D (30 Perguntas)</h1>
+    </div>
+  </div>
+  <button type="button" class="btn-dark-toggle" id="btn-dark-mode" onclick="toggleDarkMode()" title="Alternar modo escuro/claro">
+    <span id="dark-mode-icon">🌙</span>
+    <span id="dark-mode-label">Modo Escuro</span>
+  </button>
+</header>
+
+<div class="main-layout intro-centered" id="main-layout">
+
+  <main class="content-area">
+    <!-- ==================== VISTA 1: MENU INICIAL ==================== -->
+    <div id="intro-wrapper">
+      <button type="button" class="btn-voltar" onclick="confirmarVoltar()">Voltar</button>
+
+      <div class="card-intro" id="view-intro">
+        <h2>Simulador Oficial – Teste Exemplo F.A.D (30 Perguntas · Aulas 1 a 9)</h2>
+        <p>Este simulador consolida integralmente as <b>30 perguntas oficiais do Teste Exemplo do Moodle</b> de Fundamentos de Análise de Dados (verificadas sem variações entre tentativas), organizadas em 4 módulos temáticos:</p>
+        <ul>
+          <li><b>Módulo 1 (6 perguntas):</b> Fundamentos, Qualidade dos Dados e Metodologia CRISP-DM (Aulas 1–2).</li>
+          <li><b>Módulo 2 (10 perguntas):</b> Power Query (ETL, Merge/Append), Funções Excel e Tabelas/Gráficos Dinâmicos (Aulas 2, 3, 6–7).</li>
+          <li><b>Módulo 3 (11 perguntas):</b> Estatística Descritiva, Outliers, Probabilidade, Bayes e Normal/Z-Score (Aulas 4–6).</li>
+          <li><b>Módulo 4 (3 perguntas):</b> Correlação de Pearson e Regressão Linear (Aulas 8–9).</li>
+          <li><b>Ordem aleatória:</b> Em cada tentativa, todas as 30 perguntas e as 5 alíneas (a–e) são baralhadas dinamicamente.</li>
+          <li><b>Ambiente Moodle SEB:</b> Proporções oficiais do Moodle do ISCTE, Modo Escuro Híbrido, atalhos de teclado e estatísticas acumuladas por módulo e tema.</li>
+        </ul>
+
+        <div class="mode-picker">
+          <strong>Modo de cronómetro:</strong>
+          <label>
+            <input type="radio" name="crono_modo" value="exame" checked>
+            <span>Exame Oficial (30 perguntas · limite 30:00 decrescente)</span>
+          </label>
+          <label>
+            <input type="radio" name="crono_modo" value="livre">
+            <span>Treino Livre (30 perguntas · cronómetro crescente)</span>
+          </label>
+        </div>
+
+        <button type="button" class="btn-iniciar" onclick="iniciarTentativa()">Tentar responder ao questionário agora</button>
+
+        <!-- Histórico de Tentativas -->
+        <div class="intro-section" id="attempts-section" style="display: none;">
+          <div class="section-head">
+            <h3 class="section-title">Tentativas realizadas</h3>
+            <button type="button" class="attempt-btn-clear" onclick="limparHistoricoTentativas()">Limpar histórico</button>
+          </div>
+          <div class="kpi-strip" id="intro-kpis"></div>
+          <div class="attempts-grid" id="attempts-list"></div>
+        </div>
+
+        <!-- Estatísticas Acumuladas no Fundo do Menu Inicial -->
+        <div class="intro-section" id="global-stats-section">
+          <div class="section-head">
+            <h3 class="section-title">Estatísticas Acumuladas por Módulo e Tema</h3>
+          </div>
+          <div id="global-stats-content"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== FOLHA DO QUESTIONÁRIO ==================== -->
+    <div class="quiz-sheet" id="quiz-sheet" style="display: none;">
+      <button type="button" class="btn-voltar" onclick="confirmarVoltar()">Voltar</button>
+
+      <!-- Revisão -->
+      <div id="view-review" class="review-banner" style="display: none;">
+        <h2>Revisão da Tentativa</h2>
+        <p id="review-score-text" style="font-size: 15px; font-weight: 700; margin: 0 0 4px 0;"></p>
+        <p id="review-time-text" style="font-size: 13px; color: #5c636a; margin: 0 0 12px 0;"></p>
+        <div id="review-extra"></div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px;">
+          <button type="button" class="btn-moodle-primary" onclick="location.reload()">Voltar ao menu inicial e ver estatísticas</button>
+          <button type="button" class="btn-moodle-secondary" onclick="iniciarTentativa()">Nova tentativa (baralhar novamente)</button>
+        </div>
+      </div>
+
+      <!-- Perguntas -->
+      <form id="quiz-form" style="display: none;" onsubmit="return false;">
+        <div id="questions-viewport"></div>
+
+        <div class="submitbtns" id="page-nav-controls">
+          <button type="button" class="btn-moodle-secondary" id="btn-prev" onclick="mudarPagina(-1)" style="display: none;">Página anterior</button>
+          <div style="flex: 1;"></div>
+          <button type="button" class="btn-moodle-primary" id="btn-next" onclick="mudarPagina(1)">Página seguinte</button>
+        </div>
+      </form>
+
+      <!-- Resumo antes de submeter -->
+      <div id="view-summary" style="display: none;">
+        <h2 style="font-size: 18px; margin: 0 0 14px 0; color: #1d2125;">Resumo da tentativa</h2>
+        <table class="summary-table">
+          <thead>
+            <tr>
+              <th style="width: 30%;">Pergunta</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody id="summary-table-body"></tbody>
+        </table>
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+          <button type="button" class="btn-moodle-secondary" onclick="voltarAoTeste()">Regressar à tentativa</button>
+          <button type="button" class="btn-moodle-primary" onclick="submeterTesteDefinitivo()">Submeter tudo e terminar</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Painel Lateral Direito (Navegação do Teste Moodle) -->
+  <aside class="sidebar-area" id="sidebar-container" style="display: none;">
+    <div class="sidebar-card">
+      <div class="sidebar-title">Navegação do teste</div>
+      <div class="timer-display" id="timer-box"><span id="timer-label">Tempo restante:</span> <span id="timer">30:00</span></div>
+      <div class="qn_buttons" id="sidebar-nav-grid"></div>
+      <a class="endtestlink" id="link-finish" onclick="mostrarResumo()">Terminar tentativa</a>
+      <div class="kbd-hint">
+        Atalhos: <kbd>←</kbd> <kbd>→</kbd> navegar · <kbd>A</kbd>–<kbd>E</kbd> ou <kbd>1</kbd>–<kbd>5</kbd> responder · <kbd>F</kbd> marcar
+      </div>
+    </div>
+  </aside>
+
+</div>
+
+<script>
+  const BANCO_MESTRE = [{"u": 1, "tema": "Taxonomia e Escalas de Medição", "q": "Uma base de dados regista temperatura em graus Celsius, número de chamadas e nível de satisfação (baixo, médio, alto). Qual é a classificação correta das três variáveis, respetivamente?", "c": "", "opts": ["Quantitativa de intervalo; qualitativa nominal; qualitativa ordinal.", "Quantitativa de intervalo; quantitativa discreta; qualitativa ordinal.", "Quantitativa ordinal; quantitativa discreta; quantitativa de intervalo.", "Quantitativa de proporção; quantitativa contínua; qualitativa nominal.", "Quantitativa de proporção; quantitativa discreta; qualitativa nominal."], "ans": 1, "exp": "Celsius não tem zero absoluto (escala de intervalo); número de chamadas resulta de contagem (quantitativa discreta); os níveis de satisfação têm ordem lógica (qualitativa ordinal).", "src": "Moodle Oficial · Aula 1"}, {"u": 1, "tema": "Estruturação de Dados", "q": "Um sensor produz ficheiros JSON com campos variáveis e fotografias sem anotações estruturadas. Que classificação é mais adequada?", "c": "", "opts": ["Os JSON são estruturados em tabelas fixas e as fotografias são semiestruturadas.", "Ambos são dados estruturados porque estão em ficheiros digitais.", "Os JSON são não estruturados e as fotografias são quantitativas contínuas.", "Os JSON são semiestruturados e as fotografias são não estruturadas.", "Ambos são dados nominais, independentemente da sua organização."], "ans": 3, "exp": "Os JSON possuem uma organização parcial por chaves/marcadores (semiestruturados); fotografias não têm, por si, estrutura tabular (não estruturadas).", "src": "Moodle Oficial · Aula 1"}, {"u": 1, "tema": "Qualidade dos Dados", "q": "Uma coluna contém idades negativas, datas de recolha ausentes e códigos de hospitais escritos de maneiras inconsistentes. Qual é a conclusão metodologicamente mais sólida?", "c": "", "opts": ["Basta calcular a média das idades para eliminar os três problemas.", "Há problemas distintos de validade/coerência, completude e consistência que exigem verificações específicas.", "A conversão integral para texto resolve todas as questões de qualidade.", "A correlação entre colunas garante que os registos são fiáveis.", "Os metadados eliminam automaticamente os erros de conteúdo."], "ans": 1, "exp": "Problemas de qualidade exigem validação semântica (idades negativas), tratamento de ausências (datas ausentes) e uniformização (códigos inconsistentes).", "src": "Moodle Oficial · Aula 1"}, {"u": 1, "tema": "Metodologia CRISP-DM", "q": "Qual das sequências preserva o encadeamento geral das seis fases do CRISP-DM?", "c": "", "opts": ["Negócio → preparação → aplicação → avaliação → entendimento dos dados → modelação.", "Modelação → avaliação → negócio → aplicação → preparação → entendimento dos dados.", "Preparação → negócio → aplicação → entendimento dos dados → modelação → avaliação.", "Entendimento do negócio → entendimento dos dados → preparação → modelação → avaliação → aplicação.", "Entendimento dos dados → aplicação → modelação → preparação → avaliação → negócio."], "ans": 3, "exp": "A metodologia CRISP-DM é iterativa, mas apresenta as seis fases nesta ordem geral: Entendimento do negócio → entendimento dos dados → preparação → modelação → avaliação → aplicação.", "src": "Moodle Oficial · Aula 2"}, {"u": 1, "tema": "Metodologia CRISP-DM", "q": "Depois de examinar a distribuição de atributos e os valores em falta, a equipa cria uma variável derivada e integra duas fontes. Em que fase se enquadram sobretudo estas duas últimas operações?", "c": "", "opts": ["Avaliação do projeto.", "Entendimento do negócio.", "Preparação dos dados.", "Comunicação final dos resultados.", "Aplicação e monitorização."], "ans": 2, "exp": "Construção de atributos derivados e integração de fontes (Merge/Append) são tarefas centrais da fase de Preparação dos dados.", "src": "Moodle Oficial · Aula 2"}, {"u": 1, "tema": "Metodologia CRISP-DM", "q": "Uma equipa obtém 95% de precisão num modelo, mas descobre que a previsão não responde ao objetivo operacional definido. Que distinção do CRISP-DM melhor explica o problema?", "c": "", "opts": ["O bom desempenho técnico na modelação não substitui a avaliação dos resultados perante os objetivos do negócio.", "O entendimento dos dados só começa após a aplicação do modelo.", "A fase de aplicação torna irrelevantes os critérios de sucesso do negócio.", "A avaliação do negócio deve anteceder sempre a recolha inicial de dados e nunca ser repetida.", "Uma elevada precisão é, por definição, prova de valor para o negócio."], "ans": 0, "exp": "O CRISP-DM separa a adequação técnica dos modelos (Fase 4: Modelação) da sua utilidade para os critérios de sucesso do negócio (Fase 5: Avaliação).", "src": "Moodle Oficial · Aula 2"}, {"u": 2, "tema": "Power Query (ETL, Merge e Append)", "q": "Uma consulta importa semanalmente um CSV cujas quantidades chegam como texto. Qual é o procedimento que melhor preserva a reprodutibilidade dos cálculos?", "c": "", "opts": ["Editar manualmente as células do CSV a cada semana sem guardar transformações.", "Importar os dados como imagem para impedir mudanças de tipo.", "Registar a conversão da coluna para tipo numérico como etapa de transformação e atualizar a consulta quando a fonte mudar.", "Converter a coluna para texto após o carregamento para evitar erros de soma.", "Substituir cada valor por uma constante fixa no primeiro carregamento."], "ans": 2, "exp": "O Power Query regista etapas reutilizáveis (Applied Steps); definir a conversão para tipo numérico garante cálculos corretos automaticamente a cada atualização.", "src": "Moodle Oficial · Aula 2/3"}, {"u": 2, "tema": "Power Query (ETL, Merge e Append)", "q": "Dois ficheiros têm as mesmas colunas, mas abrangem períodos diferentes; pretende-se construir uma única tabela com todas as linhas. Que operação é a mais apropriada?", "c": "", "opts": ["Combinar (Merge/Join) por ID.", "Agrupar por ID e calcular a média.", "Anexar (Append) consultas.", "Transpor ambas as tabelas.", "Criar uma coluna condicional."], "ans": 2, "exp": "Append (Anexar) empilha linhas de tabelas com estrutura compatível; Merge (Combinar) associa colunas lado a lado através de uma chave.", "src": "Moodle Oficial · Aula 3"}, {"u": 2, "tema": "Power Query (ETL, Merge e Append)", "q": "Uma tabela de vendas contém ID_Produto e outra contém ID_Produto e Categoria. Pretende-se acrescentar Categoria a cada venda, preservando todas as vendas. Qual é a estratégia adequada?", "c": "", "opts": ["Remover duplicados em vendas, dispensando a segunda tabela.", "Agrupar por Categoria antes de relacionar os IDs.", "Combinar (Merge) pela chave ID_Produto com uma junção externa à esquerda a partir das vendas.", "Transpor a tabela de categorias e substituir todos os IDs por índices.", "Anexar (Append) para duplicar as linhas de ambas as tabelas."], "ans": 2, "exp": "Uma junção externa à esquerda (Left Outer Join) a partir das vendas conserva todas as linhas da primeira tabela e traz a Categoria correspondente da segunda.", "src": "Moodle Oficial · Aula 3"}, {"u": 2, "tema": "Tabelas Estruturadas do Excel", "q": "Numa Tabela do Excel chamada Vendas, pretende-se somar a coluna Total de forma que a referência acompanhe novas linhas. Que expressão corresponde a uma referência estruturada?", "c": "", "opts": ["=SOMA(Vendas{Total})", "=SOMA(Vendas[Total])", "=SOMA(Vendas!Total)", "=SOMA(Vendas.Total)", "=SOMA([Vendas]Total)"], "ans": 1, "exp": "A sintaxe oficial de referência estruturada em Tabelas do Excel é NomeDaTabela[NomeDaColuna], ou seja, =SOMA(Vendas[Total]).", "src": "Moodle Oficial · Aula 3"}, {"u": 2, "tema": "Funções Excel (Lógica, Pesquisa e Limpeza)", "q": "Considere =IFS(B2>=90;\"A\";B2>=80;\"B\";B2>=70;\"C\";VERDADEIRO;\"D\"). Se B2=95, qual é o resultado?", "c": "", "opts": ["B, porque a última comparação numérica tem prioridade.", "A, porque IFS devolve o resultado da primeira condição verdadeira.", "Erro #N/D, porque várias condições podem ser verdadeiras.", "D, porque VERDADEIRO substitui qualquer condição anterior.", "C, porque IFS avalia todas as condições e escolhe a terceira."], "ans": 1, "exp": "IFS avalia as condições sequencialmente da esquerda para a direita e devolve o resultado da primeira condição verdadeira (B2>=90 → \"A\").", "src": "Moodle Oficial · Aula 3/6"}, {"u": 2, "tema": "Funções Excel (Lógica, Pesquisa e Limpeza)", "q": "Os códigos estão em A2:A100 e os preços em D2:D100. Pretende-se encontrar o preço do código em G2 sem exigir que a coluna de retorno seja contígua ou esteja à direita de uma matriz PROCV. Qual é a fórmula adequada?", "c": "", "opts": ["=INDEX(D2:D100;MATCH(G2;A2:A100;0))", "=INDEX(A2:A100;MATCH(G2;D2:D100;0))", "=SUMIF(D2:D100;G2;A2:A100)", "=MATCH(D2:D100;G2;0)", "=VLOOKUP(G2;D2:D100;1;VERDADEIRO)"], "ans": 0, "exp": "MATCH(G2;A2:A100;0) localiza a posição exata do código na coluna A, e INDEX(D2:D100; ...) devolve o preço nessa mesma posição na coluna D.", "src": "Moodle Oficial · Aula 3/6"}, {"u": 2, "tema": "Funções Excel (Lógica, Pesquisa e Limpeza)", "q": "Uma coluna A tem nomes de vendedores e B os valores vendidos. Qual fórmula soma exclusivamente as vendas de \"Ana\"?", "c": "", "opts": ["=SUMIF(B2:B100;\"Ana\";A2:A100)", "=COUNTIF(A2:A100;\"Ana\")", "=SUMIF(A2:A100;\"Ana\";B2:B100)", "=AVERAGEIF(A2:A100;\"Ana\";B2:B100)", "=SUMIF(A2:B100;B2:B100;\"Ana\")"], "ans": 2, "exp": "SUMIF recebe (intervalo_critério; critério; intervalo_soma), nesta ordem: =SUMIF(A2:A100;\"Ana\";B2:B100).", "src": "Moodle Oficial · Aula 6"}, {"u": 2, "tema": "Funções Excel (Lógica, Pesquisa e Limpeza)", "q": "Uma célula A1 contém uma fórmula cujo resultado é texto vazio (\"\"). Qual é o resultado de ISBLANK(A1) e porquê?", "c": "", "opts": ["Zero, porque ISBLANK converte texto vazio em número.", "VERDADEIRO, porque ISBLANK avalia apenas o que aparece no ecrã.", "VERDADEIRO, porque qualquer texto de comprimento zero equivale a célula vazia.", "Erro #N/D, porque ISBLANK não aceita referências a fórmulas.", "FALSO, porque a célula contém uma fórmula, mesmo que mostre texto vazio."], "ans": 4, "exp": "ISBLANK/É.CÉL.VAZIA devolve FALSO sempre que a célula contém uma fórmula, mesmo que o resultado visual seja texto vazio \"\".", "src": "Moodle Oficial · Aula 6"}, {"u": 2, "tema": "Tabelas e Gráficos Dinâmicos", "q": "Pretende-se mostrar a soma das vendas por região nas linhas e por trimestre nas colunas de uma Tabela Dinâmica. Onde devem ficar os três campos?", "c": "", "opts": ["Região em Valores; Trimestre em Filtros; Vendas em Linhas.", "Região em Filtros; Trimestre em Valores; Vendas em Linhas.", "Todos em Valores, com operação Contagem.", "Região em Colunas; Trimestre em Valores; Vendas em Filtros.", "Região em Linhas; Trimestre em Colunas; Vendas em Valores (Soma)."], "ans": 4, "exp": "As áreas de Linhas e Colunas organizam as categorias (Região e Trimestre); a área Valores agrega a medida numérica (Soma de Vendas).", "src": "Moodle Oficial · Aula 7"}, {"u": 2, "tema": "Tabelas e Gráficos Dinâmicos", "q": "Um gráfico dinâmico está ligado a uma Tabela Dinâmica. O utilizador seleciona apenas 2025 numa segmentação de dados. O que deve acontecer?", "c": "", "opts": ["A segmentação modifica irreversivelmente os registos originais.", "A Tabela Dinâmica e o gráfico passam a representar os dados filtrados para 2025.", "O gráfico permanece inalterado até ser reconstruído manualmente.", "A segmentação altera automaticamente os coeficientes da regressão de todos os ficheiros.", "Apenas a formatação muda; os valores permanecem iguais."], "ans": 1, "exp": "As segmentações de dados (Slicers) filtram interativamente a vista da Tabela Dinâmica e refletem-se de imediato no Gráfico Dinâmico associado.", "src": "Moodle Oficial · Aula 7"}, {"u": 3, "tema": "Médias (Geométrica, Harmónica e Mediana)", "q": "Um investimento valorizou 10% no primeiro ano e desvalorizou 10% no segundo. Qual é a taxa média anual geométrica aproximada?", "c": "", "opts": ["0,00%.", "+1,00%.", "+0,50%.", "−10,00%.", "−0,50%."], "ans": 4, "exp": "O fator acumulado é 1,10 × 0,90 = 0,99; a taxa média anual geométrica é √0,99 − 1 ≈ −0,00501 (≈ −0,50%).", "src": "Moodle Oficial · Aula 4"}, {"u": 3, "tema": "Médias (Geométrica, Harmónica e Mediana)", "q": "Dois percursos têm a mesma distância: no primeiro a velocidade é 30 km/h e no segundo 60 km/h. Qual é a velocidade média global?", "c": "", "opts": ["30 km/h.", "40 km/h.", "45 km/h.", "48 km/h.", "50 km/h."], "ans": 1, "exp": "Para distâncias iguais (numerador fixo), a velocidade média é a média harmónica: 2 / (1/30 + 1/60) = 2 / (3/60) = 40 km/h.", "src": "Moodle Oficial · Aula 4"}, {"u": 3, "tema": "Médias (Geométrica, Harmónica e Mediana)", "q": "Uma variável contém 3, 4, 4, 5 e 84. Que par de medidas descreve melhor o centro típico e porquê?", "c": "", "opts": ["Amplitude = 81, porque coincide com o centro dos dados.", "Variância = 4, porque equivale ao valor central.", "Média = 20, porque elimina automaticamente o valor extremo.", "Mediana = 4, porque é menos sensível ao valor extremo.", "Moda = 84, porque é o maior valor observado."], "ans": 3, "exp": "A mediana (4) é o valor central ordenado e resiste muito melhor a um valor extremo isolado (84) do que a média aritmética (20).", "src": "Moodle Oficial · Aula 4"}, {"u": 3, "tema": "Dispersão (Variância Amostral)", "q": "A amostra é 2, 4 e 6. Qual é a variância amostral (com denominador n−1)?", "c": "", "opts": ["2.", "8.", "16/3.", "8/3.", "4."], "ans": 4, "exp": "A média é 4; os desvios são (−2, 0, +2); a soma dos quadrados dos desvios é 4 + 0 + 4 = 8; a variância amostral é 8 / (3 − 1) = 4.", "src": "Moodle Oficial · Aula 4"}, {"u": 3, "tema": "Probabilidade e Teorema de Bayes", "q": "Sabe-se que P(A)=0,6, P(B)=0,5 e P(A∩B)=0,2. Quanto vale P(A∪B)?", "c": "", "opts": ["1,1.", "0,9.", "0,7.", "0,3.", "0,2."], "ans": 1, "exp": "Pela regra da adição: P(A∪B) = P(A) + P(B) − P(A∩B) = 0,6 + 0,5 − 0,2 = 0,9.", "src": "Moodle Oficial · Aula 5"}, {"u": 3, "tema": "Probabilidade e Teorema de Bayes", "q": "Numa população, 2% têm uma condição. Um teste tem sensibilidade de 90% e especificidade de 95%. Qual é aproximadamente a probabilidade de ter a condição quando o teste é positivo?", "c": "", "opts": ["2,0%.", "64,3%.", "90,0%.", "95,0%.", "26,9%."], "ans": 4, "exp": "Pelo Teorema de Bayes: P(D|+) = (0,90 × 0,02) / (0,90 × 0,02 + 0,05 × 0,98) = 0,018 / (0,018 + 0,049) = 0,018 / 0,067 ≈ 26,9%.", "src": "Moodle Oficial · Aula 5"}, {"u": 3, "tema": "Análise Combinatória", "q": "De um conjunto de 8 candidatos serão escolhidos 3 para uma comissão, sem cargos distintos. Quantas comissões diferentes existem?", "c": "", "opts": ["336.", "56.", "64.", "24.", "512."], "ans": 1, "exp": "Como não há cargos distintos, a ordem não importa: Combinações C(8,3) = 8! / (3! × 5!) = (8 × 7 × 6) / 6 = 56.", "src": "Moodle Oficial · Aula 5"}, {"u": 3, "tema": "Distribuição Normal e Z-Score", "q": "Pretende-se a probabilidade acumulada P(X≤x) numa distribuição normal, utilizando o Excel. Qual configuração da função é a correta?", "c": "", "opts": ["RAND(x; média; desvio_padrão).", "CORREL(x; média; desvio_padrão).", "NORM.INV(x; média; desvio_padrão).", "NORM.DIST(x; média; desvio_padrão; FALSO).", "NORM.DIST(x; média; desvio_padrão; VERDADEIRO)."], "ans": 4, "exp": "Em NORM.DIST, o 4.º argumento VERDADEIRO devolve a probabilidade acumulada P(X≤x); FALSO devolve apenas a função densidade pontual.", "src": "Moodle Oficial · Aula 5"}, {"u": 3, "tema": "Distribuição Normal e Z-Score", "q": "Uma distribuição normal tem média 100 e desvio padrão 15. Que valor tem Z para uma observação igual a 130?", "c": "", "opts": ["0,5.", "−2.", "2.", "15.", "1."], "ans": 2, "exp": "A padronização (Z-score) é Z = (X − μ) / σ = (130 − 100) / 15 = 30 / 15 = 2.", "src": "Moodle Oficial · Aula 5/6"}, {"u": 3, "tema": "Deteção de Outliers (IQR e Z-Score)", "q": "Num conjunto com Q1=10 e Q3=18, que intervalo define observações não sinalizadas como outliers pela regra de 1,5×IQR?", "c": "", "opts": ["[−2; 30].", "[2; 26].", "[6; 22].", "[−12; 40].", "[10; 18]."], "ans": 0, "exp": "IQR = Q3 − Q1 = 18 − 10 = 8; margem = 1,5 × 8 = 12. Limites: Q1 − 12 = 10 − 12 = −2 e Q3 + 12 = 18 + 12 = 30 → [−2; 30].", "src": "Moodle Oficial · Aula 6"}, {"u": 3, "tema": "Deteção de Outliers (IQR e Z-Score)", "q": "Uma observação está 3,2 desvios padrão acima da média. Qual a classificação segundo o critério |Z|>3 estudado?", "c": "", "opts": ["Impossível avaliar sem calcular necessariamente o IQR.", "Normal, porque apenas valores negativos podem ser outliers.", "Outlier, porque |3,2| é superior a 3.", "Outlier apenas se a mediana for igual à média.", "Normal, porque 3,2 é inferior a 3 desvios padrão."], "ans": 2, "exp": "O Z-score mede o afastamento em desvios padrão face à média; como |3,2| > 3, a observação é classificada como Outlier.", "src": "Moodle Oficial · Aula 6"}, {"u": 4, "tema": "Correlação de Pearson", "q": "Duas variáveis apresentam r=−0,82. Qual é a interpretação suportada pelo coeficiente de Pearson?", "c": "", "opts": ["A relação é inexistente, porque r é negativo.", "Ao aumentar X uma unidade, Y desce necessariamente 0,82 unidades.", "Existe uma associação linear negativa forte, sem prova de causalidade.", "82% da variação de Y é necessariamente causada por X.", "A relação é positiva forte, porque |r| é elevado."], "ans": 2, "exp": "O sinal (−) indica direção negativa, o módulo (0,82 entre 0,70 e 0,99) indica associação linear forte; correlação nunca prova relação de causa-efeito.", "src": "Moodle Oficial · Aula 8"}, {"u": 4, "tema": "Regressão Linear (Mínimos Quadrados)", "q": "Para os pares (X,Y)=(1,2),(2,3),(3,5), qual é a reta dos mínimos quadrados aproximada?", "c": "", "opts": ["Ŷ = 1,5 + 0,333X.", "Ŷ = 0,333 + 1,5X.", "Ŷ = 2 + 3X.", "Ŷ = 1 + 1X.", "Ŷ = 0,333 − 1,5X."], "ans": 1, "exp": "A inclinação é b = Σ(x−x̄)(y−ȳ)/Σ(x−x̄)² = 3/2 = 1,5; o intercepto é a = ȳ − b·x̄ = 10/3 − 1,5×2 = 1/3 ≈ 0,333 → Ŷ = 0,333 + 1,5X.", "src": "Moodle Oficial · Aula 9"}, {"u": 4, "tema": "Regressão Linear (R² e p-value)", "q": "Num modelo de regressão com R²=0,81 e um coeficiente com p-value=0,20 (α=0,05), qual conclusão é defensável?", "c": "", "opts": ["O modelo acerta exatamente 81% das previsões individuais e p=0,20 prova causalidade.", "O modelo explica 81% da variação observada de Y, mas esse coeficiente não é estatisticamente significativo a 5%.", "R²=0,81 implica que todos os coeficientes têm p-value inferior a 0,05.", "O coeficiente é necessariamente zero e o modelo não explica qualquer variabilidade.", "O coeficiente explica isoladamente 81% da variação e é significativo a 5%."], "ans": 1, "exp": "R² = 0,81 significa que o modelo explica 81% da variação de Y; como p-value = 0,20 ≥ 0,05, não rejeitamos H0 e esse coeficiente não é significativo a 5%.", "src": "Moodle Oficial · Aula 9"}];
+  const DICAS = {"Taxonomia e Escalas de Medição": "Distingue sempre Intervalo (zero arbitrário: °C, datas) de Proporção (zero absoluto: idade, peso, chamadas); Contagem = Discreta; Ordem sem distância fixa = Ordinal.", "Estruturação de Dados": "JSON/XML/HTML/e-mails são semiestruturados (têm marcadores/chaves); imagens, áudio, vídeo e texto livre são não estruturados.", "Qualidade dos Dados": "Separa validade/coerência (ex.: idades negativas), completude (datas ausentes) e consistência (códigos escritos de formas diferentes).", "Metodologia CRISP-DM": "Memoriza a ordem (Negócio → Dados → Preparação → Modelação → Avaliação → Aplicação) e separa avaliação técnica (Fase 4) de avaliação de negócio (Fase 5).", "Power Query (ETL, Merge e Append)": "Append empilha linhas (mesmas colunas); Merge cruza colunas por chave (Left Outer mantém todas as linhas da tabela 1). Regista conversões como etapas para reprodutibilidade.", "Tabelas Estruturadas do Excel": "A sintaxe de referência estruturada é sempre NomeDaTabela[NomeDaColuna], ex.: =SOMA(Vendas[Total]).", "Funções Excel (Lógica, Pesquisa e Limpeza)": "Treina a ordem dos argumentos: SUMIF(crit_range; critério; soma_range), INDEX(retorno; MATCH(procurado; chave; 0)), IFS para na 1.ª condição verdadeira e ISBLANK devolve FALSO com \"\".", "Tabelas e Gráficos Dinâmicos": "Linhas e Colunas levam categorias; Valores leva métricas agregadas (Soma/Média/Contagem). Slicers filtram simultaneamente a Tabela Dinâmica e o Gráfico Dinâmico ligado.", "Médias (Geométrica, Harmónica e Mediana)": "Taxas compostas → Média Geométrica (√(f1×f2) − 1); velocidades na mesma distância → Média Harmónica (2/(1/v1 + 1/v2)); presença de outliers → Mediana.", "Dispersão (Variância Amostral)": "Calcula a média x̄, soma os quadrados dos desvios Σ(xi − x̄)² e divide por (n − 1) na variância amostral (e por N na populacional).", "Probabilidade e Teorema de Bayes": "União: P(A∪B) = P(A)+P(B)−P(A∩B). Bayes: P(D|+) = (Sens × Prev) / [Sens×Prev + (1−Espec)×(1−Prev)] — nunca confundir P(+|D) com P(D|+).", "Análise Combinatória": "Ordem não importa (comissões, grupos) → Combinação C(n,k) = n!/(k!(n−k)!); ordem importa (cargos, pódios, senhas) → Arranjo A(n,k) = n!/(n−k)!.", "Distribuição Normal e Z-Score": "NORM.DIST(x; μ; σ; VERDADEIRO) dá a acumulada P(X≤x); FALSO dá densidade. Padronização: Z = (X − μ) / σ.", "Deteção de Outliers (IQR e Z-Score)": "IQR = Q3 − Q1; limites normais são [Q1 − 1,5×IQR ; Q3 + 1,5×IQR] (atenção a não subtrair só 1×IQR nem somar a Q1!). No Z-score, |Z| > 3 é outlier.", "Correlação de Pearson": "Sinal dá direção (+/−), módulo |r| dá força (0,7–0,99 forte); correlação nunca prova causalidade nem mede o declive da reta.", "Regressão Linear (Mínimos Quadrados)": "Equação Ŷ = a + bX: b = Σ(x−x̄)(y−ȳ)/Σ(x−x̄)² e a = ȳ − b·x̄. Não troques o intercepto a com a inclinação b.", "Regressão Linear (R² e p-value)": "R² mede a % de variação de Y explicada pelo modelo global; p-value < 0,05 indica significância estatística do coeficiente individual (p ≥ 0,05 = não significativo)."};
+  const MODULOS = {
+    1: "Módulo 1 – Fundamentos, Qualidade e CRISP-DM (Aulas 1–2)",
+    2: "Módulo 2 – Power Query, Excel e Tabelas Dinâmicas (Aulas 2–3, 6–7)",
+    3: "Módulo 3 – Estatística, Outliers e Probabilidade (Aulas 4–6)",
+    4: "Módulo 4 – Correlação e Regressão Linear (Aulas 8–9)"
+  };
+
+  const QTD_EXAME = 30;
+  const LIMITE_SEGUNDOS = 30 * 60;
+  const STORAGE_KEY = "moodle_fad_teste_exemplo_30_attempts";
+  const DARK_KEY = "moodle_sim_dark_mode";
+
+  let perguntasEmJogo = [];
+  let paginaAtual = 1;
+  let tempoSegundos = 0;
+  let modoCrono = "exame";
+  let cronometro = null;
+  let dataInicio = null;
+  let revisao = false;
+  let flags = {};
+  let respostasUtilizador = {};
+
+  function fmt(n, casas = 1) {
+    return n.toFixed(casas).replace(".", ",");
+  }
+
+  function lerHistorico() {
+    try {
+      const v = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      return Array.isArray(v) ? v : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function guardarHistorico(hist) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(hist));
+    } catch (e) {}
+  }
+
+  function atualizarBotaoDarkMode() {
+    const isDark = document.documentElement.classList.contains("dark-mode");
+    const icon = document.getElementById("dark-mode-icon");
+    const label = document.getElementById("dark-mode-label");
+    if (icon && label) {
+      icon.innerText = isDark ? "☀️" : "🌙";
+      label.innerText = isDark ? "Modo Claro" : "Modo Escuro";
+    }
+  }
+
+  function toggleDarkMode() {
+    const isDark = document.documentElement.classList.toggle("dark-mode");
+    try { localStorage.setItem(DARK_KEY, isDark ? "true" : "false"); } catch (e) {}
+    atualizarBotaoDarkMode();
+  }
+
+  function escapeHtml(s) {
+    if (s === null || s === undefined) return "";
+    return String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
+  function formatarDataMoodle(d) {
+    const dias = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
+    const meses = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+    return `${dias[d.getDay()]}, ${d.getDate()} de ${meses[d.getMonth()]} de ${d.getFullYear()} às ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  }
+
+  function formatarTempoGasto(s) {
+    if (s < 60) return `${s} segundo${s !== 1 ? "s" : ""}`;
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${m} minuto${m !== 1 ? "s" : ""} ${r} segundo${r !== 1 ? "s" : ""}`;
+  }
+
+  function formatarMMSS(s) {
+    const clamped = Math.max(0, s);
+    const m = String(Math.floor(clamped / 60)).padStart(2, "0");
+    const r = String(clamped % 60).padStart(2, "0");
+    return `${m}:${r}`;
+  }
+
+  function barra(p) {
+    const cor = p >= 80 ? "#28a745" : p >= 50 ? "#e0a800" : "#dc3545";
+    return `<div class="bar"><span style="width:${p}%;background:${cor}"></span></div>`;
+  }
+
+  function linhaTema(nome, c, t) {
+    const p = t > 0 ? Math.round((c / t) * 100) : 0;
+    return `<div class="tema-row"><div class="tema-head"><span>${escapeHtml(nome)}</span><b>${c}/${t} (${p}%)</b></div>${barra(p)}</div>`;
+  }
+
+  function baralhar(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function renderizarEstatisticasGlobais(hist) {
+    const box = document.getElementById("global-stats-content");
+    if (!hist.length) {
+      box.innerHTML = `<div class="stats-panel"><p class="stats-empty">Ainda não existem tentativas concluídas. Completa a tua primeira ronda de 30 perguntas para veres aqui o desempenho acumulado por módulo e por tema.</p></div>`;
+      return;
+    }
+
+    const modAgg = { 1: { c: 0, t: 0 }, 2: { c: 0, t: 0 }, 3: { c: 0, t: 0 }, 4: { c: 0, t: 0 } };
+    const temaAgg = {};
+
+    hist.forEach(att => {
+      if (att.unid) {
+        [1, 2, 3, 4].forEach(u => {
+          const entry = att.unid[u] || att.unid[String(u)];
+          if (entry) {
+            modAgg[u].c += entry.c || 0;
+            modAgg[u].t += entry.t || 0;
+          }
+        });
+      }
+      if (att.temas) {
+        Object.keys(att.temas).forEach(k => {
+          const entry = att.temas[k];
+          if (!temaAgg[k]) temaAgg[k] = { u: entry.u, c: 0, t: 0 };
+          temaAgg[k].c += entry.c || 0;
+          temaAgg[k].t += entry.t || 0;
+        });
+      }
+    });
+
+    const modulosHtml = [1, 2, 3, 4]
+      .filter(u => modAgg[u].t > 0)
+      .map(u => linhaTema(MODULOS[u], modAgg[u].c, modAgg[u].t))
+      .join("");
+
+    const temasOrdenados = Object.keys(temaAgg)
+      .map(k => ({ k, ...temaAgg[k], p: temaAgg[k].t ? temaAgg[k].c / temaAgg[k].t : 0 }))
+      .filter(x => x.t > 0)
+      .sort((a, b) => a.p - b.p || b.t - a.t);
+
+    const temasHtml = temasOrdenados
+      .map(x => linhaTema(`${x.k} (M${x.u})`, x.c, x.t))
+      .join("");
+
+    box.innerHTML = `
+      <div class="stats-panel">
+        <h3>Desempenho por Módulo</h3>
+        ${modulosHtml || '<p class="stats-empty">Sem dados de módulo.</p>'}
+      </div>
+      <div class="stats-panel">
+        <h3>Desempenho por Tema (do mais fraco ao mais forte)</h3>
+        ${temasHtml || '<p class="stats-empty">Sem dados de tema.</p>'}
+      </div>
+    `;
+  }
+
+  function carregarHistorico() {
+    const hist = lerHistorico();
+    const sec = document.getElementById("attempts-section");
+    const list = document.getElementById("attempts-list");
+    const kpis = document.getElementById("intro-kpis");
+
+    renderizarEstatisticasGlobais(hist);
+
+    if (!hist.length) {
+      sec.style.display = "none";
+      return;
+    }
+
+    sec.style.display = "block";
+    list.innerHTML = "";
+
+    const mediaCertas = hist.reduce((acc, a) => acc + a.certas, 0) / hist.length;
+    const mediaPct = Math.round((mediaCertas / QTD_EXAME) * 100);
+    const melhorNota = Math.max(...hist.map(a => a.certas));
+    const melhorNota20 = (melhorNota / QTD_EXAME) * 20;
+    const acima90 = hist.filter(a => (a.certas / a.total) >= 0.90 && typeof a.tempoSeg === "number");
+    const recordeTxt = acima90.length
+      ? formatarTempoGasto(Math.min(...acima90.map(a => a.tempoSeg)))
+      : "— (meta: ≥ 27/30)";
+
+    kpis.innerHTML = `
+      <div class="kpi-card"><div class="kpi-label">Tentativas</div><div class="kpi-val">${hist.length}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Média</div><div class="kpi-val">${fmt(mediaCertas, 1)} / 30 (${mediaPct}%)</div></div>
+      <div class="kpi-card"><div class="kpi-label">Melhor Nota</div><div class="kpi-val">${melhorNota} / 30 (${fmt(melhorNota20, 1)}/20)</div></div>
+      <div class="kpi-card"><div class="kpi-label">Recorde ≥ 90%</div><div class="kpi-val" style="font-size:14.5px;">${escapeHtml(recordeTxt)}</div></div>
+    `;
+
+    hist.slice().reverse().forEach(att => {
+      const card = document.createElement("div");
+      card.className = "attempt-card";
+      const nota20 = (att.certas / att.total) * 20;
+      const pct = Math.round((att.certas / att.total) * 100);
+      const corNota = pct >= 90 ? "#28a745" : pct >= 50 ? "#e0a800" : "#dc3545";
+      const modoLabel = att.modo === "livre" ? "Treino Livre" : "Exame (30 min)";
+      card.innerHTML = `
+        <div class="attempt-card-head">
+          <h3>Tentativa ${att.numero} · ${escapeHtml(modoLabel)}</h3>
+          <button type="button" class="btn-del-attempt" onclick="apagarTentativa(${att.id})" title="Apagar tentativa e recalcular estatísticas">Apagar</button>
+        </div>
+        <div class="attempt-row"><span class="label">Estado</span><span class="val" style="color:#28a745;font-weight:600;">Terminada</span></div>
+        <div class="attempt-row"><span class="label">Iniciada</span><span class="val">${escapeHtml(att.iniciada)}</span></div>
+        <div class="attempt-row"><span class="label">Terminada</span><span class="val">${escapeHtml(att.terminada)}</span></div>
+        <div class="attempt-row"><span class="label">Tempo gasto</span><span class="val"><b>${escapeHtml(att.tempoGasto)}</b></span></div>
+        <div class="attempt-row"><span class="label">Nota</span><span class="val" style="color:${corNota};"><b>${att.certas},00 / ${att.total},00 (${fmt(nota20, 1)}/20 · ${pct}%)</b></span></div>
+      `;
+      list.appendChild(card);
+    });
+  }
+
+  function apagarTentativa(id) {
+    if (!confirm("Tens a certeza de que desejas apagar esta tentativa? As estatísticas acumuladas serão recalculadas automaticamente.")) return;
+    const hist = lerHistorico().filter(a => a.id !== id);
+    guardarHistorico(hist);
+    carregarHistorico();
+  }
+
+  function limparHistoricoTentativas() {
+    if (confirm("Tens a certeza de que desejas apagar todas as tentativas e estatísticas deste simulador?")) {
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      carregarHistorico();
+    }
+  }
+
+  function sortearPerguntasExame() {
+    return baralhar(BANCO_MESTRE).map(q => {
+      const pares = baralhar(q.opts.map((t, i) => ({ t, ok: i === q.ans })));
+      return { ...q, opts: pares.map(p => p.t), ans: pares.findIndex(p => p.ok) };
+    });
+  }
+
+  function confirmarVoltar() {
+    if (document.getElementById("intro-wrapper").style.display !== "none") return;
+    if (revisao || confirm("Tens a certeza de que queres voltar? Todas as respostas inseridas serão perdidas.")) {
+      location.reload();
+    }
+  }
+
+  function iniciarTentativa() {
+    clearInterval(cronometro);
+    const modoEl = document.querySelector('input[name="crono_modo"]:checked');
+    modoCrono = modoEl ? modoEl.value : "exame";
+
+    perguntasEmJogo = sortearPerguntasExame();
+    dataInicio = new Date();
+    tempoSegundos = 0;
+    paginaAtual = 1;
+    revisao = false;
+    flags = {};
+    respostasUtilizador = {};
+
+    document.getElementById("main-layout").classList.remove("intro-centered");
+    document.getElementById("intro-wrapper").style.display = "none";
+    document.getElementById("quiz-sheet").style.display = "block";
+    document.getElementById("view-review").style.display = "none";
+    document.getElementById("view-summary").style.display = "none";
+    document.getElementById("quiz-form").style.display = "block";
+    document.getElementById("sidebar-container").style.display = "block";
+
+    const timerBox = document.getElementById("timer-box");
+    const timerLabel = document.getElementById("timer-label");
+    const timerVal = document.getElementById("timer");
+    timerBox.style.display = "block";
+    timerBox.classList.remove("timer-warn");
+    document.getElementById("link-finish").style.display = "block";
+
+    if (modoCrono === "exame") {
+      timerLabel.innerText = "Tempo restante:";
+      timerVal.innerText = formatarMMSS(LIMITE_SEGUNDOS);
+    } else {
+      timerLabel.innerText = "Tempo:";
+      timerVal.innerText = "00:00";
+    }
+
+    renderizarPerguntasHTML();
+    renderizarNavegacaoLateral();
+    irParaPagina(1);
+
+    cronometro = setInterval(() => {
+      tempoSegundos++;
+      if (modoCrono === "exame") {
+        const restante = LIMITE_SEGUNDOS - tempoSegundos;
+        timerVal.innerText = formatarMMSS(restante);
+        if (restante <= 300) {
+          timerBox.classList.add("timer-warn");
+        }
+        if (restante <= 0) {
+          clearInterval(cronometro);
+          alert("O tempo limite de 30 minutos terminou. O teste será submetido automaticamente.");
+          submeterTesteDefinitivo(true);
+        }
+      } else {
+        timerVal.innerText = formatarMMSS(tempoSegundos);
+      }
+    }, 1000);
+  }
+
+  function renderizarPerguntasHTML() {
+    const vp = document.getElementById("questions-viewport");
+    vp.innerHTML = "";
+    const letras = ["a", "b", "c", "d", "e"];
+
+    perguntasEmJogo.forEach((q, idx) => {
+      const num = idx + 1;
+      const d = document.createElement("div");
+      d.className = "q-page";
+      d.id = "page-" + num;
+      d.style.display = num === 1 ? "block" : "none";
+
+      const ops = q.opts.map((t, o) => `
+        <label>
+          <input type="radio" name="q_${num}" value="${o}" onchange="registarResposta(${num}, ${o})">
+          <span class="answernumber">${letras[o]}.</span>
+          <span class="answertext">${escapeHtml(t)}</span>
+        </label>
+      `).join("");
+
+      const codeHtml = q.c ? `<pre class="code-block">${escapeHtml(q.c)}</pre>` : "";
+
+      d.innerHTML = `
+        <div class="que">
+          <div class="info">
+            <h3 class="no">Pergunta <span class="qno">${num}</span></h3>
+            <div class="state" id="stat-${num}">Por responder</div>
+            <div class="grade">Nota: 1,00</div>
+            <div class="questionflag" id="flag-wrap-${num}" onclick="toggleFlag(${num})">
+              <span class="flag-ico" id="flag-icon-${num}">⚐</span>
+              <span id="flag-text-${num}">Marcar pergunta</span>
+            </div>
+          </div>
+          <div class="formulation">
+            <div class="q-meta-subtle">
+              <span>${escapeHtml(MODULOS[q.u])} · ${escapeHtml(q.tema)}</span>
+              <span>${escapeHtml(q.src)}</span>
+            </div>
+            <div class="qtext">${escapeHtml(q.q)}${codeHtml}</div>
+            <div class="answer">${ops}</div>
+            <div class="feedback-box" id="fb-${num}"></div>
+          </div>
+        </div>
+      `;
+      vp.appendChild(d);
+    });
+  }
+
+  function renderizarNavegacaoLateral() {
+    const g = document.getElementById("sidebar-nav-grid");
+    g.innerHTML = "";
+    for (let i = 1; i <= perguntasEmJogo.length; i++) {
+      const b = document.createElement("a");
+      b.className = "qnbutton" + (i === 1 ? " thispage" : "");
+      b.id = "nav-" + i;
+      b.innerText = i;
+      b.onclick = () => irParaPagina(i);
+      g.appendChild(b);
+    }
+  }
+
+  function irParaPagina(n) {
+    document.getElementById("view-summary").style.display = "none";
+    document.getElementById("quiz-form").style.display = "block";
+
+    const pa = document.getElementById("page-" + paginaAtual);
+    if (pa) pa.style.display = "none";
+    const na = document.getElementById("nav-" + paginaAtual);
+    if (na) na.classList.remove("thispage");
+
+    paginaAtual = n;
+    const pn = document.getElementById("page-" + n);
+    if (pn) pn.style.display = "block";
+    const nn = document.getElementById("nav-" + n);
+    if (nn) nn.classList.add("thispage");
+
+    const total = perguntasEmJogo.length;
+    const prev = document.getElementById("btn-prev");
+    const next = document.getElementById("btn-next");
+    prev.style.display = n === 1 ? "none" : "inline-block";
+
+    if (revisao) {
+      next.style.display = n === total ? "none" : "inline-block";
+      next.innerText = "Página seguinte";
+      next.onclick = () => mudarPagina(1);
+    } else if (n === total) {
+      next.style.display = "inline-block";
+      next.innerText = "Terminar tentativa...";
+      next.onclick = mostrarResumo;
+    } else {
+      next.style.display = "inline-block";
+      next.innerText = "Página seguinte";
+      next.onclick = () => mudarPagina(1);
+    }
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function mudarPagina(d) {
+    const p = paginaAtual + d;
+    if (p >= 1 && p <= perguntasEmJogo.length) irParaPagina(p);
+  }
+
+  function registarResposta(num, o) {
+    respostasUtilizador[num] = o;
+    document.getElementById("stat-" + num).innerText = "Resposta guardada";
+    document.getElementById("nav-" + num).classList.add("answersaved");
+  }
+
+  function toggleFlag(num) {
+    flags[num] = !flags[num];
+    document.getElementById("nav-" + num).classList.toggle("flagged", flags[num]);
+    document.getElementById("flag-wrap-" + num).classList.toggle("is-flagged", flags[num]);
+    document.getElementById("flag-text-" + num).innerText = flags[num] ? "Remover marcação" : "Marcar pergunta";
+    document.getElementById("flag-icon-" + num).innerText = flags[num] ? "⚑" : "⚐";
+  }
+
+  function mostrarResumo() {
+    document.getElementById("quiz-form").style.display = "none";
+    document.getElementById("view-summary").style.display = "block";
+    const tb = document.getElementById("summary-table-body");
+    tb.innerHTML = "";
+    for (let i = 1; i <= perguntasEmJogo.length; i++) {
+      const ok = respostasUtilizador[i] !== undefined;
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><a onclick="irParaPagina(${i})" style="color:#0d28c2;cursor:pointer;text-decoration:underline;">Pergunta ${i}</a></td>
+        <td style="${ok ? "color:#155724;font-weight:500;" : "color:#5c636a;"}">${ok ? "Resposta guardada" : "Ainda não respondida"}</td>
+      `;
+      tb.appendChild(tr);
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function voltarAoTeste() {
+    irParaPagina(paginaAtual);
+  }
+
+  function submeterTesteDefinitivo(autoSubmit = false) {
+    if (!autoSubmit && !confirm("Tem a certeza de que deseja submeter tudo e terminar?")) return;
+    clearInterval(cronometro);
+    const dataFim = new Date();
+    revisao = true;
+
+    document.querySelectorAll('#quiz-form input[type="radio"]').forEach(el => el.disabled = true);
+    document.getElementById("view-summary").style.display = "none";
+    document.getElementById("view-review").style.display = "block";
+    document.getElementById("quiz-form").style.display = "block";
+    document.getElementById("timer-box").style.display = "none";
+    document.getElementById("link-finish").style.display = "none";
+
+    const letras = ["a", "b", "c", "d", "e"];
+    const temas = {};
+    const unid = {};
+    const erradas = [];
+    let certas = 0;
+    let brancos = 0;
+
+    perguntasEmJogo.forEach((q, idx) => {
+      const num = idx + 1;
+      const resp = respostasUtilizador[num];
+      const fb = document.getElementById("fb-" + num);
+      const nav = document.getElementById("nav-" + num);
+      const stat = document.getElementById("stat-" + num);
+
+      const t = temas[q.tema] = temas[q.tema] || { u: q.u, c: 0, t: 0 };
+      const un = unid[q.u] = unid[q.u] || { c: 0, t: 0 };
+      t.t++;
+      un.t++;
+      fb.style.display = "block";
+
+      if (resp === q.ans) {
+        certas++;
+        t.c++;
+        un.c++;
+        stat.innerText = "Correta";
+        nav.classList.add("correct-rev");
+        fb.className = "feedback-box fb-ok";
+        fb.innerHTML = `<b>Correto (+1,00):</b> ${escapeHtml(q.exp)}`;
+      } else {
+        if (resp === undefined) brancos++;
+        erradas.push(num);
+        stat.innerText = resp === undefined ? "Sem resposta" : "Incorreta";
+        nav.classList.add("wrong-rev");
+        fb.className = "feedback-box fb-no";
+        fb.innerHTML = `<b>${resp === undefined ? "Sem resposta" : "Incorreto"} (0,00):</b> A opção correta é <b>${letras[q.ans]}. ${escapeHtml(q.opts[q.ans])}</b>.<br>${escapeHtml(q.exp)}`;
+      }
+    });
+
+    const total = perguntasEmJogo.length;
+    const nota20 = (certas / total) * 20;
+    const pct = Math.round((certas / total) * 100);
+    const tempoTxt = formatarTempoGasto(tempoSegundos);
+
+    document.getElementById("review-score-text").innerText =
+      `Nota final: ${certas},00 / ${total},00 valores (${fmt(nota20, 1)} / 20 · ${pct}%)`;
+    document.getElementById("review-time-text").innerText =
+      `Tempo gasto na resolução: ${tempoTxt}`;
+
+    const listaTemas = Object.keys(temas)
+      .map(k => ({ k, ...temas[k], p: temas[k].c / temas[k].t }))
+      .sort((a, b) => a.p - b.p);
+    const fracos = listaTemas.filter(x => x.p < 0.80).slice(0, 5);
+
+    let extraHtml = `<div class="rev-sec"><h3>Desempenho por Módulo</h3>` +
+      [1, 2, 3, 4].filter(u => unid[u]).map(u => linhaTema(MODULOS[u], unid[u].c, unid[u].t)).join("") +
+      `</div>`;
+
+    extraHtml += `<div class="rev-sec"><h3>Desempenho por Tema</h3>` +
+      listaTemas.map(x => linhaTema(`${x.k} (M${x.u})`, x.c, x.t)).join("") +
+      `</div>`;
+
+    if (erradas.length) {
+      extraHtml += `<div class="rev-sec"><h3>Perguntas a rever (${erradas.length})</h3><div>` +
+        erradas.map(n => `<a class="link-q" onclick="irParaPagina(${n})">P${n}</a>`).join("") +
+        `</div></div>`;
+    }
+
+    if (fracos.length) {
+      extraHtml += `<div class="rev-sec"><h3>Pontos a reforçar</h3><ul>` +
+        fracos.map(x => `<li><b>${escapeHtml(x.k)} (M${x.u})</b> — ${x.c}/${x.t}: ${escapeHtml(DICAS[x.k])}</li>`).join("") +
+        `</ul></div>`;
+    } else if (brancos === 0) {
+      const metaSub20 = tempoSegundos < 1200 ? " e abaixo dos 20 minutos!" : "!";
+      extraHtml += `<div class="rev-sec"><p style="margin:0;color:#155724;font-weight:700;">Excelente resultado (${pct}%)${metaSub20} Ritmo sólido para o teste de 2 de dezembro.</p></div>`;
+    }
+
+    document.getElementById("review-extra").innerHTML = extraHtml;
+
+    const hist = lerHistorico();
+    const proximoNum = hist.length ? Math.max(...hist.map(a => a.numero)) + 1 : 1;
+    hist.push({
+      id: Date.now(),
+      numero: proximoNum,
+      modo: modoCrono,
+      iniciada: formatarDataMoodle(dataInicio),
+      terminada: formatarDataMoodle(dataFim),
+      tempoGasto: tempoTxt,
+      tempoSeg: tempoSegundos,
+      certas,
+      total,
+      unid,
+      temas
+    });
+    guardarHistorico(hist);
+
+    irParaPagina(1);
+  }
+
+  document.addEventListener("keydown", function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (document.getElementById("quiz-form").style.display === "none" || !perguntasEmJogo.length) return;
+    const k = e.key.toLowerCase();
+    if (k === "arrowright") {
+      mudarPagina(1);
+    } else if (k === "arrowleft") {
+      mudarPagina(-1);
+    } else if (k === "f") {
+      toggleFlag(paginaAtual);
+    } else if (!revisao && ["a", "b", "c", "d", "e", "1", "2", "3", "4", "5"].includes(k)) {
+      const o = "abcde".includes(k) ? "abcde".indexOf(k) : parseInt(k, 10) - 1;
+      const r = document.querySelector(`input[name="q_${paginaAtual}"][value="${o}"]`);
+      if (r) {
+        r.checked = true;
+        registarResposta(paginaAtual, o);
+      }
+    }
+  });
+
+  window.onload = function () {
+    atualizarBotaoDarkMode();
+    carregarHistorico();
+  };
+</script>
+</body>
+</html>

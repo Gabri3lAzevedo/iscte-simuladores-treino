@@ -10,5 +10,17 @@
     "caminho": "simuladores/fad/exame/FAD_SimuladorFinal_135perg_45exame_v2.html",
     "storageKey": "moodle_fad_simulador_final_135_v1",
     "suportaDarkMode": true
+  },
+  {
+    "id": "fad-teste-moodle-fad-testeexemplo-30perg-simulador",
+    "titulo": "Simulador Oficial – Teste Exemplo F.A.D",
+    "teste": "Teste Moodle",
+    "unidades": "",
+    "tipo": "Banco Oficial",
+    "autor": "Gabriel",
+    "numPerguntas": 30,
+    "caminho": "simuladores/fad/teste_moodle/FAD_TesteExemplo_30perg_simulador.html",
+    "storageKey": "moodle_fad_teste_exemplo_30_attempts",
+    "suportaDarkMode": true
   }
 ]
