@@ -36,7 +36,8 @@
     simulators: [],
     materials: [],
     activeCourseId: null,
-    activeSection: 'testes', // 'powerpoint' | 'resumos' | 'testes' | 'exame'
+    activeSection: 'testes',
+    inlinePublisherKey: '', // 'powerpoint' | 'resumos' | 'testes' | 'exame'
     favorites: new Set(),
     continueDismissed: false,
     filters: {
@@ -146,6 +147,7 @@
     viewSubtitle: document.getElementById('view-subtitle'),
     studentWorkspace: document.getElementById('student-workspace'),
     materialsWorkspace: document.getElementById('materials-workspace'),
+    inlineSimPublisher: document.getElementById('inline-sim-publisher'),
     continueBanner: document.getElementById('continue-banner'),
     continueTitle: document.getElementById('continue-title'),
     continueMeta: document.getElementById('continue-meta'),
@@ -894,8 +896,9 @@
 
     const courseSims = state.simulators.filter(function (s) { return s.courseId === courseId; });
     const courseMats = state.materials.filter(function (m) { return m.course_id === courseId; });
-    // Fase 3A: qualquer aluno autenticado pode entrar em cadeiras vazias para contribuir
+    // Fase 3A/3B: qualquer aluno autenticado pode entrar em cadeiras vazias para contribuir
     state.activeCourseId = courseId;
+    state.inlinePublisherKey = '';
     state.continueDismissed = false;
     resetFiltersState();
 
@@ -1150,6 +1153,9 @@
 
         <div class="sim-row-actions">
           <a class="btn btn-primary btn-sm sim-open-link" data-sim-id="${escapeHtml(sim.id)}" href="${escapeHtml(safeHref)}"${getPrefs().openSimNewTab ? ' target="_blank" rel="noopener noreferrer"' : ''}>Abrir</a>
+          ${(Boolean(state.profile && state.profile.role === 'admin') || Boolean(sim.authorId && state.user && sim.authorId === state.user.id)) ? `
+            <button type="button" class="btn btn-danger-outline btn-xs" data-sim-delete-id="${escapeHtml(sim.id)}" data-sim-delete-course="${escapeHtml(sim.courseId)}" title="Apagar simulador">Apagar</button>
+          ` : ''}
         </div>
       </article>
     `;
@@ -1297,6 +1303,37 @@
     renderContinueBannerForCourse(courseSims);
     renderKpis(sectionSims);
 
+    if (window.PortalPublisher && els.inlineSimPublisher && state.user) {
+      const pubKey = `${course.id}:${state.activeSection}`;
+      if (state.inlinePublisherKey !== pubKey) {
+        state.inlinePublisherKey = pubKey;
+        window.PortalPublisher.mountPublisher(els.inlineSimPublisher, {
+          mode: 'inline',
+          courses: state.courses,
+          simulators: state.simulators,
+          isAdmin: Boolean(state.profile && state.profile.role === 'admin'),
+          userId: state.user.id,
+          defaultAuthor: (state.profile && state.profile.display_name) || 'Estudante',
+          lockedUc: course.id,
+          lockedSection: state.activeSection,
+          showToast,
+          onPublished: function (res) {
+            if (res && res.simulator) {
+              const enrichedNew = Object.assign({}, res.simulator, {
+                courseId: course.id,
+                courseSigla: course.sigla,
+                courseColor: course.cor || '#2563eb',
+              });
+              const idx = state.simulators.findIndex(function (s) { return s.caminho === enrichedNew.caminho; });
+              if (idx >= 0) state.simulators[idx] = enrichedNew;
+              else state.simulators.push(enrichedNew);
+              renderCourseView();
+            }
+          },
+        });
+      }
+    }
+
     const filtered = applyFilters(sectionSims);
     renderSimulatorsList(filtered, sectionSims.length);
   }
@@ -1371,8 +1408,11 @@
         return;
       }
       window.PortalPublisher.mountPublisher(els.adminContent, {
+        mode: 'admin',
         courses: state.courses,
         simulators: state.simulators,
+        isAdmin: Boolean(state.profile && state.profile.role === 'admin'),
+        userId: state.user ? state.user.id : null,
         defaultAuthor: (state.profile && state.profile.display_name) || 'Gabriel',
         showToast,
         onPublished: function (res) {

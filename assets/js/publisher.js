@@ -148,24 +148,32 @@
   }
 
   function mountPublisher(container, ctx) {
-    // ctx: { courses, simulators, defaultAuthor, onPublished, showToast }
+    // ctx: { courses, simulators, defaultAuthor, isAdmin, userId, mode ('admin'|'inline'), lockedUc, lockedSection ('testes'|'exame'), onPublished, showToast }
+    const isInline = ctx.mode === 'inline';
+    const isAdmin = ctx.isAdmin !== undefined ? Boolean(ctx.isAdmin) : true;
+    const lockedUc = ctx.lockedUc || null;
+    const lockedSection = ctx.lockedSection || null;
+    const activeCourse = lockedUc
+      ? ctx.courses.find(function (c) { return c.id === lockedUc; })
+      : null;
+
     const pubState = {
       file: null,
       htmlContent: '',
       fileSizeKb: 0,
-      uc: (ctx.courses[0] && ctx.courses[0].id) || 'prog',
+      uc: lockedUc || (ctx.courses[0] && ctx.courses[0].id) || 'prog',
       isNewUc: false,
       newUcId: '',
       newUcSigla: '',
       newUcNome: '',
       newUcSemestre: '1.º Semestre',
       newUcCor: '#16a34a',
-      teste: 'Teste 3',
+      teste: lockedSection === 'exame' ? 'Exame' : 'Teste 1',
       filename: '',
       titulo: '',
-      tipo: 'Treino',
+      tipo: lockedSection === 'exame' ? 'Exame' : 'Treino',
       unidades: '',
-      autor: ctx.defaultAuthor || 'Gabriel',
+      autor: ctx.defaultAuthor || 'Estudante',
       numPerguntas: 0,
       storageKey: '',
       suportaDarkMode: true,
@@ -181,13 +189,21 @@
         const c = ctx.courses[i];
         map.set(c.id, { id: c.id, sigla: c.sigla, nome: c.nome, existing: true });
       }
-      Object.keys(COURSE_PRESETS).forEach(function (id) {
-        if (!map.has(id)) {
-          const p = COURSE_PRESETS[id];
-          map.set(id, { id, sigla: p.sigla, nome: p.nome, existing: false });
-        }
-      });
+      if (isAdmin) {
+        Object.keys(COURSE_PRESETS).forEach(function (id) {
+          if (!map.has(id)) {
+            const p = COURSE_PRESETS[id];
+            map.set(id, { id, sigla: p.sigla, nome: p.nome, existing: false });
+          }
+        });
+      }
       return Array.from(map.values());
+    }
+
+    function getAllowedTipos() {
+      if (lockedSection === 'exame') return ['Exame'];
+      if (lockedSection === 'testes') return ['Banco Oficial', 'Treino', 'Prática'];
+      return ['Banco Oficial', 'Treino', 'Prática', 'Exame'];
     }
 
     function readFileObj(file) {
@@ -206,23 +222,34 @@
         pubState.fileSizeKb = Math.max(1, Math.round(file.size / 1024));
         pubState.filename = parsed.filename;
         pubState.titulo = parsed.titulo;
-        pubState.teste = parsed.testeLabel;
         pubState.unidades = parsed.unidades;
-        pubState.tipo = parsed.tipo;
         pubState.numPerguntas = parsed.numPerguntas;
         pubState.storageKey = parsed.storageKey;
         pubState.suportaDarkMode = parsed.suportaDarkMode;
+        pubState.overwrite = false;
         pubState.error = '';
         pubState.success = null;
 
-        // Tentar inferir cadeira se o nome/título mencionar F.A.D ou MAT
-        const low = `${file.name} ${parsed.titulo}`.toLowerCase();
-        if (low.includes('f.a.d') || low.includes('analise de dados') || low.includes('análise de dados') || /\bfad\b/.test(low)) {
-          pubState.uc = 'fad';
-          pubState.isNewUc = false;
-        } else if (low.includes('matematica') || low.includes('matemática') || /\bmat\b/.test(low)) {
-          pubState.uc = 'mat';
-          pubState.isNewUc = false;
+        if (lockedSection === 'exame') {
+          pubState.tipo = 'Exame';
+          pubState.teste = /recurso/i.test(parsed.titulo + ' ' + file.name) ? 'Exame Recurso' : 'Exame';
+        } else if (lockedSection === 'testes') {
+          pubState.tipo = parsed.tipo === 'Exame' ? 'Treino' : parsed.tipo;
+          pubState.teste = parsed.testeLabel === 'Exame' ? 'Teste 1' : parsed.testeLabel;
+        } else {
+          pubState.tipo = parsed.tipo;
+          pubState.teste = parsed.testeLabel;
+        }
+
+        if (!lockedUc) {
+          const low = `${file.name} ${parsed.titulo}`.toLowerCase();
+          if (low.includes('f.a.d') || low.includes('analise de dados') || low.includes('análise de dados') || /\bfad\b/.test(low)) {
+            pubState.uc = 'fad';
+            pubState.isNewUc = false;
+          } else if (low.includes('matematica') || low.includes('matemática') || /\bmat\b/.test(low)) {
+            pubState.uc = 'mat';
+            pubState.isNewUc = false;
+          }
         }
 
         render();
@@ -232,53 +259,74 @@
 
     function render() {
       const ucOptions = getAllUcOptions();
-      const targetUc = pubState.isNewUc ? makeSlug(pubState.newUcId) : pubState.uc;
+      const allowedTipos = getAllowedTipos();
+      const targetUc = lockedUc || (pubState.isNewUc ? makeSlug(pubState.newUcId) : pubState.uc);
       const targetFolder = formatTesteFolder(pubState.teste);
       const targetPath = pubState.filename ? `simuladores/${targetUc}/${targetFolder}/${pubState.filename}` : '';
 
       const keyCollision = pubState.storageKey
         ? ctx.simulators.find(function (s) {
-            return s.storageKey === pubState.storageKey && s.caminho !== targetPath;
+            return s.courseId === targetUc && s.storageKey === pubState.storageKey && s.caminho !== targetPath;
           })
         : null;
 
-      const pathExists = targetPath
-        ? ctx.simulators.some(function (s) { return s.caminho === targetPath; })
-        : false;
+      const existingAtPath = targetPath
+        ? ctx.simulators.find(function (s) { return s.caminho === targetPath; })
+        : null;
+
+      const pathExists = Boolean(existingAtPath);
+      const canOverwriteExisting = !pathExists || isAdmin || Boolean(existingAtPath && existingAtPath.authorId && ctx.userId && existingAtPath.authorId === ctx.userId);
+
+      const sectionLabel = lockedSection === 'exame' ? 'Exame Final' : 'Testes de Treino';
+      const courseLabel = activeCourse ? activeCourse.sigla : targetUc.toUpperCase();
+      const compactDropzone = isInline && !pubState.file;
 
       container.innerHTML = `
-        <div class="publish-panel">
-          <div id="pub-dropzone" class="dropzone" tabindex="0" role="button" aria-label="Carregar ficheiro HTML">
+        <div class="${isInline && !pubState.file && !pubState.success && !pubState.error ? 'pub-inline-shell' : 'publish-panel'}">
+          <div id="pub-dropzone" class="dropzone ${compactDropzone ? 'pub-dropzone-compact' : ''}" tabindex="0" role="button" aria-label="Carregar ficheiro HTML">
             <div class="dropzone-icon" aria-hidden="true">📤</div>
-            <p class="dropzone-title">Arrasta um simulador <code>.html</code> para aqui ou clica para escolher</p>
-            <p class="dropzone-sub">Os metadados (título, chave localStorage, perguntas e unidades) são detetados automaticamente.</p>
+            <div class="dropzone-copy">
+              <p class="dropzone-title">${isInline
+                ? `Arrasta um simulador <code>.html</code> para publicar em ${escapeHtml(courseLabel)} · ${escapeHtml(sectionLabel)}`
+                : 'Arrasta um simulador <code>.html</code> para aqui ou clica para escolher'}</p>
+              <p class="dropzone-sub">${isInline
+                ? `Ou clica para escolher · Publicado como <strong>${escapeHtml(ctx.defaultAuthor || 'Estudante')}</strong> com deteção automática de metadados`
+                : 'Os metadados (título, chave localStorage, perguntas e unidades) são detetados automaticamente.'}</p>
+            </div>
             <input id="pub-file-input" type="file" accept=".html,text/html" class="hidden">
           </div>
 
           ${pubState.file ? `
             <div class="publish-file-pill">
               <span><strong>${escapeHtml(pubState.file.name)}</strong> (${pubState.fileSizeKb} KB) → <code id="pub-path-preview">${escapeHtml(targetPath)}</code></span>
-              <button id="pub-clear-file" type="button" class="btn btn-ghost btn-xs">Trocar ficheiro</button>
+              <button id="pub-clear-file" type="button" class="btn btn-ghost btn-xs">Cancelar / Trocar</button>
             </div>
 
             <form id="pub-form" class="publish-grid">
-              <div class="form-field">
-                <label for="pub-uc">Unidade Curricular</label>
-                <select id="pub-uc" class="control-select">
-                  ${ucOptions.map(function (o) {
-                    const label = `${o.sigla} · ${o.nome}${o.existing ? '' : ' (criar UC)'}`;
-                    return `<option value="${escapeHtml(o.id)}" ${!pubState.isNewUc && pubState.uc === o.id ? 'selected' : ''}>${escapeHtml(label)}</option>`;
-                  }).join('')}
-                  <option value="__new__" ${pubState.isNewUc ? 'selected' : ''}>+ Outra cadeira personalizada...</option>
-                </select>
-              </div>
+              ${!lockedUc ? `
+                <div class="form-field">
+                  <label for="pub-uc">Unidade Curricular</label>
+                  <select id="pub-uc" class="control-select">
+                    ${ucOptions.map(function (o) {
+                      const label = `${o.sigla} · ${o.nome}${o.existing ? '' : ' (criar UC)'}`;
+                      return `<option value="${escapeHtml(o.id)}" ${!pubState.isNewUc && pubState.uc === o.id ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+                    }).join('')}
+                    ${isAdmin ? `<option value="__new__" ${pubState.isNewUc ? 'selected' : ''}>+ Outra cadeira personalizada...</option>` : ''}
+                  </select>
+                </div>
+              ` : `
+                <div class="form-field">
+                  <label>Unidade Curricular</label>
+                  <input type="text" class="control-input input-readonly" value="${escapeHtml(activeCourse ? `${activeCourse.sigla} · ${activeCourse.nome}` : lockedUc.toUpperCase())}" readonly>
+                </div>
+              `}
 
               <div class="form-field">
                 <label for="pub-teste">Teste / Avaliação</label>
-                <input id="pub-teste" type="text" class="control-input" value="${escapeHtml(pubState.teste)}" placeholder="Ex.: Teste 1, Teste 3, Exame" required>
+                <input id="pub-teste" type="text" class="control-input" value="${escapeHtml(pubState.teste)}" placeholder="${lockedSection === 'exame' ? 'Ex.: Exame, Exame Recurso' : 'Ex.: Teste 1, Teste 3'}" required>
               </div>
 
-              ${pubState.isNewUc ? `
+              ${!lockedUc && isAdmin && pubState.isNewUc ? `
                 <div class="publish-new-course">
                   <div class="form-field">
                     <label for="pub-new-id">Pasta/ID (minúsculas)</label>
@@ -306,8 +354,8 @@
 
               <div class="form-field">
                 <label for="pub-tipo">Tipo</label>
-                <select id="pub-tipo" class="control-select">
-                  ${['Banco Oficial', 'Treino', 'Prática', 'Exame'].map(function (t) {
+                <select id="pub-tipo" class="control-select" ${allowedTipos.length === 1 ? 'disabled' : ''}>
+                  ${allowedTipos.map(function (t) {
                     return `<option value="${t}" ${pubState.tipo === t ? 'selected' : ''}>${t}</option>`;
                   }).join('')}
                 </select>
@@ -320,7 +368,7 @@
 
               <div class="form-field">
                 <label for="pub-autor">Autor</label>
-                <input id="pub-autor" type="text" class="control-input" value="${escapeHtml(pubState.autor)}" placeholder="Gabriel, Stefano, Pedro..." required>
+                <input id="pub-autor" type="text" class="control-input ${isAdmin ? '' : 'input-readonly'}" value="${escapeHtml(isAdmin ? pubState.autor : (ctx.defaultAuthor || 'Estudante'))}" ${isAdmin ? 'placeholder="Gabriel, Stefano, Pedro..."' : 'readonly'} required>
               </div>
 
               <div class="form-field">
@@ -340,26 +388,34 @@
 
               ${keyCollision ? `
                 <div class="publish-warning publish-span-2">
-                  ⚠️ Atenção: a chave <code>${escapeHtml(pubState.storageKey)}</code> já está a ser usada em <strong>${escapeHtml(keyCollision.titulo)}</strong>. Se forem simuladores diferentes, altera a chave no HTML antes de publicar para não misturar notas.
+                  ⚠️ Atenção: a chave <code>${escapeHtml(pubState.storageKey)}</code> já está a ser usada em <strong>${escapeHtml(keyCollision.titulo)}</strong>. Altera a chave no HTML antes de publicar para não misturar notas.
                 </div>
               ` : ''}
 
-              ${pathExists ? `
+              ${pathExists && !canOverwriteExisting ? `
+                <div class="form-error publish-span-2">
+                  Já existe um simulador em <code>${escapeHtml(targetPath)}</code> publicado por outro colega. Altera o "Nome do ficheiro no GitHub" para publicar sem substituir o original.
+                </div>
+              ` : ''}
+
+              ${pathExists && canOverwriteExisting ? `
                 <div class="publish-warning publish-span-2">
-                  ℹ️ Já existe um ficheiro em <code>${escapeHtml(targetPath)}</code>. Marca a caixa abaixo se quiseres substituí-lo por esta nova versão.
+                  ℹ️ Já existe um ficheiro em <code>${escapeHtml(targetPath)}</code>. Marca a caixa abaixo para substituir pela nova versão.
                 </div>
               ` : ''}
 
-              <label class="publish-checkbox-row publish-span-2">
-                <input id="pub-overwrite" type="checkbox" ${pubState.overwrite || pathExists ? 'checked' : ''}>
-                <span>Substituir se já existir ficheiro com o mesmo nome (atualizar versão)</span>
-              </label>
+              ${canOverwriteExisting ? `
+                <label class="publish-checkbox-row publish-span-2">
+                  <input id="pub-overwrite" type="checkbox" ${pubState.overwrite || pathExists ? 'checked' : ''}>
+                  <span>Substituir se já existir ficheiro com o mesmo nome (atualizar versão)</span>
+                </label>
+              ` : ''}
 
               ${pubState.error ? `<p class="form-error publish-span-2">${escapeHtml(pubState.error)}</p>` : ''}
 
               <div class="publish-actions publish-span-2">
-                <button id="pub-submit" type="submit" class="btn btn-primary" ${pubState.submitting ? 'disabled' : ''}>
-                  ${pubState.submitting ? 'A publicar no GitHub...' : 'Publicar no GitHub Pages'}
+                <button id="pub-submit" type="submit" class="btn btn-primary" ${pubState.submitting || (pathExists && !canOverwriteExisting) ? 'disabled' : ''}>
+                  ${pubState.submitting ? 'A publicar no GitHub...' : 'Publicar no LTDIA Hub'}
                 </button>
               </div>
             </form>
@@ -416,27 +472,30 @@
       if (!form) return;
 
       const ucSelect = container.querySelector('#pub-uc');
-      ucSelect.addEventListener('change', function (e) {
-        if (e.target.value === '__new__') {
-          pubState.isNewUc = true;
-        } else {
-          pubState.isNewUc = false;
-          pubState.uc = e.target.value;
-        }
-        render();
-      });
+      if (ucSelect) {
+        ucSelect.addEventListener('change', function (e) {
+          if (e.target.value === '__new__') {
+            pubState.isNewUc = true;
+          } else {
+            pubState.isNewUc = false;
+            pubState.uc = e.target.value;
+          }
+          render();
+        });
+      }
 
       function syncFieldsFromDom() {
         pubState.teste = container.querySelector('#pub-teste').value;
         pubState.titulo = container.querySelector('#pub-titulo').value;
-        pubState.tipo = container.querySelector('#pub-tipo').value;
+        pubState.tipo = lockedSection === 'exame' ? 'Exame' : container.querySelector('#pub-tipo').value;
         pubState.unidades = container.querySelector('#pub-unidades').value;
-        pubState.autor = container.querySelector('#pub-autor').value;
+        pubState.autor = isAdmin ? container.querySelector('#pub-autor').value : (ctx.defaultAuthor || 'Estudante');
         pubState.numPerguntas = parseInt(container.querySelector('#pub-num').value || '0', 10) || 0;
         pubState.filename = sanitizeFilename(container.querySelector('#pub-filename').value);
         pubState.storageKey = container.querySelector('#pub-storage-key').value.trim();
-        pubState.overwrite = container.querySelector('#pub-overwrite').checked;
-        if (pubState.isNewUc) {
+        const ovEl = container.querySelector('#pub-overwrite');
+        pubState.overwrite = ovEl ? ovEl.checked : false;
+        if (!lockedUc && isAdmin && pubState.isNewUc) {
           pubState.newUcId = container.querySelector('#pub-new-id').value.trim();
           pubState.newUcSigla = container.querySelector('#pub-new-sigla').value.trim();
           pubState.newUcNome = container.querySelector('#pub-new-nome').value.trim();
@@ -447,9 +506,9 @@
       function updatePathPreview() {
         const preview = container.querySelector('#pub-path-preview');
         if (!preview) return;
-        const ucVal = pubState.isNewUc
+        const ucVal = lockedUc || (pubState.isNewUc
           ? makeSlug((container.querySelector('#pub-new-id') && container.querySelector('#pub-new-id').value) || 'uc')
-          : pubState.uc;
+          : pubState.uc);
         const tVal = formatTesteFolder(container.querySelector('#pub-teste').value);
         const fVal = sanitizeFilename(container.querySelector('#pub-filename').value);
         preview.textContent = `simuladores/${ucVal}/${tVal}/${fVal}`;
@@ -460,11 +519,19 @@
         if (el) el.addEventListener('input', updatePathPreview);
       });
 
+      const filenameInput = container.querySelector('#pub-filename');
+      if (filenameInput) {
+        filenameInput.addEventListener('blur', function () {
+          syncFieldsFromDom();
+          render();
+        });
+      }
+
       form.addEventListener('submit', async function (e) {
         e.preventDefault();
         syncFieldsFromDom();
 
-        const finalUc = pubState.isNewUc ? makeSlug(pubState.newUcId) : pubState.uc;
+        const finalUc = lockedUc || (pubState.isNewUc ? makeSlug(pubState.newUcId) : pubState.uc);
         const preset = COURSE_PRESETS[finalUc] || {};
         const ucSigla = pubState.isNewUc ? pubState.newUcSigla : (preset.sigla || finalUc.toUpperCase());
         const ucNome = pubState.isNewUc ? pubState.newUcNome : (preset.nome || finalUc.toUpperCase());
@@ -503,7 +570,7 @@
           pubState.file = null;
           pubState.htmlContent = '';
           pubState.success = result;
-          ctx.showToast('Publicado no GitHub com sucesso ✓');
+          ctx.showToast('Simulador publicado no GitHub ✓ (Pages atualiza em ~45s)');
           if (typeof ctx.onPublished === 'function') {
             ctx.onPublished(result);
           }

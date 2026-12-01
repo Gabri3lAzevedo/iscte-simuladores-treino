@@ -99,7 +99,12 @@
     try {
       const parsed = JSON.parse(rawStr);
       if (Array.isArray(parsed)) return parsed;
-      if (parsed && typeof parsed === 'object') return [parsed];
+      if (parsed && typeof parsed === 'object') {
+        if (Array.isArray(parsed.attempts)) return parsed.attempts;
+        if (Array.isArray(parsed.historico)) return parsed.historico;
+        if (Array.isArray(parsed.tentativas)) return parsed.tentativas;
+        return [parsed];
+      }
       return [];
     } catch (e) {
       return [];

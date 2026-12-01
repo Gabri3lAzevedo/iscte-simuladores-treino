@@ -51,7 +51,7 @@ async function ghFetch(
       Authorization: `Bearer ${pat}`,
       Accept: "application/vnd.github+json",
       "X-GitHub-Api-Version": "2022-11-28",
-      "User-Agent": "iscte-simuladores-edge",
+      "User-Agent": "ltdia-hub-edge",
       ...(init.body ? { "Content-Type": "application/json" } : {}),
       ...(init.headers || {}),
     },
@@ -193,19 +193,22 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: "Sessão inválida ou expirada." }, 401);
     }
 
+    const userId = userData.user.id;
     const { data: profile, error: profErr } = await adminClient
       .from("profiles")
-      .select("role, display_name")
-      .eq("id", userData.user.id)
+      .select("id, role, display_name")
+      .eq("id", userId)
       .single();
 
-    if (profErr || !profile || profile.role !== "admin") {
-      return jsonResponse({ error: "Acesso reservado ao moderador." }, 403);
+    if (profErr || !profile) {
+      return jsonResponse({ error: "Perfil de utilizador não encontrado." }, 403);
     }
 
+    const isAdmin = profile.role === "admin";
     const body = await req.json();
     const action = body?.action || "publish";
 
+    // ==================== ACTION: DELETE ====================
     if (action === "delete") {
       const uc = String(body?.courseId || "").trim().toLowerCase();
       const simId = String(body?.simulatorId || "").trim();
@@ -220,6 +223,14 @@ Deno.serve(async (req: Request) => {
         return jsonResponse({ error: "Simulador não encontrado no catálogo do GitHub." }, 404);
       }
 
+      const isOwner = Boolean(target.authorId && target.authorId === userId);
+      if (!isAdmin && !isOwner) {
+        return jsonResponse(
+          { error: "Apenas o autor original ou o moderador podem apagar este simulador." },
+          403,
+        );
+      }
+
       const updatedList = existingList.filter((item: any) => item?.id !== simId);
       const jsonBlobSha = await createBlob(ghOwner, ghRepo, ghPat, JSON.stringify(updatedList, null, 2) + "\n");
 
@@ -231,12 +242,13 @@ Deno.serve(async (req: Request) => {
         treeItems.push({ path: target.caminho, mode: "100644", type: "blob", sha: null });
       }
 
+      const scope = isAdmin ? "mod" : "turma";
       const commit = await commitTreeChanges(
         ghOwner,
         ghRepo,
         ghBranch,
         ghPat,
-        `chore(mod): remover simulador ${target.titulo || simId}`,
+        `chore(${scope}): remover simulador ${target.titulo || simId} (por ${profile.display_name})`,
         treeItems,
       );
 
@@ -248,7 +260,7 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    // ACTION: PUBLISH
+    // ==================== ACTION: PUBLISH ====================
     const uc = String(body?.uc || "").trim().toLowerCase();
     const testeFolder = String(body?.testeFolder || "").trim().toLowerCase();
     const filename = String(body?.filename || "").trim();
@@ -269,18 +281,11 @@ Deno.serve(async (req: Request) => {
     }
 
     const relPath = `simuladores/${uc}/${testeFolder}/${filename}`;
-    const alreadyExists = await fileExistsInRepo(ghOwner, ghRepo, ghBranch, ghPat, relPath);
-    if (alreadyExists && !overwrite) {
-      return jsonResponse(
-        { error: `Já existe o ficheiro "${relPath}". Ativa "Substituir se já existir" ou muda o nome do ficheiro.` },
-        409,
-      );
-    }
-
     const ucJsonPath = `data/${uc}.json`;
     const coursesJsonPath = "data/courses.json";
 
-    const [existingUcListRaw, existingCoursesRaw] = await Promise.all([
+    const [alreadyExists, existingUcListRaw, existingCoursesRaw] = await Promise.all([
+      fileExistsInRepo(ghOwner, ghRepo, ghBranch, ghPat, relPath),
       readRepoJson(ghOwner, ghRepo, ghBranch, ghPat, ucJsonPath),
       readRepoJson(ghOwner, ghRepo, ghBranch, ghPat, coursesJsonPath),
     ]);
@@ -288,9 +293,47 @@ Deno.serve(async (req: Request) => {
     const existingUcList = Array.isArray(existingUcListRaw) ? existingUcListRaw : [];
     const existingCourses = Array.isArray(existingCoursesRaw) ? existingCoursesRaw : [];
 
+    // Apenas MOD pode criar novas cadeiras em data/courses.json
+    const courseExists = existingCourses.some((c: any) => c?.id === uc);
+    if (!courseExists && !isAdmin) {
+      return jsonResponse({ error: "Apenas o moderador pode criar novas disciplinas." }, 403);
+    }
+
+    const prevSamePath = existingUcList.find((x: any) => x?.caminho === relPath);
+
+    // Se já existe ficheiro no mesmo caminho, validar autoria para substituição
+    if (alreadyExists || prevSamePath) {
+      const isOwner = Boolean(prevSamePath?.authorId && prevSamePath.authorId === userId);
+      if (!isAdmin && !isOwner) {
+        return jsonResponse(
+          { error: `Já existe o ficheiro "${relPath}" publicado por outro colega. Altera o nome do ficheiro para não substituir o original.` },
+          403,
+        );
+      }
+      if (!overwrite) {
+        return jsonResponse(
+          { error: `Já existe o ficheiro "${relPath}". Ativa "Substituir se já existir" ou muda o nome do ficheiro.` },
+          409,
+        );
+      }
+    }
+
     const stem = filename.replace(/\.html$/i, "");
     const meta = body?.meta || {};
-    const prevSamePath = existingUcList.find((x: any) => x?.caminho === relPath);
+
+    // Validar colisão de storageKey com outro simulador diferente na mesma UC
+    const finalStorageKey = String(meta.storageKey || `sim_${makeSlug(uc)}_${makeSlug(stem)}`).trim();
+    const keyCollision = existingUcList.find(
+      (x: any) => x?.storageKey === finalStorageKey && x?.caminho !== relPath,
+    );
+    if (keyCollision) {
+      return jsonResponse(
+        {
+          error: `A chave localStorage "${finalStorageKey}" já está em uso em "${keyCollision.titulo}". Altera a STORAGE_KEY no HTML antes de publicar para evitar misturar notas.`,
+        },
+        409,
+      );
+    }
 
     let finalId = String(meta.id || prevSamePath?.id || `${makeSlug(uc)}-${makeSlug(testeFolder)}-${makeSlug(stem)}`).trim();
     const otherIds = new Set(existingUcList.filter((x: any) => x?.caminho !== relPath).map((x: any) => x?.id));
@@ -300,16 +343,23 @@ Deno.serve(async (req: Request) => {
       finalId = `${finalId}-${c}`;
     }
 
+    // Autoria: alunos não podem falsificar o campo "autor" nem "authorId"
+    const finalAuthorId = (isAdmin && prevSamePath?.authorId) ? prevSamePath.authorId : userId;
+    const finalAuthorName = isAdmin
+      ? String(meta.autor || profile.display_name || "Gabriel").trim()
+      : String(profile.display_name || "Estudante").trim();
+
     const newEntry = {
       id: finalId,
       titulo: String(meta.titulo || stem).trim(),
       teste: String(meta.teste || testeFolder).trim(),
       unidades: String(meta.unidades || "").trim(),
       tipo: String(meta.tipo || "Treino").trim(),
-      autor: String(meta.autor || profile.display_name || "Gabriel").trim(),
+      autor: finalAuthorName,
+      authorId: finalAuthorId,
       numPerguntas: Number.isFinite(Number(meta.numPerguntas)) ? Math.max(0, Math.round(Number(meta.numPerguntas))) : 0,
       caminho: relPath,
-      storageKey: String(meta.storageKey || `sim_${makeSlug(uc)}_${makeSlug(stem)}`).trim(),
+      storageKey: finalStorageKey,
       suportaDarkMode: Boolean(meta.suportaDarkMode),
     };
 
@@ -319,7 +369,7 @@ Deno.serve(async (req: Request) => {
 
     let updatedCourses: any[] | null = null;
     let newCourseObj: any = null;
-    if (!existingCourses.some((c: any) => c?.id === uc)) {
+    if (!courseExists) {
       newCourseObj = {
         id: uc,
         sigla: String(body?.ucSigla || uc.toUpperCase()).trim(),
@@ -347,7 +397,9 @@ Deno.serve(async (req: Request) => {
       treeItems.push({ path: coursesJsonPath, mode: "100644", type: "blob", sha: coursesBlobSha });
     }
 
-    const commitMsg = `${alreadyExists ? "chore(mod): atualizar" : "feat(mod): publicar"} ${newEntry.titulo} (${uc.toUpperCase()} · ${newEntry.teste})`;
+    const scope = isAdmin ? "mod" : "turma";
+    const verb = alreadyExists ? "atualizar" : "publicar";
+    const commitMsg = `${alreadyExists ? "chore" : "feat"}(${scope}): ${verb} ${newEntry.titulo} (${uc.toUpperCase()} · ${newEntry.teste}) por ${newEntry.autor}`;
     const commit = await commitTreeChanges(ghOwner, ghRepo, ghBranch, ghPat, commitMsg, treeItems);
 
     return jsonResponse({

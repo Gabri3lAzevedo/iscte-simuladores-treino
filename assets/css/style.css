@@ -1513,3 +1513,176 @@ html[data-motion="reduced"] *::after {
     padding: 0.95rem 0.85rem;
   }
 }
+
+/* ==========================================================================
+   /* PASSO 4 · FASE 3B (PUBLICADOR INLINE) + 4 NOVOS TEMAS E GRELHA 3x3 COMPACTA */
+   ========================================================================== */
+
+/* Tema Escuro: Drácula (roxo noturno) */
+html[data-theme="dracula"] {
+  color-scheme: dark;
+  --bg-page: #161320;
+  --bg-surface: #201b2e;
+  --bg-surface-alt: #2a233d;
+  --bg-hover: #352d4c;
+  --text-primary: #f6f3ff;
+  --text-secondary: #d5cceb;
+  --text-muted: #9e93bd;
+  --border-color: #342c4a;
+  --border-strong: #4e436e;
+  --glow-1: rgba(168, 85, 247, 0.22);
+  --glow-2: rgba(236, 72, 153, 0.12);
+}
+
+/* Tema Escuro: Floresta (verde escuro descansado) */
+html[data-theme="forest"] {
+  color-scheme: dark;
+  --bg-page: #0a130f;
+  --bg-surface: #111e18;
+  --bg-surface-alt: #182a22;
+  --bg-hover: #21382d;
+  --text-primary: #effaf4;
+  --text-secondary: #c5dfd0;
+  --text-muted: #88ab97;
+  --border-color: #21372c;
+  --border-strong: #355746;
+  --glow-1: rgba(34, 197, 94, 0.18);
+  --glow-2: rgba(16, 185, 129, 0.12);
+}
+
+/* Tema Escuro: Café (castanho quente escuro) */
+html[data-theme="espresso"] {
+  color-scheme: dark;
+  --bg-page: #161210;
+  --bg-surface: #211b17;
+  --bg-surface-alt: #2c241e;
+  --bg-hover: #382e26;
+  --text-primary: #faf5ef;
+  --text-secondary: #dcd0c3;
+  --text-muted: #a69583;
+  --border-color: #3a3028;
+  --border-strong: #57483c;
+  --glow-1: rgba(217, 119, 6, 0.18);
+  --glow-2: rgba(180, 83, 9, 0.12);
+}
+
+/* Tema Claro: Menta (verde-água suave anti-brilho) */
+html[data-theme="mint"] {
+  color-scheme: light;
+  --bg-page: #dfeee7;
+  --bg-surface: #eef7f2;
+  --bg-surface-alt: #d0e5db;
+  --bg-hover: #c0dcd0;
+  --text-primary: #11261e;
+  --text-secondary: #2a4a3e;
+  --text-muted: #4b6e60;
+  --border-color: #b7d5c7;
+  --border-strong: #8db8a5;
+  --glow-1: rgba(13, 148, 136, 0.15);
+  --glow-2: rgba(22, 163, 74, 0.10);
+}
+
+html[data-theme="mint"] .sidebar {
+  background: linear-gradient(180deg, #e5f3ec 0%, #d5e9df 100%);
+}
+
+html[data-theme="mint"] .kpi-card {
+  background: linear-gradient(180deg, #f4faf7 0%, #e4f2eb 100%);
+}
+
+html[data-theme="mint"] .control-input,
+html[data-theme="mint"] .control-select {
+  background-color: #f5fbf8;
+}
+
+/* Grelha 3x3 compacta para os 9 temas no Modal de Preferências */
+.theme-cards-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.theme-card {
+  padding: 0.52rem 0.62rem;
+  gap: 0.14rem;
+}
+
+.theme-card strong {
+  font-size: 0.8rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.theme-card small {
+  font-size: 0.68rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.theme-swatches {
+  gap: 0.2rem;
+  margin-bottom: 0.15rem;
+}
+
+.theme-swatches span {
+  width: 13px;
+  height: 13px;
+  border-radius: 4px;
+}
+
+/* Publicador inline de simuladores (Testes e Exame Final) */
+.inline-sim-publisher:empty {
+  display: none;
+}
+
+.pub-inline-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.pub-dropzone-compact {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.85rem;
+  padding: 0.78rem 1.05rem;
+  text-align: left;
+  border-radius: var(--radius-md);
+}
+
+.pub-dropzone-compact .dropzone-icon {
+  font-size: 1.4rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.pub-dropzone-compact .dropzone-title {
+  font-size: 0.88rem;
+}
+
+.pub-dropzone-compact .dropzone-sub {
+  font-size: 0.76rem;
+}
+
+.sim-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+@media (max-width: 600px) {
+  .theme-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pub-dropzone-compact {
+    flex-direction: column;
+    text-align: center;
+    padding: 0.95rem 0.85rem;
+  }
+}

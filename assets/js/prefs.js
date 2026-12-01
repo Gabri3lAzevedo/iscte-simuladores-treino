@@ -5,11 +5,15 @@
   const DARK_KEY = 'moodle_sim_dark_mode';
 
   const THEMES = [
-    { id: 'dark', label: 'Escuro', desc: 'Ardósia profunda (padrão)', isDark: true, swatches: ['#090b13', '#11141f', '#2563eb'] },
-    { id: 'amoled', label: 'Meia-Noite', desc: 'Preto OLED de alto contraste', isDark: true, swatches: ['#000000', '#0c0d12', '#3b82f6'] },
-    { id: 'nord', label: 'Nord', desc: 'Azul-acinzentado descansado', isDark: true, swatches: ['#1e232e', '#252b38', '#5e81ac'] },
-    { id: 'light', label: 'Claro Suave', desc: 'Tons ardósia anti-brilho', isDark: false, swatches: ['#e3eaf6', '#f0f4fb', '#2563eb'] },
-    { id: 'sepia', label: 'Sépia / Papel', desc: 'Quente tipo papel, zero fadiga', isDark: false, swatches: ['#ebe2d0', '#f6efe0', '#b45309'] },
+    { id: 'dark', label: 'Escuro', desc: 'Ardósia padrão', isDark: true, swatches: ['#090b13', '#11141f', '#2563eb'] },
+    { id: 'amoled', label: 'Meia-Noite', desc: 'Preto OLED puro', isDark: true, swatches: ['#000000', '#0c0d12', '#3b82f6'] },
+    { id: 'nord', label: 'Nord', desc: 'Azul ártico suave', isDark: true, swatches: ['#1e232e', '#252b38', '#88c0d0'] },
+    { id: 'dracula', label: 'Drácula', desc: 'Roxo noturno', isDark: true, swatches: ['#161320', '#211c30', '#a855f7'] },
+    { id: 'forest', label: 'Floresta', desc: 'Verde escuro', isDark: true, swatches: ['#0a130f', '#122019', '#22c55e'] },
+    { id: 'espresso', label: 'Café', desc: 'Castanho quente', isDark: true, swatches: ['#161210', '#221c18', '#d97706'] },
+    { id: 'light', label: 'Claro Suave', desc: 'Ardósia anti-brilho', isDark: false, swatches: ['#e3eaf6', '#f0f4fb', '#2563eb'] },
+    { id: 'sepia', label: 'Sépia / Papel', desc: 'Papel quente', isDark: false, swatches: ['#ebe2d0', '#f6efe0', '#b45309'] },
+    { id: 'mint', label: 'Menta', desc: 'Claro verde suave', isDark: false, swatches: ['#dfeee7', '#eef7f2', '#0d9488'] },
   ];
 
   const ACCENTS = [

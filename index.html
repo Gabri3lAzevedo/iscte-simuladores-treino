@@ -12,7 +12,7 @@
         var raw = localStorage.getItem('portal_prefs');
         var p = raw ? JSON.parse(raw) : null;
         var theme = (p && p.theme) || (localStorage.getItem('moodle_sim_dark_mode') === 'false' ? 'light' : 'dark');
-        var isDark = theme === 'dark' || theme === 'amoled' || theme === 'nord';
+        var isDark = theme !== 'light' && theme !== 'sepia' && theme !== 'mint';
         document.documentElement.classList.toggle('dark-mode', isDark);
         document.documentElement.setAttribute('data-theme', theme);
         if (p && p.accent) document.documentElement.setAttribute('data-accent', p.accent);
@@ -324,6 +324,8 @@
               <strong id="kpi-favorites" class="kpi-value">0 ★</strong>
             </article>
           </section>
+
+          <div id="inline-sim-publisher" class="inline-sim-publisher"></div>
 
           <section class="controls-bar" aria-label="Pesquisa e filtros">
             <div class="search-wrap">
