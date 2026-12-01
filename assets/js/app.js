@@ -5,8 +5,12 @@
   const FAVORITES_KEY = 'portal_favorites';
   const LAST_OPENED_KEY = 'portal_last_opened';
   const SIDEBAR_COLLAPSED_KEY = 'portal_sidebar_collapsed';
+  const SESSION_SCREEN_KEY = 'portal_session_screen';
   const SESSION_COURSE_KEY = 'portal_session_course';
   const SESSION_SECTION_KEY = 'portal_session_section';
+  const SESSION_ADMIN_TAB_KEY = 'portal_session_admin_tab';
+  const SESSION_ADMIN_RETURN_KEY = 'portal_session_admin_return';
+  const VALID_ADMIN_TABS = new Set(['students', 'materials', 'simulators', 'activity', 'courses', 'ideas', 'publish']);
 
   const AVATAR_COLORS = ['#2563eb', '#7c3aed', '#db2777', '#dc2626', '#d97706', '#16a34a', '#0891b2', '#475569'];
   const AVATAR_EMOJIS = ['🎓', '💻', '🚀', '🧠', '⚡', '🦊', '🐼', '👾', '🎯', '🔥', '📚', '🦉'];
@@ -142,6 +146,13 @@
     navCountResumos: document.getElementById('nav-count-resumos'),
     navCountTestes: document.getElementById('nav-count-testes'),
     navCountExame: document.getElementById('nav-count-exame'),
+    mobileCoursePill: document.getElementById('mobile-course-pill'),
+    mobileBottomNav: document.getElementById('mobile-bottom-nav'),
+    mobileNavSectionBtns: document.querySelectorAll('#mobile-bottom-nav .mnav-item[data-section]'),
+    mnavCountPowerpoint: document.getElementById('mnav-count-powerpoint'),
+    mnavCountResumos: document.getElementById('mnav-count-resumos'),
+    mnavCountTestes: document.getElementById('mnav-count-testes'),
+    mnavCountExame: document.getElementById('mnav-count-exame'),
     themeToggle: document.getElementById('theme-toggle'),
     sidebarPrefsBtn: document.getElementById('sidebar-prefs-btn'),
     exportBtn: document.getElementById('export-btn'),
@@ -476,13 +487,13 @@
     els.podiumModal.classList.remove('hidden');
 
     try {
-      const [profiles, ideas] = await Promise.all([
-        state.publicProfiles && state.publicProfiles.length > 0
-          ? Promise.resolve(state.publicProfiles)
-          : window.PortalDB.getPublicProfiles().catch(function () { return []; }),
+      const [profiles, ideas, freshMats] = await Promise.all([
+        window.PortalDB.getPublicProfiles().catch(function () { return state.publicProfiles || []; }),
         window.PortalPodium.fetchFeatureIdeas().catch(function () { return state.featureIdeas || []; }),
+        window.PortalMaterials ? window.PortalMaterials.fetchAllMaterials().catch(function () { return state.materials; }) : Promise.resolve(state.materials),
       ]);
-      if (Array.isArray(profiles) && profiles.length > 0) state.publicProfiles = profiles;
+      if (Array.isArray(profiles)) state.publicProfiles = profiles;
+      if (Array.isArray(freshMats)) state.materials = freshMats;
       state.featureIdeas = Array.isArray(ideas) ? ideas : [];
     } catch (e) {}
 
@@ -737,14 +748,33 @@
     state.admin.loaded = false;
     renderUserIdentity();
 
-    // Se regressou de um simulador na mesma sessão do separador, reabrir diretamente essa cadeira
-    const savedCourseId = opts.freshLogin ? null : sessionGet(SESSION_COURSE_KEY);
+    // Restaurar exatamente a janela/aba onde o utilizador estava antes do F5 ou Ctrl+Shift+R
+    if (opts.freshLogin) {
+      openHub();
+      return;
+    }
+
+    const savedScreen = sessionGet(SESSION_SCREEN_KEY);
+    const savedCourseId = sessionGet(SESSION_COURSE_KEY);
+    const savedSec = sessionGet(SESSION_SECTION_KEY);
     const savedCourseExists =
       savedCourseId &&
       state.courses.some(function (c) { return c.id === savedCourseId; });
 
-    if (savedCourseExists) {
-      const savedSec = sessionGet(SESSION_SECTION_KEY);
+    if (savedScreen === 'admin' && state.profile && state.profile.role === 'admin') {
+      const savedTab = sessionGet(SESSION_ADMIN_TAB_KEY);
+      const savedReturn = sessionGet(SESSION_ADMIN_RETURN_KEY);
+      if (savedTab && VALID_ADMIN_TABS.has(savedTab)) {
+        state.admin.tab = savedTab;
+      }
+      if (savedCourseExists) {
+        state.activeCourseId = savedCourseId;
+        if (savedSec && SECTION_LABELS[savedSec]) state.activeSection = savedSec;
+      }
+      openAdmin(savedReturn === 'course' && savedCourseExists ? 'course' : 'hub');
+    } else if (savedScreen === 'hub') {
+      openHub();
+    } else if (savedCourseExists) {
       openCourse(savedCourseId, savedSec || null);
     } else {
       openHub();
@@ -757,8 +787,11 @@
     } catch (e) {}
 
     window.PortalSync.clearUserLocalData(state.simulators);
+    sessionRemove(SESSION_SCREEN_KEY);
     sessionRemove(SESSION_COURSE_KEY);
     sessionRemove(SESSION_SECTION_KEY);
+    sessionRemove(SESSION_ADMIN_TAB_KEY);
+    sessionRemove(SESSION_ADMIN_RETURN_KEY);
 
     state.user = null;
     state.profile = null;
@@ -889,8 +922,11 @@
 
   function openHub() {
     state.activeCourseId = null;
+    sessionSet(SESSION_SCREEN_KEY, 'hub');
     sessionRemove(SESSION_COURSE_KEY);
     sessionRemove(SESSION_SECTION_KEY);
+    sessionRemove(SESSION_ADMIN_TAB_KEY);
+    sessionRemove(SESSION_ADMIN_RETURN_KEY);
     closeMobileSidebar();
     setScreen('hub');
     renderHub();
@@ -995,6 +1031,7 @@
       else state.activeSection = 'powerpoint';
     }
 
+    sessionSet(SESSION_SCREEN_KEY, 'course');
     sessionSet(SESSION_COURSE_KEY, state.activeCourseId);
     sessionSet(SESSION_SECTION_KEY, state.activeSection);
 
@@ -1040,6 +1077,26 @@
       btn.classList.toggle('active', isActive);
       if (isActive) btn.setAttribute('aria-current', 'page');
       else btn.removeAttribute('aria-current');
+    }
+
+    if (els.mobileCoursePill) {
+      els.mobileCoursePill.textContent = course.sigla;
+      els.mobileCoursePill.style.setProperty('--course-color', course.cor || '#2563eb');
+      els.mobileCoursePill.classList.remove('hidden');
+    }
+    if (els.mnavCountPowerpoint) els.mnavCountPowerpoint.textContent = String(ppCount || 0);
+    if (els.mnavCountResumos) els.mnavCountResumos.textContent = String(resCount || 0);
+    if (els.mnavCountTestes) els.mnavCountTestes.textContent = String(testesCount);
+    if (els.mnavCountExame) els.mnavCountExame.textContent = String(exameCount);
+
+    if (els.mobileNavSectionBtns) {
+      for (let i = 0; i < els.mobileNavSectionBtns.length; i++) {
+        const mbtn = els.mobileNavSectionBtns[i];
+        const mActive = mbtn.getAttribute('data-section') === state.activeSection;
+        mbtn.classList.toggle('active', mActive);
+        if (mActive) mbtn.setAttribute('aria-current', 'page');
+        else mbtn.removeAttribute('aria-current');
+      }
     }
   }
 
@@ -1418,6 +1475,9 @@
   function openAdmin(fromScreen) {
     if (!state.profile || state.profile.role !== 'admin') return;
     state.adminReturnScreen = fromScreen || (state.activeCourseId ? 'course' : 'hub');
+    sessionSet(SESSION_SCREEN_KEY, 'admin');
+    sessionSet(SESSION_ADMIN_RETURN_KEY, state.adminReturnScreen);
+    sessionSet(SESSION_ADMIN_TAB_KEY, state.admin.tab || 'students');
     closeMobileSidebar();
     setScreen('admin');
     if (!state.admin.loaded) {
@@ -2584,6 +2644,21 @@
       });
     }
 
+    if (els.mobileBottomNav) {
+      els.mobileBottomNav.addEventListener('click', function (e) {
+        const hubBtn = e.target.closest('[data-mobile-action="hub"]');
+        if (hubBtn) {
+          openHub();
+          return;
+        }
+        const secBtn = e.target.closest('.mnav-item[data-section]');
+        if (secBtn) {
+          setCourseSection(secBtn.getAttribute('data-section'));
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+    }
+
     els.soonGoTests.addEventListener('click', function () {
       const courseSims = state.simulators.filter(function (s) { return s.courseId === state.activeCourseId; });
       const hasTestes = courseSims.some(function (s) { return !isExamSim(s); });
@@ -2660,6 +2735,7 @@
     // Moderação
     els.adminBackBtn.addEventListener('click', function () {
       if (state.adminReturnScreen === 'course' && state.activeCourseId) {
+        sessionSet(SESSION_SCREEN_KEY, 'course');
         setScreen('course');
         renderCourseView();
       } else {
@@ -2672,6 +2748,7 @@
     for (let i = 0; i < els.adminTabBtns.length; i++) {
       els.adminTabBtns[i].addEventListener('click', function (e) {
         state.admin.tab = e.currentTarget.getAttribute('data-admin-tab');
+        sessionSet(SESSION_ADMIN_TAB_KEY, state.admin.tab);
         renderAdminPanel();
       });
     }
@@ -2922,7 +2999,19 @@
       els.studentDetailModal.classList.add('hidden');
     });
     els.studentDetailModal.addEventListener('click', function (e) {
-      if (e.target === els.studentDetailModal) els.studentDetailModal.classList.add('hidden');
+      if (e.target === els.studentDetailModal) {
+        els.studentDetailModal.classList.add('hidden');
+        return;
+      }
+      const awardBtn = e.target.closest('[data-award-idea-user]');
+      if (awardBtn) {
+        state.admin.ideaPreselectUserId = awardBtn.getAttribute('data-award-idea-user');
+        state.admin.tab = 'ideas';
+        sessionSet(SESSION_ADMIN_TAB_KEY, 'ideas');
+        els.studentDetailModal.classList.add('hidden');
+        renderAdminPanel();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     });
 
     if (els.prefsModalClose) els.prefsModalClose.addEventListener('click', closePrefsModal);

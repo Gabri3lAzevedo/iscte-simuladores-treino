@@ -132,17 +132,27 @@
       }
     }
 
+    const restrictToActiveProfiles = profilesList.length > 0;
+
     function ensurePerson(rawName) {
       const clean = String(rawName || '').trim();
       if (!clean) return null;
       const k = normName(clean);
       const matchedProfile = profileByKey.get(k);
-      const canonicalKey = matchedProfile ? normName(matchedProfile.display_name) : k;
+
+      // Ignorar contribuições de perfis já eliminados quando temos a lista de perfis ativos
+      if (restrictToActiveProfiles && !matchedProfile) {
+        return null;
+      }
+
+      const canonicalKey = matchedProfile
+        ? (normName(matchedProfile.display_name) || normName(matchedProfile.username))
+        : k;
 
       if (!entries.has(canonicalKey)) {
         entries.set(canonicalKey, {
           key: canonicalKey,
-          display_name: matchedProfile ? matchedProfile.display_name : clean,
+          display_name: matchedProfile ? (matchedProfile.display_name || matchedProfile.username) : clean,
           username: matchedProfile ? matchedProfile.username : '',
           avatar_bg: (matchedProfile && matchedProfile.avatar_bg) || '#475569',
           avatar_emoji: (matchedProfile && matchedProfile.avatar_emoji) || '🎓',
@@ -292,7 +302,14 @@
     const first = board.top3[0] || null;
     const second = board.top3[1] || null;
     const third = board.top3[2] || null;
-    const ideasList = Array.isArray(ctx.ideas) ? ctx.ideas : [];
+    const activeKeys = new Set(board.overall.map(function (e) { return e.key; }));
+    const rawIdeasList = Array.isArray(ctx.ideas) ? ctx.ideas : [];
+    const ideasList = activeKeys.size > 0
+      ? rawIdeasList.filter(function (it) {
+          const k = normName(it.author_name);
+          return activeKeys.has(k) || board.overall.some(function (e) { return normName(e.username) === k; });
+        })
+      : rawIdeasList;
 
     container.innerHTML = `
       <div class="podium-stack">

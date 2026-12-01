@@ -2270,3 +2270,180 @@ html[data-theme="mint"] .control-select {
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 }
+
+/* ==========================================================================
+   PASSO 10 · CORES DISTINTAS (PÓDIO VS MOD) E BARRA INFERIOR MOBILE
+   ========================================================================== */
+
+/* Cores próprias e inconfundíveis — Pódio (Dourado Troféu) vs Moderação (Violeta Escudo) */
+.btn-podium {
+  border-color: rgba(202, 138, 4, 0.52);
+  color: #a16207;
+  background: rgba(234, 179, 8, 0.12);
+}
+
+.btn-podium:hover:not(:disabled) {
+  background: rgba(234, 179, 8, 0.22);
+  border-color: #ca8a04;
+}
+
+html.dark-mode .btn-podium {
+  border-color: rgba(250, 204, 21, 0.45);
+  color: #fde047;
+  background: rgba(250, 204, 21, 0.11);
+}
+
+html.dark-mode .btn-podium:hover:not(:disabled) {
+  background: rgba(250, 204, 21, 0.20);
+  border-color: #facc15;
+}
+
+.btn-mod {
+  border-color: rgba(124, 58, 237, 0.50);
+  color: #6d28d9;
+  background: rgba(124, 58, 237, 0.10);
+}
+
+.btn-mod:hover:not(:disabled) {
+  background: rgba(124, 58, 237, 0.19);
+  border-color: #7c3aed;
+}
+
+.badge-mod {
+  background: rgba(124, 58, 237, 0.14);
+  color: #6d28d9;
+}
+
+html.dark-mode .btn-mod {
+  border-color: rgba(192, 132, 252, 0.48);
+  color: #d8b4fe;
+  background: rgba(168, 85, 247, 0.13);
+}
+
+html.dark-mode .btn-mod:hover:not(:disabled) {
+  background: rgba(168, 85, 247, 0.24);
+  border-color: #c084fc;
+}
+
+html.dark-mode .badge-mod {
+  background: rgba(168, 85, 247, 0.20);
+  color: #d8b4fe;
+}
+
+/* Barra inferior mobile (oculta em desktop) */
+.mobile-bottom-nav {
+  display: none;
+}
+
+.mobile-course-pill {
+  --course-color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--course-color) 55%, transparent);
+  background: color-mix(in srgb, var(--course-color) 16%, transparent);
+  color: color-mix(in srgb, var(--course-color) 75%, var(--text-primary));
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+@media (max-width: 899.98px) {
+  .mobile-bottom-nav {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 30;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.15rem;
+    padding: 0.35rem 0.35rem calc(0.4rem + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--border-color);
+    background: color-mix(in srgb, var(--bg-surface) 92%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 -6px 22px rgba(0, 0, 0, 0.18);
+  }
+
+  .mnav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.16rem;
+    min-height: 50px;
+    padding: 0.3rem 0.15rem;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.67rem;
+    font-weight: 600;
+    line-height: 1.1;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .mnav-item:active {
+    transform: scale(0.95);
+  }
+
+  .mnav-item.active {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-weight: 700;
+  }
+
+  .mnav-icon-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mnav-icon-wrap .icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .mnav-count {
+    position: absolute;
+    top: -6px;
+    right: -12px;
+    min-width: 17px;
+    height: 16px;
+    padding: 0 0.25rem;
+    border-radius: 999px;
+    display: grid;
+    place-items: center;
+    background: var(--bg-surface-alt);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    font-size: 0.6rem;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mnav-item.active .mnav-count {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+
+  .mnav-label {
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Garantir espaço para a barra inferior fixa sem tapar os últimos cartões nem o toast */
+  .main-content {
+    padding-bottom: calc(5.4rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .toast {
+    bottom: calc(4.85rem + env(safe-area-inset-bottom, 0px));
+  }
+}
