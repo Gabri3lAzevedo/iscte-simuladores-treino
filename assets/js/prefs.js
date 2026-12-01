@@ -22,13 +22,30 @@
   ];
 
   const DEFAULT_PREFS = {
+    // Aspeto
     theme: 'dark',
     lastDarkTheme: 'dark',
     lastLightTheme: 'light',
-    accent: 'blue',
-    density: 'comfortable', // 'comfortable' | 'compact'
-    defaultOrder: 'desc',   // 'desc' (mais recente) | 'asc' (mais antigo)
+    accent: 'blue',            // preset id ou 'custom'
+    customAccent: '#2563eb',   // hex livre quando accent === 'custom'
+    fontScale: 'normal',       // 'small' | 'normal' | 'large'
+    fontFamily: 'system',      // 'system' | 'clean' | 'serif' | 'mono'
+    contentWidth: 'normal',    // 'normal' | 'wide' | 'full'
+    radius: 'normal',          // 'sharp' | 'normal' | 'round'
+    reduceMotion: false,
+
+    // Estudo e Listas
+    density: 'comfortable',    // 'comfortable' | 'compact'
+    defaultOrder: 'desc',      // 'desc' (mais recente) | 'asc' (mais antigo)
+    accordionMode: 'first',    // 'first' | 'all' | 'none'
+    defaultSection: 'auto',    // 'auto' | 'powerpoint' | 'resumos' | 'testes' | 'exame'
+    showContinueBanner: true,
+    showKpis: true,
+    showGrade20: true,
+    openSimNewTab: false,
   };
+
+  let activeTab = 'appearance'; // 'appearance' | 'study' | 'system'
 
   function safeGet(k) {
     try { return localStorage.getItem(k); } catch (e) { return null; }
@@ -44,6 +61,49 @@
 
   function getAccentMeta(id) {
     return ACCENTS.find(function (a) { return a.id === id; }) || ACCENTS[0];
+  }
+
+  function hexToRgb(hex) {
+    const clean = String(hex || '').replace('#', '').trim();
+    if (!/^[0-9a-f]{6}$/i.test(clean)) return { r: 37, g: 99, b: 235 };
+    return {
+      r: parseInt(clean.slice(0, 2), 16),
+      g: parseInt(clean.slice(2, 4), 16),
+      b: parseInt(clean.slice(4, 6), 16),
+    };
+  }
+
+  function mixHex(hex, targetRgb, weight) {
+    const c = hexToRgb(hex);
+    const w = Math.max(0, Math.min(1, weight));
+    const r = Math.round(c.r * (1 - w) + targetRgb.r * w);
+    const g = Math.round(c.g * (1 - w) + targetRgb.g * w);
+    const b = Math.round(c.b * (1 - w) + targetRgb.b * w);
+    return '#' + [r, g, b].map(function (v) { return v.toString(16).padStart(2, '0'); }).join('');
+  }
+
+  function applyCustomAccentVars(root, hex, isDark) {
+    const validHex = /^#[0-9a-f]{6}$/i.test(hex || '') ? hex : '#2563eb';
+    const rgb = hexToRgb(validHex);
+    const hover = isDark
+      ? mixHex(validHex, { r: 255, g: 255, b: 255 }, 0.14)
+      : mixHex(validHex, { r: 0, g: 0, b: 0 }, 0.14);
+    const text = isDark
+      ? mixHex(validHex, { r: 255, g: 255, b: 255 }, 0.42)
+      : mixHex(validHex, { r: 0, g: 0, b: 0 }, 0.18);
+    const soft = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${isDark ? '0.16' : '0.13'})`;
+
+    root.style.setProperty('--accent', validHex);
+    root.style.setProperty('--accent-hover', hover);
+    root.style.setProperty('--accent-text', text);
+    root.style.setProperty('--accent-soft', soft);
+  }
+
+  function clearCustomAccentVars(root) {
+    root.style.removeProperty('--accent');
+    root.style.removeProperty('--accent-hover');
+    root.style.removeProperty('--accent-text');
+    root.style.removeProperty('--accent-soft');
   }
 
   function loadPrefs() {
@@ -74,13 +134,26 @@
   function applyPrefs(prefs) {
     const p = prefs || loadPrefs();
     const themeMeta = getThemeMeta(p.theme);
-    const accentMeta = getAccentMeta(p.accent);
     const root = document.documentElement;
 
     root.classList.toggle('dark-mode', themeMeta.isDark);
     root.setAttribute('data-theme', themeMeta.id);
-    root.setAttribute('data-accent', accentMeta.id);
+
+    if (p.accent === 'custom') {
+      root.setAttribute('data-accent', 'custom');
+      applyCustomAccentVars(root, p.customAccent, themeMeta.isDark);
+    } else {
+      const accentMeta = getAccentMeta(p.accent);
+      clearCustomAccentVars(root);
+      root.setAttribute('data-accent', accentMeta.id);
+    }
+
     root.setAttribute('data-density', p.density === 'compact' ? 'compact' : 'comfortable');
+    root.setAttribute('data-font-scale', p.fontScale || 'normal');
+    root.setAttribute('data-font-family', p.fontFamily || 'system');
+    root.setAttribute('data-width', p.contentWidth || 'normal');
+    root.setAttribute('data-radius', p.radius || 'normal');
+    root.setAttribute('data-motion', p.reduceMotion ? 'reduced' : 'normal');
 
     safeSet(DARK_KEY, themeMeta.isDark ? 'true' : 'false');
     return p;
@@ -96,6 +169,14 @@
     savePrefs(next);
     applyPrefs(next);
     if (typeof onApplied === 'function') onApplied(next, meta.isDark);
+    return next;
+  }
+
+  function resetPrefs(onApplied) {
+    const next = Object.assign({}, DEFAULT_PREFS);
+    savePrefs(next);
+    applyPrefs(next);
+    if (typeof onApplied === 'function') onApplied(next, true);
     return next;
   }
 
@@ -118,89 +199,264 @@
       .replace(/'/g, '&#39;');
   }
 
-  function renderPrefsModal(container, onChange) {
-    const prefs = loadPrefs();
-
-    container.innerHTML = `
+  function buildSeg(label, key, value, options) {
+    return `
       <div class="prefs-section">
-        <h4 class="prefs-title">Tema visual</h4>
-        <div class="theme-cards-grid">
-          ${THEMES.map(function (t) {
-            const active = prefs.theme === t.id;
-            return `
-              <button type="button" class="theme-card ${active ? 'active' : ''}" data-pref-theme="${t.id}">
-                <span class="theme-swatches" aria-hidden="true">
-                  <span style="background:${t.swatches[0]};"></span>
-                  <span style="background:${t.swatches[1]};"></span>
-                  <span style="background:${t.swatches[2]};"></span>
-                </span>
-                <strong>${escapeHtml(t.label)}</strong>
-                <small>${escapeHtml(t.desc)}</small>
-              </button>
-            `;
+        <h4 class="prefs-title">${escapeHtml(label)}</h4>
+        <div class="seg-control seg-cols-${options.length}">
+          ${options.map(function (opt) {
+            return `<button type="button" class="seg-btn ${value === opt.id ? 'active' : ''}" data-pref-key="${key}" data-pref-val="${opt.id}">${escapeHtml(opt.label)}</button>`;
           }).join('')}
-        </div>
-      </div>
-
-      <div class="prefs-section">
-        <h4 class="prefs-title">Cor de destaque</h4>
-        <div class="accent-pills">
-          ${ACCENTS.map(function (a) {
-            const active = prefs.accent === a.id;
-            return `
-              <button type="button" class="accent-pill ${active ? 'active' : ''}" data-pref-accent="${a.id}">
-                <span class="accent-dot" style="background:${a.color};"></span>
-                <span>${escapeHtml(a.label)}</span>
-              </button>
-            `;
-          }).join('')}
-        </div>
-      </div>
-
-      <div class="prefs-grid-2">
-        <div class="prefs-section">
-          <h4 class="prefs-title">Densidade das listas</h4>
-          <div class="seg-control">
-            <button type="button" class="seg-btn ${prefs.density !== 'compact' ? 'active' : ''}" data-pref-density="comfortable">Confortável</button>
-            <button type="button" class="seg-btn ${prefs.density === 'compact' ? 'active' : ''}" data-pref-density="compact">Compacta</button>
-          </div>
-        </div>
-
-        <div class="prefs-section">
-          <h4 class="prefs-title">Ordem padrão das listas</h4>
-          <div class="seg-control">
-            <button type="button" class="seg-btn ${prefs.defaultOrder !== 'asc' ? 'active' : ''}" data-pref-order="desc">Recente primeiro</button>
-            <button type="button" class="seg-btn ${prefs.defaultOrder === 'asc' ? 'active' : ''}" data-pref-order="asc">Antigo primeiro</button>
-          </div>
         </div>
       </div>
     `;
+  }
+
+  function buildToggleRow(key, title, desc, checked) {
+    return `
+      <label class="pref-toggle-row">
+        <span class="pref-toggle-copy">
+          <strong>${escapeHtml(title)}</strong>
+          <small>${escapeHtml(desc)}</small>
+        </span>
+        <span class="pref-switch">
+          <input type="checkbox" data-pref-toggle="${key}" ${checked ? 'checked' : ''}>
+          <span class="pref-switch-track" aria-hidden="true"></span>
+        </span>
+      </label>
+    `;
+  }
+
+  function renderPrefsModal(container, onChange, actions) {
+    // actions (opcional): { onExport, onImport, onToggleSidebarDefault, getSidebarCollapsed }
+    const prefs = loadPrefs();
+    const act = actions || {};
+    const customColorVal = /^#[0-9a-f]{6}$/i.test(prefs.customAccent || '') ? prefs.customAccent : '#2563eb';
+    const sidebarCollapsed = typeof act.getSidebarCollapsed === 'function' ? Boolean(act.getSidebarCollapsed()) : false;
+
+    let bodyHtml = '';
+
+    if (activeTab === 'appearance') {
+      bodyHtml = `
+        <div class="prefs-section">
+          <h4 class="prefs-title">Tema visual</h4>
+          <div class="theme-cards-grid">
+            ${THEMES.map(function (t) {
+              const active = prefs.theme === t.id;
+              return `
+                <button type="button" class="theme-card ${active ? 'active' : ''}" data-pref-key="theme" data-pref-val="${t.id}">
+                  <span class="theme-swatches" aria-hidden="true">
+                    <span style="background:${t.swatches[0]};"></span>
+                    <span style="background:${t.swatches[1]};"></span>
+                    <span style="background:${t.swatches[2]};"></span>
+                  </span>
+                  <strong>${escapeHtml(t.label)}</strong>
+                  <small>${escapeHtml(t.desc)}</small>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <div class="prefs-section">
+          <h4 class="prefs-title">Cor de destaque</h4>
+          <div class="accent-pills">
+            ${ACCENTS.map(function (a) {
+              const active = prefs.accent === a.id;
+              return `
+                <button type="button" class="accent-pill ${active ? 'active' : ''}" data-pref-key="accent" data-pref-val="${a.id}">
+                  <span class="accent-dot" style="background:${a.color};"></span>
+                  <span>${escapeHtml(a.label)}</span>
+                </button>
+              `;
+            }).join('')}
+            <label class="accent-pill accent-pill-custom ${prefs.accent === 'custom' ? 'active' : ''}" title="Escolher qualquer cor personalizada">
+              <input id="pref-custom-accent" type="color" value="${escapeHtml(customColorVal)}" aria-label="Cor de destaque personalizada">
+              <span>Livre (${escapeHtml(customColorVal.toUpperCase())})</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="prefs-grid-2">
+          ${buildSeg('Tamanho do texto', 'fontScale', prefs.fontScale, [
+            { id: 'small', label: 'Pequeno' },
+            { id: 'normal', label: 'Normal' },
+            { id: 'large', label: 'Grande' },
+          ])}
+          ${buildSeg('Tipo de letra', 'fontFamily', prefs.fontFamily, [
+            { id: 'system', label: 'Sistema' },
+            { id: 'serif', label: 'Leitura' },
+            { id: 'mono', label: 'Mono' },
+          ])}
+        </div>
+
+        <div class="prefs-grid-2">
+          ${buildSeg('Largura do conteúdo', 'contentWidth', prefs.contentWidth, [
+            { id: 'normal', label: 'Normal' },
+            { id: 'wide', label: 'Larga' },
+            { id: 'full', label: 'Total' },
+          ])}
+          ${buildSeg('Cantos dos cartões', 'radius', prefs.radius, [
+            { id: 'sharp', label: 'Nítidos' },
+            { id: 'normal', label: 'Padrão' },
+            { id: 'round', label: 'Suaves' },
+          ])}
+        </div>
+
+        <div class="prefs-toggles">
+          ${buildToggleRow('reduceMotion', 'Reduzir animações', 'Desativa transições e efeitos de entrada para navegação instantânea.', prefs.reduceMotion)}
+        </div>
+      `;
+    } else if (activeTab === 'study') {
+      bodyHtml = `
+        <div class="prefs-grid-2">
+          ${buildSeg('Densidade das listas', 'density', prefs.density, [
+            { id: 'comfortable', label: 'Confortável' },
+            { id: 'compact', label: 'Compacta' },
+          ])}
+          ${buildSeg('Ordem padrão das listas', 'defaultOrder', prefs.defaultOrder, [
+            { id: 'desc', label: 'Recente' },
+            { id: 'asc', label: 'Antigo' },
+          ])}
+        </div>
+
+        ${buildSeg('Grupos e testes (acordeões)', 'accordionMode', prefs.accordionMode, [
+          { id: 'first', label: 'Só o 1.º aberto' },
+          { id: 'all', label: 'Abrir todos' },
+          { id: 'none', label: 'Todos fechados' },
+        ])}
+
+        <div class="prefs-section">
+          <h4 class="prefs-title">Secção inicial ao abrir uma cadeira</h4>
+          <select id="pref-default-section" class="control-select">
+            <option value="auto" ${prefs.defaultSection === 'auto' ? 'selected' : ''}>Automática (prioriza secção com conteúdos)</option>
+            <option value="powerpoint" ${prefs.defaultSection === 'powerpoint' ? 'selected' : ''}>PowerPoint</option>
+            <option value="resumos" ${prefs.defaultSection === 'resumos' ? 'selected' : ''}>Resumos</option>
+            <option value="testes" ${prefs.defaultSection === 'testes' ? 'selected' : ''}>Testes de Treino</option>
+            <option value="exame" ${prefs.defaultSection === 'exame' ? 'selected' : ''}>Exame Final de Treino</option>
+          </select>
+        </div>
+
+        <div class="prefs-toggles">
+          ${buildToggleRow('showKpis', 'Mostrar cartões de desempenho (KPIs)', 'Exibe Concluídos, Tentativas, Média e Fixados no topo da secção.', prefs.showKpis)}
+          ${buildToggleRow('showContinueBanner', 'Mostrar banner "Continuar último simulador"', 'Atalho rápido para retomar o último simulador aberto na cadeira.', prefs.showContinueBanner)}
+          ${buildToggleRow('showGrade20', 'Mostrar nota convertida para 0–20', 'Exibe a equivalência (ex.: 16,4/20) ao lado das percentagens.', prefs.showGrade20)}
+          ${buildToggleRow('openSimNewTab', 'Abrir simuladores num novo separador', 'Ideal para setups com 2 monitores ou para manter o portal aberto.', prefs.openSimNewTab)}
+          ${typeof act.onToggleSidebarDefault === 'function'
+            ? buildToggleRow('__sidebarCollapsed', 'Barra lateral recolhida (modo carril)', 'Mantém a barra lateral compacta em desktop para maximizar a área útil.', sidebarCollapsed)
+            : ''}
+        </div>
+      `;
+    } else {
+      let localKeysCount = 0;
+      try { localKeysCount = localStorage.length; } catch (e) {}
+      const themeMeta = getThemeMeta(prefs.theme);
+
+      bodyHtml = `
+        <div class="prefs-system-card">
+          <div class="prefs-system-meta">
+            <span>Tema ativo: <strong>${escapeHtml(themeMeta.label)}</strong></span>
+            <span>Destaque: <strong>${prefs.accent === 'custom' ? escapeHtml(customColorVal.toUpperCase()) : escapeHtml(getAccentMeta(prefs.accent).label)}</strong></span>
+            <span>Chaves em cache local: <strong>${localKeysCount}</strong></span>
+          </div>
+          <p class="field-hint">As configurações são guardadas neste dispositivo e sincronizam automaticamente o modo claro/escuro com os simuladores.</p>
+        </div>
+
+        ${(typeof act.onExport === 'function' || typeof act.onImport === 'function') ? `
+          <div class="prefs-section">
+            <h4 class="prefs-title">Cópia de segurança do progresso</h4>
+            <div class="prefs-actions-row">
+              ${typeof act.onExport === 'function' ? '<button type="button" id="pref-export-btn" class="btn btn-outline btn-sm">Exportar progresso (.json)</button>' : ''}
+              ${typeof act.onImport === 'function' ? '<button type="button" id="pref-import-btn" class="btn btn-outline btn-sm">Importar progresso (.json)</button>' : ''}
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="prefs-section">
+          <h4 class="prefs-title">Reposição</h4>
+          <div class="prefs-actions-row">
+            <button type="button" id="pref-reset-btn" class="btn btn-danger-outline btn-sm">Repor configurações padrão</button>
+          </div>
+        </div>
+      `;
+    }
+
+    container.innerHTML = `
+      <div class="prefs-tabs" role="tablist" aria-label="Categorias de configurações">
+        <button type="button" role="tab" class="prefs-tab-btn ${activeTab === 'appearance' ? 'active' : ''}" data-pref-tab="appearance" aria-selected="${activeTab === 'appearance'}">Aspeto</button>
+        <button type="button" role="tab" class="prefs-tab-btn ${activeTab === 'study' ? 'active' : ''}" data-pref-tab="study" aria-selected="${activeTab === 'study'}">Estudo e Listas</button>
+        <button type="button" role="tab" class="prefs-tab-btn ${activeTab === 'system' ? 'active' : ''}" data-pref-tab="system" aria-selected="${activeTab === 'system'}">Dados e Sistema</button>
+      </div>
+      <div class="prefs-panel-body">${bodyHtml}</div>
+    `;
 
     container.onclick = function (e) {
-      const themeBtn = e.target.closest('[data-pref-theme]');
-      if (themeBtn) {
-        updatePrefs({ theme: themeBtn.getAttribute('data-pref-theme') }, onChange);
-        renderPrefsModal(container, onChange);
+      const tabBtn = e.target.closest('[data-pref-tab]');
+      if (tabBtn) {
+        activeTab = tabBtn.getAttribute('data-pref-tab');
+        renderPrefsModal(container, onChange, actions);
         return;
       }
-      const accentBtn = e.target.closest('[data-pref-accent]');
-      if (accentBtn) {
-        updatePrefs({ accent: accentBtn.getAttribute('data-pref-accent') }, onChange);
-        renderPrefsModal(container, onChange);
+
+      const segBtn = e.target.closest('[data-pref-key]');
+      if (segBtn) {
+        const key = segBtn.getAttribute('data-pref-key');
+        const val = segBtn.getAttribute('data-pref-val');
+        const patch = {};
+        patch[key] = val;
+        updatePrefs(patch, onChange);
+        renderPrefsModal(container, onChange, actions);
         return;
       }
-      const densityBtn = e.target.closest('[data-pref-density]');
-      if (densityBtn) {
-        updatePrefs({ density: densityBtn.getAttribute('data-pref-density') }, onChange);
-        renderPrefsModal(container, onChange);
+
+      if (e.target.closest('#pref-export-btn') && typeof act.onExport === 'function') {
+        act.onExport();
         return;
       }
-      const orderBtn = e.target.closest('[data-pref-order]');
-      if (orderBtn) {
-        updatePrefs({ defaultOrder: orderBtn.getAttribute('data-pref-order') }, onChange);
-        renderPrefsModal(container, onChange);
+
+      if (e.target.closest('#pref-import-btn') && typeof act.onImport === 'function') {
+        act.onImport();
+        return;
+      }
+
+      if (e.target.closest('#pref-reset-btn')) {
+        if (!window.confirm('Repor todas as preferências visuais e de listas para os valores originais?')) return;
+        resetPrefs(onChange);
+        renderPrefsModal(container, onChange, actions);
       }
     };
+
+    container.onchange = function (e) {
+      const toggle = e.target.closest('[data-pref-toggle]');
+      if (toggle) {
+        const key = toggle.getAttribute('data-pref-toggle');
+        if (key === '__sidebarCollapsed' && typeof act.onToggleSidebarDefault === 'function') {
+          act.onToggleSidebarDefault(toggle.checked);
+          return;
+        }
+        const patch = {};
+        patch[key] = toggle.checked;
+        updatePrefs(patch, onChange);
+        return;
+      }
+
+      if (e.target && e.target.id === 'pref-default-section') {
+        updatePrefs({ defaultSection: e.target.value }, onChange);
+      }
+    };
+
+    const customColorInput = container.querySelector('#pref-custom-accent');
+    if (customColorInput) {
+      customColorInput.addEventListener('input', function (e) {
+        const hex = e.target.value;
+        updatePrefs({ accent: 'custom', customAccent: hex }, onChange);
+        const labelSpan = customColorInput.parentElement && customColorInput.parentElement.querySelector('span');
+        if (labelSpan) labelSpan.textContent = `Livre (${hex.toUpperCase()})`;
+        container.querySelectorAll('.accent-pill').forEach(function (p) {
+          p.classList.toggle('active', p.classList.contains('accent-pill-custom'));
+        });
+      });
+    }
   }
 
   applyPrefs(loadPrefs());
@@ -208,9 +464,11 @@
   window.PortalPrefs = {
     THEMES,
     ACCENTS,
+    DEFAULT_PREFS,
     loadPrefs,
     applyPrefs,
     updatePrefs,
+    resetPrefs,
     toggleDarkLight,
     renderPrefsModal,
   };

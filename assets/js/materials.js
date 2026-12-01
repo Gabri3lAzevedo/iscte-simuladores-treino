@@ -379,8 +379,10 @@
           return a.titulo.localeCompare(b.titulo, 'pt', { numeric: true, sensitivity: 'base' }) * dir;
         });
 
+        const accMode = (window.PortalPrefs && window.PortalPrefs.loadPrefs().accordionMode) || 'all';
+        const isGroupOpen = Boolean(q) || accMode === 'all' || (accMode === 'first' && g === 0);
         html += `
-          <details class="test-accordion" open>
+          <details class="test-accordion" ${isGroupOpen ? 'open' : ''}>
             <summary class="test-accordion-summary">
               <div class="test-summary-left">
                 <span class="test-chevron" aria-hidden="true">▶</span>

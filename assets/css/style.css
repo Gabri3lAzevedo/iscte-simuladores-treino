@@ -1224,3 +1224,229 @@ html[data-density="compact"] .kpi-card {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   /* PASSO 2 · CONFIGURAÇÕES AVANÇADAS (ABAS, COR LIVRE, ESCALA, FONTE, LARGURA, CANTOS) */
+   ========================================================================== */
+
+/* Escala de texto */
+html[data-font-scale="small"] { font-size: 14.5px; }
+html[data-font-scale="large"] { font-size: 17.5px; }
+
+/* Famílias tipográficas */
+html[data-font-family="serif"] {
+  --font: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, Cambria, "Times New Roman", serif;
+}
+html[data-font-family="mono"] {
+  --font: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* Largura da área de leitura */
+html[data-width="wide"] .main-content { max-width: 1360px; }
+html[data-width="wide"] .admin-inner { max-width: 1400px; }
+html[data-width="full"] .main-content { max-width: none; }
+html[data-width="full"] .admin-inner { max-width: none; }
+
+/* Arredondamento dos cantos */
+html[data-radius="sharp"] {
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+}
+html[data-radius="round"] {
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 24px;
+}
+
+/* Reduzir animações por escolha do utilizador */
+html[data-motion="reduced"] *,
+html[data-motion="reduced"] *::before,
+html[data-motion="reduced"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+/* Abas do Modal de Preferências */
+.prefs-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.25rem;
+  padding: 3px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-page);
+}
+
+.prefs-tab-btn {
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: 0.48rem 0.6rem;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.prefs-tab-btn:hover {
+  color: var(--text-primary);
+  background: var(--bg-surface-alt);
+}
+
+.prefs-tab-btn.active {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.prefs-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.05rem;
+}
+
+.seg-control.seg-cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* Cor de destaque livre */
+.accent-pill-custom input[type="color"] {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+}
+.accent-pill-custom input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.accent-pill-custom input[type="color"]::-webkit-color-swatch { border: 1px solid rgba(128,128,128,0.4); border-radius: 999px; }
+
+/* Interruptores (Toggles) */
+.prefs-toggles {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-page);
+  overflow: hidden;
+}
+
+.pref-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  padding: 0.72rem 0.9rem;
+  cursor: pointer;
+}
+
+.pref-toggle-row + .pref-toggle-row {
+  border-top: 1px solid var(--border-color);
+}
+
+.pref-toggle-row:hover {
+  background: color-mix(in srgb, var(--bg-surface-alt) 55%, transparent);
+}
+
+.pref-toggle-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
+.pref-toggle-copy strong {
+  font-size: 0.84rem;
+  color: var(--text-primary);
+}
+
+.pref-toggle-copy small {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+
+.pref-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.pref-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.pref-switch-track {
+  width: 40px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--bg-hover);
+  border: 1px solid var(--border-strong);
+  position: relative;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.pref-switch-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  transition: transform 0.18s var(--ease), background-color 0.18s ease;
+}
+
+.pref-switch input:checked + .pref-switch-track {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.pref-switch input:checked + .pref-switch-track::after {
+  transform: translateX(18px);
+  background: #ffffff;
+}
+
+.pref-switch input:focus-visible + .pref-switch-track {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+/* Aba Sistema */
+.prefs-system-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-page);
+}
+
+.prefs-system-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 1.1rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.prefs-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+@media (max-width: 600px) {
+  .prefs-tabs {
+    grid-template-columns: 1fr;
+  }
+}

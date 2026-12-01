@@ -237,6 +237,28 @@
     try { localStorage.setItem(key, val); } catch (e) {}
   }
 
+  function getPrefs() {
+    if (window.PortalPrefs && typeof window.PortalPrefs.loadPrefs === 'function') {
+      return window.PortalPrefs.loadPrefs();
+    }
+    return {
+      defaultOrder: 'desc',
+      accordionMode: 'first',
+      defaultSection: 'auto',
+      showContinueBanner: true,
+      showKpis: true,
+      showGrade20: true,
+      openSimNewTab: false,
+    };
+  }
+
+  function formatPctScore(pct) {
+    if (pct === null || pct === undefined) return '—';
+    return getPrefs().showGrade20 === false
+      ? `${pct}%`
+      : `${pct}% (${formatGrade20(pct)}/20)`;
+  }
+
   function sessionGet(key) {
     try { return sessionStorage.getItem(key); } catch (e) { return null; }
   }
@@ -398,14 +420,31 @@
 
   function openPrefsModal() {
     if (!window.PortalPrefs || !els.prefsModal) return;
-    window.PortalPrefs.renderPrefsModal(els.prefsModalBody, function (nextPrefs, isDark) {
-      state.filters.orderDir = nextPrefs.defaultOrder === 'asc' ? 'asc' : 'desc';
-      updateOrderDirButton();
-      if (state.user) {
-        window.PortalSync.syncUserStateToCloud(state.user.id, { dark_mode: isDark });
+    window.PortalPrefs.renderPrefsModal(
+      els.prefsModalBody,
+      function (nextPrefs, isDark) {
+        state.filters.orderDir = nextPrefs.defaultOrder === 'asc' ? 'asc' : 'desc';
+        updateOrderDirButton();
+        if (state.user) {
+          window.PortalSync.syncUserStateToCloud(state.user.id, { dark_mode: isDark });
+        }
+        renderCurrentScreen();
+      },
+      {
+        onExport: exportProgress,
+        onImport: function () {
+          els.importFileInput.value = '';
+          els.importFileInput.click();
+        },
+        getSidebarCollapsed: function () {
+          return els.appShell.classList.contains('sidebar-collapsed');
+        },
+        onToggleSidebarDefault: function (collapsed) {
+          applySidebarCollapsed(Boolean(collapsed));
+          safeSet(SIDEBAR_COLLAPSED_KEY, collapsed ? 'true' : 'false');
+        },
       }
-      renderCurrentScreen();
-    });
+    );
     els.prefsModal.classList.remove('hidden');
   }
 
@@ -866,9 +905,12 @@
     state.continueDismissed = false;
     resetFiltersState();
 
-    // Regra inteligente: Testes -> Exame -> PowerPoint -> Resumos
+    // Regra configurável ou inteligente: Testes -> Exame -> PowerPoint -> Resumos
+    const prefDefaultSec = getPrefs().defaultSection;
     if (preferredSection && SECTION_LABELS[preferredSection]) {
       state.activeSection = preferredSection;
+    } else if (prefDefaultSec && prefDefaultSec !== 'auto' && SECTION_LABELS[prefDefaultSec]) {
+      state.activeSection = prefDefaultSec;
     } else {
       const hasTestes = courseSims.some(function (s) { return !isExamSim(s); });
       const hasExame = courseSims.some(function (s) { return isExamSim(s); });
@@ -930,7 +972,8 @@
   }
 
   function renderContinueBannerForCourse(courseSims) {
-    if (state.continueDismissed) {
+    const prefs = getPrefs();
+    if (state.continueDismissed || prefs.showContinueBanner === false) {
       els.continueBanner.classList.add('hidden');
       return;
     }
@@ -948,12 +991,19 @@
     const st = sim.stats;
     const scoreText =
       st.attemptsCount > 0
-        ? `Melhor nota: ${st.bestPct}% (${formatGrade20(st.bestPct)}/20)`
+        ? `Melhor nota: ${formatPctScore(st.bestPct)}`
         : 'Por iniciar';
 
     els.continueTitle.textContent = cleanTitle(sim.titulo);
     els.continueMeta.textContent = `${sim.teste || sim.courseSigla} · ${scoreText}`;
     els.continueLink.href = getSimulatorUrl(sim);
+    if (prefs.openSimNewTab) {
+      els.continueLink.setAttribute('target', '_blank');
+      els.continueLink.setAttribute('rel', 'noopener noreferrer');
+    } else {
+      els.continueLink.removeAttribute('target');
+      els.continueLink.removeAttribute('rel');
+    }
     els.continueLink.onclick = function () { recordLastOpened(sim); };
     els.continueBanner.classList.remove('hidden');
   }
@@ -982,9 +1032,13 @@
     els.kpiFavorites.textContent = `${favCount} ★`;
     if (completed > 0) {
       const avg = Math.round(bestPctSum / completed);
-      els.kpiAverage.textContent = `${avg}% (${formatGrade20(avg)}/20)`;
+      els.kpiAverage.textContent = formatPctScore(avg);
     } else {
       els.kpiAverage.textContent = '—';
+    }
+    const kpiGrid = els.studentWorkspace && els.studentWorkspace.querySelector('.kpi-grid');
+    if (kpiGrid) {
+      kpiGrid.classList.toggle('hidden', getPrefs().showKpis === false);
     }
   }
 
@@ -1101,7 +1155,7 @@
         ${progressHtml}
 
         <div class="sim-row-actions">
-          <a class="btn btn-primary btn-sm sim-open-link" data-sim-id="${escapeHtml(sim.id)}" href="${escapeHtml(safeHref)}">Abrir</a>
+          <a class="btn btn-primary btn-sm sim-open-link" data-sim-id="${escapeHtml(sim.id)}" href="${escapeHtml(safeHref)}"${getPrefs().openSimNewTab ? ' target="_blank" rel="noopener noreferrer"' : ''}>Abrir</a>
         </div>
       </article>
     `;
@@ -1156,7 +1210,8 @@
         if (sorted[i].unidades) unitsSet.add(sorted[i].unidades);
       }
       const unitsText = unitsSet.size > 0 ? Array.from(unitsSet).join(' · ') : '';
-      const isOpen = expandAll || g === 0;
+      const accMode = getPrefs().accordionMode || 'first';
+      const isOpen = expandAll || accMode === 'all' || (accMode === 'first' && g === 0);
 
       let rowsHtml = '<div class="simulators-list">';
       for (let i = 0; i < sorted.length; i++) {

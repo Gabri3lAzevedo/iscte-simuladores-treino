@@ -17,6 +17,11 @@
         document.documentElement.setAttribute('data-theme', theme);
         if (p && p.accent) document.documentElement.setAttribute('data-accent', p.accent);
         if (p && p.density) document.documentElement.setAttribute('data-density', p.density);
+        if (p && p.fontScale) document.documentElement.setAttribute('data-font-scale', p.fontScale);
+        if (p && p.fontFamily) document.documentElement.setAttribute('data-font-family', p.fontFamily);
+        if (p && p.contentWidth) document.documentElement.setAttribute('data-width', p.contentWidth);
+        if (p && p.radius) document.documentElement.setAttribute('data-radius', p.radius);
+        if (p && p.reduceMotion) document.documentElement.setAttribute('data-motion', 'reduced');
         if (localStorage.getItem('moodle_sim_dark_mode') === null) localStorage.setItem('moodle_sim_dark_mode', isDark ? 'true' : 'false');
       } catch (e) {}
     })();
@@ -480,11 +485,11 @@
 
   <!-- ============ MODAL · PREFERÊNCIAS ============ -->
   <div id="prefs-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="prefs-modal-title">
-    <div class="modal-card modal-card-wide" style="max-width:560px;">
+    <div class="modal-card modal-card-wide" style="max-width:620px;">
       <div class="modal-header">
         <div>
           <h3 id="prefs-modal-title" class="modal-title">Preferências</h3>
-          <p class="modal-sub">Personaliza o tema visual, cor de destaque e leitura das listas.</p>
+          <p class="modal-sub">Controlo completo de aspeto, leitura, comportamento das listas e dados locais.</p>
         </div>
         <button id="prefs-modal-close" type="button" class="icon-btn icon-btn-subtle" aria-label="Fechar"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
       </div>
