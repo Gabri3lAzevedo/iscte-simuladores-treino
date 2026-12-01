@@ -2088,3 +2088,185 @@ html[data-theme="mint"] .control-select {
     font-size: 1.75rem;
   }
 }
+
+/* ==========================================================================
+   PASSO 7 · POLIMENTO MOBILE E REVISÃO FINAL DA MODERAÇÃO
+   ========================================================================== */
+
+/* Atalhos na barra mobile */
+.mobile-topbar-actions {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* Cartão de quota de Storage na Moderação */
+.admin-storage-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.9rem 1.05rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.admin-storage-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+}
+
+.admin-storage-top > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.admin-storage-size {
+  font-size: 0.85rem;
+  color: var(--accent-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-mat-title-cell {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+}
+
+.admin-mat-title-cell .badge {
+  margin-top: 0.15rem;
+}
+
+/* Barra de contribuições dentro do Detalhe do Aluno */
+.student-contrib-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-page);
+}
+
+.student-contrib-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+/* Polimento Tablet e Mobile (<= 720px) */
+@media (max-width: 720px) {
+  /* Com 7 abas na Moderação, pills deslizáveis horizontais são muito mais ergonómicas que grelha 2x4 */
+  .admin-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    width: 100%;
+    gap: 0.25rem;
+  }
+
+  .admin-tab-btn {
+    scroll-snap-align: start;
+    padding: 0.48rem 0.78rem;
+  }
+
+  .admin-table-wrap {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .admin-table th,
+  .admin-table td {
+    padding: 0.6rem 0.68rem;
+    font-size: 0.8rem;
+  }
+}
+
+/* Polimento Mobile Fino (<= 600px) */
+@media (max-width: 600px) {
+  .hub-topbar {
+    padding: 0.75rem 0.9rem;
+  }
+
+  .hub-actions {
+    gap: 0.45rem;
+  }
+
+  /* Controlos de lista: ordenar e fixados lado a lado em vez de 2 linhas de 100% */
+  .controls-right .btn {
+    flex: 1 1 calc(50% - 0.3rem);
+    min-width: 0;
+  }
+
+  /* Botões de simulador (Abrir + Apagar) sem estourar largura */
+  .sim-row {
+    padding: 0.7rem 0.8rem 0.7rem 0.5rem;
+    gap: 0.45rem 0.65rem;
+  }
+
+  .sim-row-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  /* Fila de upload de materiais em 2 linhas legíveis no telemóvel */
+  .mat-queue-item {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.4rem;
+    padding: 0.45rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background: var(--bg-page);
+  }
+
+  .mat-queue-size {
+    grid-column: 1 / -1;
+    font-size: 0.72rem;
+  }
+
+  /* Modais mais confortáveis em ecrãs pequenos */
+  .modal-backdrop {
+    padding: 0.5rem;
+  }
+
+  .modal-card {
+    padding: 1rem;
+    border-radius: 16px;
+    max-height: calc(100dvh - 1rem);
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .modal-title {
+    font-size: 1.02rem;
+  }
+
+  .prefs-tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .prefs-tab-btn {
+    padding: 0.45rem 0.35rem;
+    font-size: 0.74rem;
+  }
+
+  .podium-table {
+    min-width: 460px;
+  }
+
+  .toast {
+    bottom: calc(0.85rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .sidebar {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}

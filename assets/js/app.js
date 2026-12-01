@@ -60,6 +60,7 @@
       courseError: '',
       ideaSaving: false,
       ideaError: '',
+      ideaPreselectUserId: null,
     },
     signupAvatar: {
       bg: '#2563eb',
@@ -146,6 +147,9 @@
     exportBtn: document.getElementById('export-btn'),
     importBtn: document.getElementById('import-btn'),
     importFileInput: document.getElementById('import-file-input'),
+    sidebarPodiumBtn: document.getElementById('sidebar-podium-btn'),
+    mobilePodiumBtn: document.getElementById('mobile-podium-btn'),
+    mobilePrefsBtn: document.getElementById('mobile-prefs-btn'),
     navAdminBtn: document.getElementById('nav-admin-btn'),
 
     // Área Principal da Cadeira
@@ -1405,13 +1409,15 @@
     els.adminContent.innerHTML = '<div class="empty-state"><p>A carregar dados da turma...</p></div>';
 
     try {
-      const [data, ideas] = await Promise.all([
+      const [data, ideas, freshMats] = await Promise.all([
         window.PortalDB.fetchAdminOverview(),
         window.PortalPodium ? window.PortalPodium.fetchFeatureIdeas().catch(function () { return []; }) : Promise.resolve([]),
+        window.PortalMaterials ? window.PortalMaterials.fetchAllMaterials().catch(function () { return state.materials; }) : Promise.resolve(state.materials),
       ]);
       state.admin.profiles = data.profiles;
       state.admin.attempts = data.attempts;
       state.featureIdeas = Array.isArray(ideas) ? ideas : [];
+      if (Array.isArray(freshMats)) state.materials = freshMats;
       state.admin.loaded = true;
     } catch (err) {
       els.adminContent.innerHTML = `<div class="alert-banner"><strong>Erro ao carregar moderação</strong>${escapeHtml(err.message || 'Sem permissão.')}</div>`;
@@ -1451,7 +1457,21 @@
       btn.classList.toggle('active', btn.getAttribute('data-admin-tab') === state.admin.tab);
     }
 
+    const searchPlaceholders = {
+      students: 'Filtrar aluno por nome ou @handle...',
+      materials: 'Filtrar material por título, cadeira, grupo ou autor...',
+      simulators: 'Filtrar simulador por título, cadeira ou teste...',
+      activity: 'Filtrar atividade por aluno ou simulador...',
+      courses: 'Filtrar disciplina por sigla, nome ou semestre...',
+      ideas: 'Filtrar ideia ou colega...',
+    };
+    els.adminSearchInput.placeholder = searchPlaceholders[state.admin.tab] || 'Filtrar...';
     els.adminSearchInput.classList.toggle('hidden', state.admin.tab === 'publish');
+
+    if (state.admin.tab === 'materials') {
+      renderAdminMaterialsTab();
+      return;
+    }
 
     if (state.admin.tab === 'courses') {
       renderAdminCoursesTab();
@@ -1691,6 +1711,103 @@
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '')
       .slice(0, 20);
+  }
+
+  function renderAdminMaterialsTab() {
+    const q = state.admin.search.trim().toLowerCase();
+    const courseById = new Map();
+    for (let i = 0; i < state.courses.length; i++) {
+      courseById.set(state.courses[i].id, state.courses[i]);
+    }
+
+    const totalBytes = state.materials.reduce(function (acc, m) { return acc + (Number(m.size_bytes) || 0); }, 0);
+    const quotaBytes = 1024 * 1024 * 1024; // 1 GB plano gratuito Supabase Storage
+    const usedPct = Math.min(100, Math.round((totalBytes / quotaBytes) * 1000) / 10);
+    const fmtSize = window.PortalMaterials && window.PortalMaterials.formatBytes
+      ? window.PortalMaterials.formatBytes
+      : function (b) { return `${Math.round((b || 0) / 1024)} KB`; };
+
+    const ppTotal = state.materials.filter(function (m) { return m.section === 'powerpoint'; }).length;
+    const resTotal = state.materials.filter(function (m) { return m.section === 'resumos'; }).length;
+
+    const filtered = state.materials
+      .filter(function (m) {
+        if (!q) return true;
+        const c = courseById.get(m.course_id);
+        const hay = `${m.titulo} ${m.filename} ${m.grupo} ${m.section} ${m.file_ext} ${m.author_name || ''} ${c ? c.sigla + ' ' + c.nome : m.course_id}`.toLowerCase();
+        return hay.includes(q);
+      })
+      .slice()
+      .sort(function (a, b) {
+        return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+      });
+
+    els.adminContent.innerHTML = `
+      <div class="admin-courses-stack">
+        <section class="admin-storage-card">
+          <div class="admin-storage-top">
+            <div>
+              <strong>Armazenamento Supabase (Bucket "materials")</strong>
+              <span class="field-hint">${state.materials.length} ficheiros (${ppTotal} PowerPoints · ${resTotal} Resumos)</span>
+            </div>
+            <strong class="admin-storage-size">${escapeHtml(fmtSize(totalBytes))} / 1 GB (${String(usedPct).replace('.', ',')}%)</strong>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill ${usedPct >= 80 ? 'perf-low' : usedPct >= 50 ? 'perf-medium' : 'perf-good'}" style="width:${Math.max(usedPct, totalBytes > 0 ? 1 : 0)}%;"></div>
+          </div>
+        </section>
+
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Ficheiro</th>
+                <th>UC / Secção</th>
+                <th>Autor</th>
+                <th>Tamanho</th>
+                <th>Data</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filtered.length === 0 ? `
+                <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:1.5rem;">Nenhum material encontrado.</td></tr>
+              ` : filtered.map(function (m) {
+                const c = courseById.get(m.course_id);
+                const ucLabel = c ? c.sigla : String(m.course_id || '').toUpperCase();
+                const secLabel = m.section === 'powerpoint' ? 'PowerPoint' : 'Resumos';
+                const ext = String(m.file_ext || 'doc').toUpperCase();
+                const extCls = ext === 'PDF' ? 'badge-ext-pdf' : (ext === 'PPTX' || ext === 'PPT') ? 'badge-ext-ppt' : 'badge-ext-html';
+                return `
+                  <tr>
+                    <td>
+                      <div class="admin-mat-title-cell">
+                        <span class="badge ${extCls}">${escapeHtml(ext)}</span>
+                        <div>
+                          <strong>${escapeHtml(m.titulo)}</strong>
+                          <div class="sidebar-user-handle">${escapeHtml(m.grupo || 'Geral')}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td>${escapeHtml(ucLabel)} · ${escapeHtml(secLabel)}</td>
+                    <td>${escapeHtml(m.author_name || '—')}</td>
+                    <td>${escapeHtml(fmtSize(m.size_bytes))}</td>
+                    <td>${escapeHtml(formatDateTimePt(m.created_at))}</td>
+                    <td>
+                      <div class="admin-course-actions">
+                        <a class="btn btn-outline btn-xs" href="material.html?id=${encodeURIComponent(m.id)}" target="_blank" rel="noopener">Abrir</a>
+                        <button type="button" class="btn btn-outline btn-xs" data-admin-mat-edit="${escapeHtml(m.id)}">Editar</button>
+                        <button type="button" class="btn btn-danger-outline btn-xs" data-admin-mat-delete="${escapeHtml(m.id)}">Apagar</button>
+                      </div>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
   }
 
   function renderAdminCoursesTab() {
@@ -1934,7 +2051,8 @@
               <label for="idea-user-id">Colega / Perfil</label>
               <select id="idea-user-id" class="control-select" required ${state.admin.ideaSaving ? 'disabled' : ''}>
                 ${profiles.map(function (p) {
-                  return `<option value="${escapeHtml(p.id)}" data-name="${escapeHtml(p.display_name)}">${escapeHtml(p.display_name)} (@${escapeHtml(p.username)})</option>`;
+                  const selAttr = state.admin.ideaPreselectUserId === p.id ? ' selected' : '';
+                  return `<option value="${escapeHtml(p.id)}" data-name="${escapeHtml(p.display_name)}"${selAttr}>${escapeHtml(p.display_name)} (@${escapeHtml(p.username)})</option>`;
                 }).join('')}
               </select>
             </div>
@@ -2051,8 +2169,40 @@
     els.studentDetailTitle.textContent = p.display_name;
     els.studentDetailSub.textContent = `@${p.username} · ${userAtts.length} ${userAtts.length === 1 ? 'tentativa registada' : 'tentativas registadas'}`;
 
+    const norm = function (v) {
+      return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    };
+    const pKey = norm(p.display_name);
+    const pPpts = state.materials.filter(function (m) {
+      return m.section === 'powerpoint' && (m.uploaded_by === p.id || norm(m.author_name) === pKey);
+    }).length;
+    const pRes = state.materials.filter(function (m) {
+      return m.section === 'resumos' && (m.uploaded_by === p.id || norm(m.author_name) === pKey);
+    }).length;
+    const pSims = state.simulators.filter(function (s) {
+      return s.authorId === p.id || norm(s.autor) === pKey;
+    }).length;
+    const pIdeas = (state.featureIdeas || []).filter(function (it) {
+      return it.user_id === p.id || norm(it.author_name) === pKey;
+    });
+    const pIdeaPts = pIdeas.reduce(function (acc, it) { return acc + (Number(it.points) || 3); }, 0);
+    const pTotalPts = pPpts + pRes + pSims + pIdeaPts;
+
+    const contribHtml = `
+      <div class="student-contrib-bar">
+        <div class="student-contrib-stats">
+          <span class="podium-rule-chip">PPT: <strong>${pPpts}</strong></span>
+          <span class="podium-rule-chip">Resumos: <strong>${pRes}</strong></span>
+          <span class="podium-rule-chip">Simuladores: <strong>${pSims}</strong></span>
+          <span class="podium-rule-chip">Ideias: <strong>${pIdeas.length} (+${pIdeaPts})</strong></span>
+          <span class="podium-rule-chip is-highlight">Pódio: <strong>${pTotalPts} pts</strong></span>
+        </div>
+        <button type="button" class="btn btn-outline btn-xs" data-award-idea-user="${escapeHtml(p.id)}">💡 +3 pts (Ideia)</button>
+      </div>
+    `;
+
     if (userAtts.length === 0) {
-      els.studentDetailBody.innerHTML = '<div class="empty-state"><p>Este aluno ainda não completou nenhum simulador.</p></div>';
+      els.studentDetailBody.innerHTML = contribHtml + '<div class="empty-state"><p>Este aluno ainda não completou nenhum simulador.</p></div>';
       els.studentDetailModal.classList.remove('hidden');
       return;
     }
@@ -2077,6 +2227,7 @@
     const summaryRows = Array.from(bySim.values());
 
     els.studentDetailBody.innerHTML = `
+      ${contribHtml}
       <div>
         <h4 class="detail-section-title">Resumo por Simulador (${summaryRows.length})</h4>
         <div class="admin-table-wrap">
@@ -2390,6 +2541,9 @@
     els.sidebarOverlay.addEventListener('click', closeMobileSidebar);
     els.themeToggle.addEventListener('click', toggleTheme);
     if (els.sidebarPrefsBtn) els.sidebarPrefsBtn.addEventListener('click', openPrefsModal);
+    if (els.sidebarPodiumBtn) els.sidebarPodiumBtn.addEventListener('click', function () { closeMobileSidebar(); openPodiumModal(); });
+    if (els.mobilePodiumBtn) els.mobilePodiumBtn.addEventListener('click', openPodiumModal);
+    if (els.mobilePrefsBtn) els.mobilePrefsBtn.addEventListener('click', openPrefsModal);
     els.editProfileBtn.addEventListener('click', openEditProfileModal);
     els.logoutBtn.addEventListener('click', handleLogout);
     els.changeCourseBtn.addEventListener('click', openHub);

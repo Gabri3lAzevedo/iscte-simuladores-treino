@@ -83,7 +83,12 @@
       })
       .select('id, user_id, author_name, titulo, descricao, points, awarded_by, created_at')
       .single();
-    if (error) throw error;
+    if (error) {
+      if (/feature_ideas|schema cache|does not exist/i.test(error.message || '')) {
+        throw new Error('Tabela "public.feature_ideas" não encontrada no Supabase. Abre o SQL Editor, executa "supabase/sql/fase4b_podio_ideias.sql" e tenta novamente.');
+      }
+      throw error;
+    }
     return data;
   }
 

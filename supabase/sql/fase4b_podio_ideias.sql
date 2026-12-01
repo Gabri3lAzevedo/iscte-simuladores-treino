@@ -98,3 +98,8 @@ drop policy if exists "feature_ideas_delete_admin" on public.feature_ideas;
 create policy "feature_ideas_delete_admin" on public.feature_ideas
   for delete to authenticated
   using (public.is_admin());
+
+-- 5. PERMISSÕES EXPLÍCITAS E RECARREGAMENTO IMEDIATO DO SCHEMA CACHE (POSTGREST)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.feature_ideas to authenticated;
+notify pgrst, 'reload schema';
