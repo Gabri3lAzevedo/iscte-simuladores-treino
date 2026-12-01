@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Treino extra de Análise de Dados</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Plano: folha de exame em cinzentos frios com tinta escura e um único acento cobalto.
+   Verde e vermelho só aparecem para certo e errado. Coluna de 720px, um cartão por pergunta,
+   barra fixa em baixo com o progresso e o botão Corrigir. */
+:root{
+  color-scheme: light;
+  --bg:#f2f4f8;
+  --surface:#ffffff;
+  --ink:#142033;
+  --muted:#556278;
+  --line:#d6dce8;
+  --accent:#2350d8;
+  --accent-ink:#ffffff;
+  --accent-soft:#e7edfd;
+  --ok:#17744a;
+  --ok-soft:#e2f3e9;
+  --bad:#b3261e;
+  --bad-soft:#fcebea;
+  --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --bg:#0d121a;
+    --surface:#161d28;
+    --ink:#e7ecf4;
+    --muted:#9aa6b8;
+    --line:#283242;
+    --accent:#8aa9ff;
+    --accent-ink:#0d121a;
+    --accent-soft:#1c2a4a;
+    --ok:#56c48a;
+    --ok-soft:#12301f;
+    --bad:#ff8c84;
+    --bad-soft:#3a1917;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#0d121a;
+  --surface:#161d28;
+  --ink:#e7ecf4;
+  --muted:#9aa6b8;
+  --line:#283242;
+  --accent:#8aa9ff;
+  --accent-ink:#0d121a;
+  --accent-soft:#1c2a4a;
+  --ok:#56c48a;
+  --ok-soft:#12301f;
+  --bad:#ff8c84;
+  --bad-soft:#3a1917;
+}
+
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--font-body)}
+a{color:var(--accent)}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+.wrap{max-width:720px;margin:0 auto;padding:28px 16px 32px;display:grid;gap:20px}
+.top{display:grid;gap:10px}
+.top h1{margin:0;font-size:1.875rem;line-height:1.15;font-weight:600;text-wrap:balance}
+.sub{margin:0;color:var(--muted)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.875rem;color:var(--muted)}
+.hint{margin:0;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:0 10px 10px 0}
+
+.result{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;display:grid;gap:16px}
+.result:focus{outline:none}
+.result,.q,.list{scroll-margin-top:12px}
+.result h2{margin:0;font-size:1rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.score{margin:0;display:flex;align-items:baseline;gap:6px;font-family:var(--font-mono);font-weight:500;font-variant-numeric:tabular-nums}
+.score b{font-size:3.25rem;line-height:1;font-weight:500}
+.score span{font-size:1.5rem;color:var(--muted)}
+.score-note{margin:0;color:var(--muted);font-variant-numeric:tabular-nums}
+.themes{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.theme{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:baseline}
+.t-name{font-weight:500}
+.t-mod{margin-left:8px;font-size:.8125rem;font-weight:400;color:var(--muted)}
+.t-score{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.theme .track{grid-column:1/-1}
+.t-advice{grid-column:1/-1;font-size:.875rem;color:var(--muted)}
+.theme.weak .t-advice{color:var(--bad);font-weight:500}
+.theme.perfect .t-advice{color:var(--ok)}
+.track{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.track i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s ease}
+.theme.perfect .track i{background:var(--ok)}
+.theme.weak .track i{background:var(--bad)}
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.primary,.ghost{min-height:44px;padding:0 18px;border-radius:10px;font-weight:600}
+.primary{border:0;background:var(--accent);color:var(--accent-ink)}
+.primary:disabled{opacity:.45;cursor:not-allowed}
+.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.ghost:hover{border-color:var(--muted)}
+
+.list{display:grid;gap:16px}
+.q{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px}
+.q-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.qnum{font-family:var(--font-mono);font-weight:500;font-size:.8125rem;color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:6px}
+.qtheme{font-size:.8125rem;color:var(--muted)}
+.qstatus{margin-left:auto;font-size:.8125rem;font-weight:600;padding:2px 10px;border-radius:999px}
+.qstatus[data-r="ok"]{background:var(--ok-soft);color:var(--ok)}
+.qstatus[data-r="bad"]{background:var(--bad-soft);color:var(--bad)}
+.qstatus[data-r="blank"]{background:var(--line);color:var(--muted)}
+.qtext{margin:0;font-weight:500}
+.opts{display:grid;gap:8px}
+.opt{position:relative;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer;transition:border-color .12s ease,background-color .12s ease}
+.opt:hover{border-color:var(--muted)}
+.opt input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
+.letter{display:grid;place-items:center;width:28px;height:28px;border:1.5px solid var(--line);border-radius:8px;font:500 .8125rem var(--font-mono);color:var(--muted);background:var(--surface)}
+.opt input:focus-visible ~ .letter{outline:2px solid var(--accent);outline-offset:2px}
+.opt.sel{border-color:var(--accent);background:var(--accent-soft)}
+.opt.sel .letter{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.opt.is-correct{border-color:var(--ok);background:var(--ok-soft)}
+.opt.is-correct .letter{background:var(--ok);border-color:var(--ok);color:var(--surface)}
+.opt.is-wrong{border-color:var(--bad);background:var(--bad-soft)}
+.opt.is-wrong .letter{background:var(--bad);border-color:var(--bad);color:var(--surface)}
+.opt.is-locked,.q[data-locked="true"] .opt{cursor:default}
+.obody{display:grid;gap:4px;min-width:0}
+.otext{overflow-wrap:anywhere}
+.otext.mono{font-family:var(--font-mono);font-size:.8125rem;line-height:1.55}
+.why{font-size:.875rem;color:var(--muted)}
+.mark{display:grid;place-items:center;width:20px;height:20px}
+.is-correct .mark{color:var(--ok)}
+.is-wrong .mark{color:var(--bad)}
+.mark:empty{display:none}
+
+.explain{display:grid;gap:8px;padding-top:12px;border-top:1px dashed var(--line);font-size:.9375rem}
+.explain p{margin:0}
+.ex-head{font-weight:600}
+.tag{display:inline-block;margin-right:6px;padding:1px 7px;border-radius:5px;background:var(--accent-soft);color:var(--accent);font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.ex-rev{color:var(--muted);font-size:.875rem}
+.only-wrong .q[data-result="ok"]{display:none}
+
+.dock{position:sticky;bottom:0;z-index:5;background:var(--surface);border-top:1px solid var(--line)}
+.dock-in{max-width:720px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:14px}
+.prog{flex:1;min-width:0;display:grid;gap:6px}
+.prog-text{font-size:.875rem;color:var(--muted);font-variant-numeric:tabular-nums}
+
+@media (max-width:420px){
+  .top h1{font-size:1.625rem}
+  .score b{font-size:2.75rem}
+  .primary,.ghost{padding:0 14px}
+}
+@media (prefers-reduced-motion: reduce){
+  *{transition:none !important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Treino extra</h1>
+    <p class="sub">Fundamentos de Análise de Dados. 18 perguntas novas, uma opção certa em cada.</p>
+    <div class="meta">
+      <span>7 temas</span>
+      <a href="https://claude.ai/artifact/4iupb5K5miY1hEyDVDe81c" target="_blank" rel="noopener">Abrir o guia</a>
+    </div>
+    <p class="hint">Responde a todas e só depois carrega em Corrigir. Até corrigires, podes mudar de resposta. <span id="save-note" hidden>As respostas ficam guardadas neste dispositivo.</span></p>
+  </header>
+
+  <section id="result" class="result" tabindex="-1" aria-labelledby="result-title" hidden></section>
+
+  <main id="list" class="list"></main>
+</div>
+
+<div class="dock">
+  <div class="dock-in">
+    <div class="prog">
+      <span id="prog-text" class="prog-text">0 de 18 respondidas</span>
+      <div class="track"><i id="prog-fill"></i></div>
+    </div>
+    <button id="btn-grade" class="primary" type="button" disabled>Corrigir</button>
+  </div>
+</div>
+
+<noscript><p style="padding:16px">Esta página precisa de JavaScript para funcionar.</p></noscript>
+
+<script id="logic">
+"use strict";
+
+var THEMES = [
+  { key: "desc",  name: "Estatística descritiva",        module: "Módulo 3" },
+  { key: "excel", name: "Excel",                          module: "Módulo 6" },
+  { key: "prob",  name: "Probabilidades",                 module: "Módulo 4" },
+  { key: "reg",   name: "Correlação e regressão",         module: "Módulo 5" },
+  { key: "tipos", name: "Tipos, estruturas e qualidade",  module: "Módulo 1" },
+  { key: "crisp", name: "CRISP-DM",                       module: "Módulo 2" },
+  { key: "pq",    name: "Power Query",                    module: "Módulo 7" }
+];
+
+/* options: 5 textos (a a e). correct: índice da certa. wrong: razão de cada errada (null na certa). */
+var QUESTIONS = [
+  {
+    id: 1, theme: "desc", correct: 2,
+    prompt: 'Os tempos de espera (em minutos) de 5 clientes foram 4, 5, 5, 6 e 40. Se o valor 40 passasse a 400, o que aconteceria à média e à mediana?',
+    options: [
+      'Ambas aumentariam na mesma proporção.',
+      'A mediana passaria de 5 para 84 e a média manter-se-ia em 12.',
+      'A média passaria de 12 para 84 e a mediana manter-se-ia em 5.',
+      'Nenhuma mudaria, porque a ordem dos valores é a mesma.',
+      'A média passaria de 12 para 42 e a mediana de 5 para 6.'
+    ],
+    why: { label: 'Conta', text: 'Com o 400, a soma passa a 420 e a média a 420 / 5 = 84. A mediana, o valor do meio de 4, 5, 5, 6, 400, continua a ser 5. Por isso a mediana é a medida de centro que resiste aos outliers.' },
+    wrong: [
+      'A média sobe muito e a mediana não sobe.',
+      'Está ao contrário: é a média que sobe e a mediana que fica.',
+      null,
+      'A ordem é a mesma, mas a média usa os valores e não a ordem.',
+      '42 e 6 não saem de conta nenhuma.'
+    ],
+    review: '3.1'
+  },
+  {
+    id: 2, theme: "desc", correct: 0,
+    prompt: 'Uma amostra tem os valores 3, 5, 7, 9 e 11. Qual é o desvio padrão amostral (aproximado)?',
+    options: ['3,16', '2,83', '8', '10', '40'],
+    why: { label: 'Conta', text: 'Média = 7. Desvios: −4, −2, 0, 2 e 4. Quadrados: 16, 4, 0, 4 e 16, com soma 40. Variância amostral = 40 / (5 − 1) = 10. Desvio padrão = √10 ≈ 3,16.' },
+    wrong: [
+      null,
+      '2,83 é o desvio padrão populacional (√(40 / 5) = √8).',
+      '8 é a variância populacional.',
+      '10 é a variância amostral, e a pergunta pede o desvio padrão.',
+      '40 é a soma dos quadrados dos desvios.'
+    ],
+    review: '3.2'
+  },
+  {
+    id: 3, theme: "desc", correct: 3,
+    prompt: 'Num conjunto de dados, Q1 = 20 e Q3 = 36. Pela regra de 1,5 × IQR, o valor 62 é um outlier?',
+    options: [
+      'Não, porque 62 é inferior a 2 × Q3 = 72.',
+      'Não, porque 62 está dentro do intervalo [−4; 60].',
+      'Sim, porque 62 é superior ao IQR, que é 16.',
+      'Sim, porque 62 é superior ao limite superior, que é 60.',
+      'Não, porque a regra só se aplica a valores abaixo de Q1.'
+    ],
+    why: { label: 'Conta', text: 'IQR = 36 − 20 = 16 e 1,5 × 16 = 24. Limites: 20 − 24 = −4 e 36 + 24 = 60. Como 62 é maior do que 60, é outlier.' },
+    wrong: [
+      'A regra não usa 2 × Q3.',
+      '62 não está dentro de [−4; 60].',
+      'Tem a conclusão certa (sim) com o motivo errado: o que conta é o limite superior (60) e não o IQR (16).',
+      null,
+      'A regra aplica-se aos dois lados.'
+    ],
+    review: '3.4'
+  },
+  {
+    id: 4, theme: "desc", correct: 1,
+    prompt: 'Num percurso de ida e volta, cada sentido tem 120 km. Na ida, a velocidade média foi 40 km/h e, na volta, 120 km/h. Qual foi a velocidade média no percurso total?',
+    options: ['80 km/h.', '60 km/h.', '69,3 km/h.', '120 km/h.', '30 km/h.'],
+    why: { label: 'Conta', text: 'Distâncias iguais pedem a média harmónica: 2 / (1/40 + 1/120) = 2 / (4/120) = 60 km/h. Confirma: 120 km a 40 km/h levam 3 h, 120 km a 120 km/h levam 1 h, e 240 km em 4 h dão 60 km/h.' },
+    wrong: [
+      '80 é a média aritmética.',
+      null,
+      '69,3 é a média geométrica (√(40 × 120)).',
+      '120 é só a velocidade da volta.',
+      '30 é a harmónica sem o 2 no numerador.'
+    ],
+    review: '3.5'
+  },
+  {
+    id: 5, theme: "desc", correct: 4,
+    prompt: 'As vendas de uma loja aumentaram 50% no primeiro ano e diminuíram 20% no segundo. Qual é a taxa média anual geométrica aproximada?',
+    options: ['+15,0%.', '+30,0%.', '+20,0%.', '+10,0%.', '+9,5%.'],
+    why: { label: 'Conta', text: 'Os fatores são 1,50 e 0,80, com produto 1,20. Raiz quadrada: √1,20 ≈ 1,095, ou seja, cerca de +9,5% ao ano.' },
+    wrong: [
+      '+15% é a média aritmética das taxas ((50 − 20) / 2).',
+      '+30% é a soma das taxas.',
+      '+20% é a variação total nos dois anos (1,50 × 0,80 = 1,20).',
+      '+10% é essa variação total dividida por 2.',
+      null
+    ],
+    review: '3.5'
+  },
+  {
+    id: 6, theme: "excel", correct: 1,
+    prompt: 'A coluna A tem o vendedor, a B a zona e a C o total de cada venda (linhas 2 a 100). Qual fórmula soma as vendas da Ana na zona Norte?',
+    options: [
+      '=SUMIFS(A2:A100; "Ana"; B2:B100; "Norte"; C2:C100)',
+      '=SUMIFS(C2:C100; A2:A100; "Ana"; B2:B100; "Norte")',
+      '=SUMIF(A2:B100; "Ana"; "Norte"; C2:C100)',
+      '=COUNTIFS(A2:A100; "Ana"; B2:B100; "Norte")',
+      '=SUMIFS(C2:C100; "Ana"; A2:A100; "Norte"; B2:B100)'
+    ],
+    why: { label: 'Porquê', text: 'No SUMIFS, o intervalo a somar (C) vem primeiro, e depois vêm os pares intervalo e critério: A com "Ana" e B com "Norte".' },
+    wrong: [
+      'Usa a ordem do SUMIF (intervalo a somar no fim), que no SUMIFS está errada.',
+      null,
+      'O SUMIF só aceita um critério, e esta sintaxe é inválida.',
+      'O COUNTIFS conta vendas em vez de somar valores.',
+      'Tem os critérios antes dos intervalos.'
+    ],
+    review: '6.3'
+  },
+  {
+    id: 7, theme: "excel", correct: 3,
+    prompt: 'Pretende-se classificar a nota em B2: 18 ou mais é "Excelente"; 14 ou mais é "Bom"; 10 ou mais é "Suficiente"; abaixo de 10 é "Insuficiente". A fórmula tem de devolver sempre uma classificação. Qual está correta?',
+    options: [
+      '=IFS(B2>=10; "Suficiente"; B2>=14; "Bom"; B2>=18; "Excelente"; VERDADEIRO; "Insuficiente")',
+      '=IFS(B2>=18; "Excelente"; B2>=14; "Bom"; B2>=10; "Suficiente")',
+      '=IFS(B2<10; "Insuficiente"; B2>=10; "Suficiente"; B2>=14; "Bom"; B2>=18; "Excelente")',
+      '=IFS(B2>=18; "Excelente"; B2>=14; "Bom"; B2>=10; "Suficiente"; VERDADEIRO; "Insuficiente")',
+      '=SUMIF(B2; ">=18"; "Excelente")'
+    ],
+    why: { label: 'Porquê', text: 'As condições vão da mais exigente para a menos exigente, e o VERDADEIRO no fim cobre o "abaixo de 10". Com 19, a primeira condição verdadeira é B2>=18 e dá "Excelente"; com 7, nenhuma das três é verdadeira e chega-se ao "Insuficiente".' },
+    wrong: [
+      'Começa pelas condições menos exigentes: com 19, a primeira verdadeira é B2>=10 e devolve "Suficiente".',
+      'Não tem o VERDADEIRO final, por isso uma nota abaixo de 10 dá #N/D.',
+      'Cobre o "abaixo de 10", mas depois sobe pelas condições menos exigentes: com 19, a primeira verdadeira é B2>=10 e devolve "Suficiente".',
+      null,
+      'Mistura o SUMIF com texto e não tem a ver com o problema.'
+    ],
+    review: '6.4'
+  },
+  {
+    id: 8, theme: "excel", correct: 0,
+    prompt: 'Tens uma Tabela Dinâmica com Zona em Linhas, Trimestre em Colunas e Total (Soma) em Valores. Em vez do valor somado, queres ver quantas vendas houve em cada zona e trimestre. O que fazes?',
+    options: [
+      'Nas definições do campo em Valores, mudas o resumo de Soma para Contagem.',
+      'Arrastas o campo Total para Linhas.',
+      'Inseres uma segmentação de dados por Total.',
+      'Convertes a Tabela de origem num intervalo normal.',
+      'Substituis a Tabela Dinâmica por um gráfico de dispersão.'
+    ],
+    why: { label: 'Porquê', text: 'Nas definições do campo em Valores, muda-se o resumo de Soma para Contagem. A estrutura (Zona em Linhas, Trimestre em Colunas) mantém-se, só muda o cálculo.' },
+    wrong: [
+      null,
+      'Pôr o Total em Linhas cria uma linha por valor e não conta nada.',
+      'A segmentação só filtra.',
+      'Converter a Tabela em intervalo não muda o cálculo da Tabela Dinâmica.',
+      'Um gráfico de dispersão não substitui uma Tabela Dinâmica.'
+    ],
+    review: '6.8'
+  },
+  {
+    id: 9, theme: "prob", correct: 2,
+    prompt: 'Uma doença afeta 1% da população. Um teste dá positivo em 95% dos doentes e em 10% dos saudáveis. Se alguém tiver um teste positivo, qual é, aproximadamente, a probabilidade de estar mesmo doente?',
+    options: ['95,0%.', '1,0%.', '8,8%.', '10,0%.', '90,0%.'],
+    why: { label: 'Conta', text: 'Em 10 000 pessoas: 100 doentes, dos quais 95 dão positivo; 9 900 saudáveis, dos quais 10% dão positivo: 990. Positivos: 95 + 990 = 1 085. Probabilidade = 95 / 1 085 ≈ 8,8%.' },
+    wrong: [
+      '95% é a sensibilidade, a probabilidade de dar positivo estando doente (a pergunta ao contrário).',
+      '1% é a prevalência.',
+      null,
+      '10% é a taxa de falsos positivos.',
+      '90% é a especificidade (1 − 10%).'
+    ],
+    review: '4.3'
+  },
+  {
+    id: 10, theme: "prob", correct: 4,
+    prompt: 'Numa corrida com 10 atletas, de quantas maneiras diferentes se podem atribuir as medalhas de ouro, prata e bronze?',
+    options: ['120', '30', '1 000', '3 628 800', '720'],
+    why: { label: 'Conta', text: 'A ordem importa (ouro, prata e bronze são lugares diferentes), por isso são arranjos: A(10, 3) = 10 × 9 × 8 = 720.' },
+    wrong: [
+      '120 = C(10, 3) são combinações, que ignoram a ordem.',
+      '30 = 10 × 3 não tem significado.',
+      '1 000 = 10 × 10 × 10 permitiria que o mesmo atleta ganhasse várias medalhas.',
+      '3 628 800 = 10! seria ordenar os 10 atletas todos.',
+      null
+    ],
+    review: '4.4'
+  },
+  {
+    id: 11, theme: "reg", correct: 1,
+    prompt: 'Num estudo, a correlação entre horas de estudo e nota é r = 0,85. Qual das conclusões é defensável?',
+    options: [
+      'Estudar mais horas causa, necessariamente, uma nota mais alta.',
+      'Há uma associação linear positiva forte, e cerca de 72% da variação das notas está associada às horas de estudo.',
+      '85% dos alunos que estudam mais têm notas mais altas.',
+      'Por cada hora de estudo, a nota sobe 0,85 valores.',
+      'A associação é fraca, porque 0,85 é inferior a 1.'
+    ],
+    why: { label: 'Porquê', text: 'Associação linear positiva forte, e r² = 0,85² ≈ 0,72, ou seja, cerca de 72% da variação das notas está associada às horas de estudo.' },
+    wrong: [
+      'Correlação não prova causalidade, e "necessariamente" é absoluto.',
+      null,
+      'O r não é uma percentagem de alunos.',
+      'O aumento por hora seria o declive da reta, não o r.',
+      '0,85 está perto de 1, por isso a associação é forte e não fraca.'
+    ],
+    review: '5.1'
+  },
+  {
+    id: 12, theme: "reg", correct: 2,
+    prompt: 'Os pontos (1; 3), (2; 5), (3; 6) e (4; 8) ajustam-se pela reta dos mínimos quadrados. Qual é a previsão de Y para X = 5?',
+    options: ['8,0', '9,1', '9,5', '9,6', '6,5'],
+    why: { label: 'Conta', text: 'Médias: x̄ = 2,5 e ȳ = 5,5. Sxy = 8 e Sxx = 5, logo b = 8 / 5 = 1,6 e a = 5,5 − 1,6 × 2,5 = 1,5. A reta é Ŷ = 1,5 + 1,6X e, para X = 5, dá 1,5 + 1,6 × 5 = 9,5.' },
+    wrong: [
+      '8,0 = 1,6 × 5 esquece a ordenada na origem.',
+      '9,1 troca o a e o b (1,6 + 1,5 × 5).',
+      null,
+      '9,6 soma o declive ao último valor observado (8 + 1,6).',
+      '6,5 usa a ordenada com o sinal trocado (−1,5 + 8).'
+    ],
+    review: '5.2'
+  },
+  {
+    id: 13, theme: "tipos", correct: 3,
+    prompt: 'Qual é a classificação correta das variáveis "número de irmãos", "nível de escolaridade (básico, secundário, superior)" e "peso (kg)", respetivamente?',
+    options: [
+      'Quantitativa discreta; qualitativa nominal; quantitativa contínua.',
+      'Quantitativa contínua; qualitativa nominal; quantitativa discreta.',
+      'Qualitativa ordinal; qualitativa ordinal; quantitativa discreta.',
+      'Quantitativa discreta; qualitativa ordinal; quantitativa contínua.',
+      'Quantitativa discreta; quantitativa discreta; quantitativa contínua.'
+    ],
+    why: { label: 'Porquê', text: 'Quantitativa discreta (é uma contagem); qualitativa ordinal (categorias com ordem); quantitativa contínua (é uma medição).' },
+    wrong: [
+      'Trata a escolaridade como nominal, mas há ordem.',
+      'Erra as três.',
+      'Trata o número de irmãos como qualitativo e o peso como discreto.',
+      null,
+      'Trata a escolaridade como quantitativa, quando são categorias.'
+    ],
+    review: '1.1'
+  },
+  {
+    id: 14, theme: "tipos", correct: 0,
+    prompt: 'Numa tabela de clientes: (i) o mesmo cliente aparece em dois registos; (ii) a cidade Lisboa surge escrita como "Lisboa", "LISBOA" e "Lx"; (iii) vários emails estão em branco. Que problemas de qualidade correspondem a (i), (ii) e (iii), respetivamente?',
+    options: [
+      'Unicidade; consistência; completude.',
+      'Validade; completude; unicidade.',
+      'Completude; unicidade; consistência.',
+      'Consistência; validade; completude.',
+      'Unicidade; validade; consistência.'
+    ],
+    why: { label: 'Porquê', text: '(i) Registos repetidos são um problema de unicidade; (ii) escrever a mesma cidade de maneiras diferentes é consistência; (iii) emails em branco é completude.' },
+    wrong: [
+      null,
+      'Erra os três. A validade diz respeito a valores impossíveis (por exemplo, uma idade negativa), e nenhum dos três casos é desses.',
+      'Erra os três.',
+      'Só acerta a completude.',
+      'Só acerta a unicidade.'
+    ],
+    review: '1.3'
+  },
+  {
+    id: 15, theme: "crisp", correct: 4,
+    prompt: 'O modelo de um banco está em produção há seis meses, mas o desempenho baixou porque o comportamento dos clientes mudou. O que sugere o CRISP-DM?',
+    options: [
+      'Nada, porque a aplicação encerra o projeto definitivamente.',
+      'Repetir apenas a modelação, porque os dados nunca mudam.',
+      'Substituir a avaliação por mais precisão técnica.',
+      'Apagar o entendimento do negócio, porque já foi feito.',
+      'Voltar às fases anteriores e iterar, porque o CRISP-DM é um ciclo e não uma sequência fechada.'
+    ],
+    why: { label: 'Porquê', text: 'Voltar às fases anteriores e iterar. O CRISP-DM é um ciclo: a aplicação não encerra o projeto e, quando o comportamento muda, revêem-se o negócio, os dados, a preparação e o modelo.' },
+    wrong: [
+      '"Definitivamente" é absoluto e falso.',
+      'Os dados mudam, e foi isso que causou o problema.',
+      'A avaliação não se substitui por métricas técnicas.',
+      'O entendimento do negócio revê-se, não se apaga.',
+      null
+    ],
+    review: 'Módulo 2'
+  },
+  {
+    id: 16, theme: "crisp", correct: 2,
+    prompt: 'Uma equipa testa três algoritmos, ajusta os parâmetros e compara a precisão de cada um num conjunto de teste. Em que fase do CRISP-DM se enquadra sobretudo este trabalho?',
+    options: [
+      'Entendimento dos dados.',
+      'Preparação dos dados.',
+      'Modelação.',
+      'Avaliação.',
+      'Aplicação.'
+    ],
+    why: { label: 'Porquê', text: 'Modelação. Escolher técnicas, ajustar parâmetros e comparar métricas técnicas num conjunto de teste faz parte de construir o modelo.' },
+    wrong: [
+      'O entendimento dos dados é explorar e descrever os dados.',
+      'A preparação é limpar, transformar e juntar.',
+      null,
+      'A avaliação do CRISP-DM é outra coisa: verificar se o resultado serve os objetivos do negócio. É essa a armadilha.',
+      'A aplicação é pôr o modelo em uso.'
+    ],
+    review: 'Módulo 2'
+  },
+  {
+    id: 17, theme: "pq", correct: 1,
+    prompt: 'Tens a tabela Vendas e a tabela Clientes. Queres uma tabela só com as vendas cujo cliente existe na tabela Clientes, juntando os dados do cliente a cada venda. Que operação usas no Power Query?',
+    options: [
+      'Merge pela chave do cliente, com junção externa à esquerda a partir das vendas (Left Outer).',
+      'Merge pela chave do cliente, com junção interna (Inner).',
+      'Merge pela chave do cliente, com junção externa completa (Full Outer).',
+      'Append das duas tabelas.',
+      'Agrupar por cliente e somar as vendas.'
+    ],
+    why: { label: 'Porquê', text: 'Merge pela chave do cliente com junção interna (Inner), que só mantém as linhas com correspondência nas duas tabelas.' },
+    wrong: [
+      'A Left Outer manteria também as vendas sem cliente.',
+      null,
+      'A Full Outer mantém todas as linhas das duas tabelas.',
+      'O Append empilha linhas e não junta os dados do cliente a cada venda.',
+      'Agrupar e somar perde o detalhe das vendas.'
+    ],
+    review: '7.4'
+  },
+  {
+    id: 18, theme: "pq", correct: 0,
+    prompt: 'Qual é a principal vantagem de limpar e transformar os dados no Power Query em vez de os editar à mão na folha?',
+    options: [
+      'Os passos ficam registados e repetem-se automaticamente quando os dados de origem são atualizados.',
+      'Os dados de origem passam a ser alterados definitivamente, sem forma de voltar atrás.',
+      'O Excel passa a calcular sempre mais depressa.',
+      'Deixa de ser necessário verificar a qualidade dos dados.',
+      'Garante que os dados ficam corretos, seja qual for o seu conteúdo.'
+    ],
+    why: { label: 'Porquê', text: 'Os passos ficam registados (nos Passos Aplicados) e repetem-se sempre que os dados de origem são atualizados, e é isso que torna o trabalho reprodutível.' },
+    wrong: [
+      null,
+      'O Power Query não altera a origem, e "definitivamente" é absoluto.',
+      'Não tem a ver com a velocidade de cálculo, e "sempre" é absoluto.',
+      'Continua a ser preciso verificar a qualidade dos dados.',
+      '"Garante" e "seja qual for" denunciam uma opção demasiado boa para ser verdade.'
+    ],
+    review: '7.1 e 7.2'
+  }
+];
+
+/* ---------- lógica pura (sem DOM) ---------- */
+
+function gradeOne(q, ans) {
+  if (ans === undefined || ans === null) return "blank";
+  return ans === q.correct ? "ok" : "bad";
+}
+
+function gradeAll(questions, answers) {
+  var byTheme = {};
+  var right = 0, wrong = 0, blank = 0;
+  var items = questions.map(function (q) {
+    var res = gradeOne(q, answers[q.id]);
+    if (res === "ok") right++; else if (res === "bad") wrong++; else blank++;
+    var t = byTheme[q.theme] || (byTheme[q.theme] = { right: 0, total: 0 });
+    t.total++;
+    if (res === "ok") t.right++;
+    return { id: q.id, result: res };
+  });
+  return { items: items, right: right, wrong: wrong, blank: blank, total: questions.length, byTheme: byTheme };
+}
+
+function themeAdvice(miss) {
+  if (miss <= 0) return "Sem erros.";
+  if (miss === 1) return "Relê a explicação da pergunta que falhaste.";
+  return "Relê o módulo e refaz o Já sei fazer.";
+}
+
+function reviewLabel(r) {
+  if (/^\d/.test(r)) return (r.indexOf(" e ") > -1 ? "secções " : "secção ") + r;
+  return r;
+}
+
+function emptyState() {
+  return { answers: {}, graded: false, locked: {}, first: null };
+}
+
+function sanitizeState(raw, questions) {
+  var out = emptyState();
+  if (!raw || typeof raw !== "object") return out;
+  out.graded = raw.graded === true;
+  questions.forEach(function (q) {
+    var a = raw.answers ? raw.answers[q.id] : undefined;
+    if (typeof a === "number" && a % 1 === 0 && a >= 0 && a < q.options.length) out.answers[q.id] = a;
+    if (raw.locked && raw.locked[q.id] === true && out.answers[q.id] === q.correct) out.locked[q.id] = true;
+  });
+  if (raw.first && typeof raw.first.right === "number" && typeof raw.first.total === "number") {
+    out.first = { right: raw.first.right, total: raw.first.total };
+  }
+  return out;
+}
+
+function redoState(state, questions) {
+  var next = emptyState();
+  next.first = state.first;
+  questions.forEach(function (q) {
+    if (state.answers[q.id] === q.correct) {
+      next.answers[q.id] = q.correct;
+      next.locked[q.id] = true;
+    }
+  });
+  return next;
+}
+</script>
+
+<script>
+(function () {
+  "use strict";
+
+  var KEY = "fad-treino-extra-v1";
+  var LETTERS = ["a", "b", "c", "d", "e"];
+  var ICON_OK = '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var ICON_BAD = '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  var store = (function () {
+    try {
+      var k = "__fad_test";
+      window.localStorage.setItem(k, "1");
+      window.localStorage.removeItem(k);
+      return window.localStorage;
+    } catch (e) { return null; }
+  })();
+
+  function load() {
+    try {
+      var raw = store ? JSON.parse(store.getItem(KEY)) : null;
+      return sanitizeState(raw, QUESTIONS);
+    } catch (e) { return emptyState(); }
+  }
+  function save() {
+    try { if (store) store.setItem(KEY, JSON.stringify(state)); } catch (e) { /* sem armazenamento */ }
+  }
+
+  var state = load();
+  var resetArmed = false;
+  var resetTimer = null;
+  var reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+  var themeByKey = {};
+  THEMES.forEach(function (t) { themeByKey[t.key] = t; });
+
+  var list = $("#list");
+  var resultEl = $("#result");
+  var btnGrade = $("#btn-grade");
+
+  if (store) $("#save-note").hidden = false;
+
+  function buildCard(q) {
+    var opts = q.options.map(function (text, i) {
+      var id = "q" + q.id + "-" + LETTERS[i];
+      var mono = text.charAt(0) === "=" ? " mono" : "";
+      return '<label class="opt" for="' + id + '" data-i="' + i + '">' +
+        '<input type="radio" name="q' + q.id + '" id="' + id + '" value="' + i + '">' +
+        '<span class="letter" aria-hidden="true">' + LETTERS[i] + '</span>' +
+        '<span class="obody"><span class="otext' + mono + '">' + esc(text) + '</span>' +
+        '<span class="why" hidden></span><span class="sr"></span></span>' +
+        '<span class="mark" aria-hidden="true"></span></label>';
+    }).join("");
+    return '<article class="q" id="q' + q.id + '" data-id="' + q.id + '">' +
+      '<div class="q-head"><span class="qnum">T' + q.id + '</span><span class="qtheme" hidden></span><span class="qstatus" hidden></span></div>' +
+      '<p class="qtext" id="q' + q.id + '-text">' + esc(q.prompt) + '</p>' +
+      '<div class="opts" role="radiogroup" aria-labelledby="q' + q.id + '-text">' + opts + '</div>' +
+      '<div class="explain" hidden></div></article>';
+  }
+
+  list.innerHTML = QUESTIONS.map(buildCard).join("");
+
+  function renderCard(q) {
+    var card = $("#q" + q.id);
+    var ans = state.answers[q.id];
+    var locked = state.locked[q.id] === true;
+    var showResult = state.graded || locked;
+    var res = gradeOne(q, ans);
+
+    card.setAttribute("data-result", showResult ? res : "");
+    card.setAttribute("data-locked", locked ? "true" : "false");
+
+    var labels = card.querySelectorAll(".opt");
+    Array.prototype.forEach.call(labels, function (lab) {
+      var i = Number(lab.getAttribute("data-i"));
+      var input = lab.querySelector("input");
+      var why = lab.querySelector(".why");
+      var mark = lab.querySelector(".mark");
+      var sr = lab.querySelector(".sr");
+      var isChosen = ans === i;
+      var isRight = i === q.correct;
+
+      input.checked = isChosen;
+      input.disabled = state.graded || locked;
+      lab.classList.toggle("sel", isChosen && !showResult);
+      lab.classList.toggle("is-correct", showResult && isRight);
+      lab.classList.toggle("is-wrong", showResult && isChosen && !isRight);
+
+      var reason = state.graded && !isRight ? q.wrong[i] : null;
+      why.hidden = !reason;
+      why.textContent = reason || "";
+
+      mark.innerHTML = showResult ? (isRight ? ICON_OK : (isChosen ? ICON_BAD : "")) : "";
+      var srText = "";
+      if (showResult && isRight && isChosen) srText = "A tua resposta, certa.";
+      else if (showResult && isRight) srText = "Resposta certa.";
+      else if (showResult && isChosen) srText = "A tua resposta, errada.";
+      sr.textContent = srText;
+    });
+
+    var themeEl = $(".qtheme", card);
+    var statusEl = $(".qstatus", card);
+    themeEl.hidden = !showResult;
+    themeEl.textContent = showResult ? themeByKey[q.theme].name : "";
+    statusEl.hidden = !showResult;
+    if (showResult) {
+      statusEl.setAttribute("data-r", res);
+      statusEl.textContent = res === "ok" ? "Certa" : (res === "bad" ? "Errada" : "Sem resposta");
+    }
+
+    var ex = $(".explain", card);
+    if (state.graded) {
+      ex.hidden = false;
+      ex.innerHTML =
+        '<p class="ex-head">Resposta certa: ' + LETTERS[q.correct] + ')</p>' +
+        '<p><span class="tag">' + esc(q.why.label) + '</span>' + esc(q.why.text) + '</p>' +
+        '<p class="ex-rev">Rever no guia: ' + esc(reviewLabel(q.review)) + '</p>';
+    } else {
+      ex.hidden = true;
+      ex.innerHTML = "";
+    }
+  }
+
+  function renderResult(g) {
+    resultEl.hidden = !state.graded;
+    if (!state.graded) { resultEl.innerHTML = ""; return; }
+
+    var pct = Math.round(100 * g.right / g.total);
+    var parts = [pct + "% certas"];
+    if (g.wrong) parts.push(g.wrong + (g.wrong === 1 ? " errada" : " erradas"));
+    if (g.blank) parts.push(g.blank + " sem resposta");
+
+    var firstNote = "";
+    if (state.first && state.first.right !== g.right) {
+      firstNote = '<p class="score-note">1.ª tentativa: ' + state.first.right + ' de ' + state.first.total + '</p>';
+    }
+
+    var themes = THEMES.map(function (t) {
+      var b = g.byTheme[t.key];
+      var miss = b.total - b.right;
+      var cls = miss === 0 ? "perfect" : (miss >= 2 ? "weak" : "mid");
+      var w = Math.round(100 * b.right / b.total);
+      return '<li class="theme ' + cls + '">' +
+        '<span class="t-name">' + esc(t.name) + '<span class="t-mod">' + esc(t.module) + '</span></span>' +
+        '<span class="t-score">' + b.right + '/' + b.total + '</span>' +
+        '<span class="track"><i style="width:' + w + '%"></i></span>' +
+        '<span class="t-advice">' + esc(themeAdvice(miss)) + '</span></li>';
+    }).join("");
+
+    var missing = g.wrong + g.blank;
+    var onlyWrong = list.classList.contains("only-wrong");
+    var redoLabel = missing ? "Refazer só as que falhei" : "";
+    var filterBtn = missing ? '<button id="btn-filter" class="ghost" type="button">' + (onlyWrong ? "Mostrar todas" : "Mostrar só as erradas") + '</button>' : "";
+
+    resultEl.innerHTML =
+      '<h2 id="result-title">Resultado</h2>' +
+      '<p class="score"><b>' + g.right + '</b><span>/' + g.total + '</span></p>' +
+      '<p class="score-note">' + esc(parts.join(" · ")) + '</p>' + firstNote +
+      '<ul class="themes">' + themes + '</ul>' +
+      '<div class="actions">' +
+        (missing ? '<button id="btn-redo" class="primary" type="button">' + redoLabel + '</button>' : "") +
+        filterBtn +
+        '<button id="btn-reset" class="ghost" type="button">' + (resetArmed ? "Carrega outra vez para apagar tudo" : "Recomeçar tudo") + '</button>' +
+      '</div>';
+  }
+
+  function renderDock(g) {
+    var answered = g.total - g.blank;
+    if (state.graded) {
+      $("#prog-text").textContent = "Corrigido: " + g.right + " de " + g.total + " certas";
+      $("#prog-fill").style.width = Math.round(100 * g.right / g.total) + "%";
+      btnGrade.textContent = "Ver resultado";
+      btnGrade.disabled = false;
+    } else {
+      $("#prog-text").textContent = answered + " de " + g.total + " respondidas";
+      $("#prog-fill").style.width = Math.round(100 * answered / g.total) + "%";
+      btnGrade.textContent = "Corrigir";
+      btnGrade.disabled = answered === 0;
+    }
+  }
+
+  function applyState() {
+    var g = gradeAll(QUESTIONS, state.answers);
+    QUESTIONS.forEach(renderCard);
+    renderResult(g);
+    renderDock(g);
+  }
+
+  function scrollToEl(el) {
+    if (!el) return;
+    try { el.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" }); } catch (e) { el.scrollIntoView(); }
+  }
+
+  list.addEventListener("change", function (e) {
+    var input = e.target;
+    if (!input || input.type !== "radio") return;
+    var id = Number(input.name.slice(1));
+    state.answers[id] = Number(input.value);
+    save();
+    applyState();
+  });
+
+  btnGrade.addEventListener("click", function () {
+    if (state.graded) { scrollToEl(resultEl); return; }
+    var g = gradeAll(QUESTIONS, state.answers);
+    state.graded = true;
+    if (!state.first) state.first = { right: g.right, total: g.total };
+    save();
+    applyState();
+    scrollToEl(resultEl);
+    try { resultEl.focus({ preventScroll: true }); } catch (e) { /* foco opcional */ }
+  });
+
+  resultEl.addEventListener("click", function (e) {
+    var btn = e.target.closest ? e.target.closest("button") : null;
+    if (!btn) return;
+
+    if (btn.id === "btn-redo") {
+      state = redoState(state, QUESTIONS);
+      list.classList.remove("only-wrong");
+      save();
+      applyState();
+      var firstOpen = null;
+      for (var i = 0; i < QUESTIONS.length; i++) {
+        if (state.answers[QUESTIONS[i].id] === undefined) { firstOpen = QUESTIONS[i]; break; }
+      }
+      if (firstOpen) scrollToEl($("#q" + firstOpen.id));
+      return;
+    }
+
+    if (btn.id === "btn-filter") {
+      list.classList.toggle("only-wrong");
+      applyState();
+      if (list.classList.contains("only-wrong")) scrollToEl(list);
+      return;
+    }
+
+    if (btn.id === "btn-reset") {
+      if (!resetArmed) {
+        resetArmed = true;
+        clearTimeout(resetTimer);
+        resetTimer = setTimeout(function () { resetArmed = false; applyState(); }, 4000);
+        applyState();
+        return;
+      }
+      clearTimeout(resetTimer);
+      resetArmed = false;
+      state = emptyState();
+      list.classList.remove("only-wrong");
+      save();
+      applyState();
+      try { window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" }); } catch (e2) { window.scrollTo(0, 0); }
+    }
+  });
+
+  applyState();
+})();
+</script>
+</body>
+</html>
