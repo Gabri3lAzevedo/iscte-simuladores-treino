@@ -1,0 +1,18 @@
+name: Supabase Keep-Alive
+
+on:
+  schedule:
+    - cron: "0 12 */3 * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase RPC
+        run: |
+          curl -sf -X POST "https://eiglbnlnqchacdmhybwr.supabase.co/rest/v1/rpc/get_public_profiles" \
+            -H "apikey: sb_publishable_kTKm-j6jmxwfmhj7kTpctA_3okT65KT" \
+            -H "Content-Type: application/json" \
+            -d '{}' > /dev/null
+          echo "Supabase ativo."

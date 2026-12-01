@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulador · Simuladores LTDIA</title>
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+  <script>
+    (function () {
+      try {
+        var val = localStorage.getItem('moodle_sim_dark_mode');
+        if (val === null || val === 'true') {
+          document.documentElement.classList.add('dark-mode');
+        }
+      } catch (e) {
+        document.documentElement.classList.add('dark-mode');
+      }
+    })();
+  </script>
+  <style>
+    :root {
+      --bar-bg: #ffffff;
+      --bar-border: #dbe3ef;
+      --bar-text: #0f172a;
+      --bar-muted: #64748b;
+      --bar-btn-bg: #eef2f8;
+      --bar-btn-hover: #e2e8f0;
+      --accent: #2563eb;
+      --ok: #16a34a;
+      --warn: #d97706;
+      --err: #dc2626;
+    }
+
+    html.dark-mode {
+      --bar-bg: #111827;
+      --bar-border: #263244;
+      --bar-text: #f8fafc;
+      --bar-muted: #94a3b8;
+      --bar-btn-bg: #1e293b;
+      --bar-btn-hover: #273549;
+      --accent: #3b82f6;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bar-bg);
+      color: var(--bar-text);
+    }
+
+    .wrapper-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    .top-bar {
+      height: 46px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0 0.9rem;
+      background-color: var(--bar-bg);
+      border-bottom: 1px solid var(--bar-border);
+    }
+
+    .top-left, .top-right {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      min-width: 0;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.32rem 0.7rem;
+      border-radius: 8px;
+      background-color: var(--bar-btn-bg);
+      color: var(--bar-text);
+      text-decoration: none;
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: background-color 0.15s ease;
+    }
+
+    .back-link:hover {
+      background-color: var(--bar-btn-hover);
+    }
+
+    .sim-name {
+      font-size: 0.85rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sync-pill {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      background-color: var(--bar-btn-bg);
+      color: var(--bar-muted);
+      white-space: nowrap;
+    }
+
+    .sync-pill.ok { color: var(--ok); }
+    .sync-pill.syncing { color: var(--warn); }
+    .sync-pill.err { color: var(--err); }
+
+    .user-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .user-mini-avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      font-size: 0.8rem;
+      color: #ffffff;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .user-mini-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .frame-area {
+      flex: 1;
+      position: relative;
+      min-height: 0;
+    }
+
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+
+    .error-box {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      padding: 1.5rem;
+      text-align: center;
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 640px) {
+      .sim-name { display: none; }
+      .user-chip span { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrapper-shell">
+    <header class="top-bar">
+      <div class="top-left">
+        <a class="back-link" href="index.html">&larr; Portal</a>
+        <span id="sim-name" class="sim-name">A carregar simulador...</span>
+      </div>
+      <div class="top-right">
+        <span id="sync-pill" class="sync-pill">A ligar...</span>
+        <div id="user-chip" class="user-chip hidden">
+          <div id="user-avatar" class="user-mini-avatar"></div>
+          <span id="user-name"></span>
+        </div>
+      </div>
+    </header>
+
+    <main class="frame-area">
+      <iframe id="sim-frame" title="Simulador de Treino"></iframe>
+      <div id="error-box" class="error-box hidden">
+        <strong id="error-title">Não foi possível abrir o simulador</strong>
+        <p id="error-msg" style="margin:0;color:var(--bar-muted);max-width:460px;"></p>
+        <a class="back-link" href="index.html">Voltar ao Portal</a>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="assets/js/supabase-client.js"></script>
+  <script src="assets/js/sync.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const els = {
+        simName: document.getElementById('sim-name'),
+        syncPill: document.getElementById('sync-pill'),
+        userChip: document.getElementById('user-chip'),
+        userAvatar: document.getElementById('user-avatar'),
+        userName: document.getElementById('user-name'),
+        frame: document.getElementById('sim-frame'),
+        errorBox: document.getElementById('error-box'),
+        errorMsg: document.getElementById('error-msg'),
+      };
+
+      function setSyncStatus(text, cls) {
+        els.syncPill.textContent = text;
+        els.syncPill.className = 'sync-pill' + (cls ? ' ' + cls : '');
+      }
+
+      function showError(msg) {
+        els.frame.classList.add('hidden');
+        els.errorMsg.textContent = msg;
+        els.errorBox.classList.remove('hidden');
+        setSyncStatus('Erro', 'err');
+      }
+
+      function cleanTitle(raw) {
+        return String(raw || '')
+          .replace(/^Avalia[cç][aã]o\s*:\s*(?:Teste\s*\d+\s*[-–—:]\s*)?/i, '')
+          .replace(/^Simulador\s*[-–—:]\s*/i, '')
+          .trim() || String(raw || '');
+      }
+
+      async function loadCatalog() {
+        const res = await fetch('data/courses.json', { cache: 'no-store' });
+        if (!res.ok) throw new Error('Falha ao carregar data/courses.json');
+        const courses = await res.json();
+        const lists = await Promise.all(
+          courses.map(async function (c) {
+            const r = await fetch(c.ficheiro, { cache: 'no-store' });
+            const items = await r.json();
+            return items.map(function (s) {
+              return Object.assign({}, s, { courseId: c.id, courseSigla: c.sigla });
+            });
+          })
+        );
+        return lists.flat();
+      }
+
+      async function boot() {
+        const params = new URLSearchParams(window.location.search);
+        const simId = params.get('id');
+        if (!simId) {
+          showError('Identificador do simulador em falta no endereço.');
+          return;
+        }
+
+        if (!window.PortalDB || !window.PortalSync) {
+          showError('Falha ao carregar os módulos de ligação à base de dados.');
+          return;
+        }
+
+        let session = null;
+        try {
+          session = await window.PortalDB.getSession();
+        } catch (e) {
+          showError('Erro ao verificar sessão: ' + e.message);
+          return;
+        }
+
+        if (!session || !session.user) {
+          window.location.replace('index.html');
+          return;
+        }
+
+        const userId = session.user.id;
+        let profile = null;
+        let simulators = [];
+
+        try {
+          [profile, simulators] = await Promise.all([
+            window.PortalDB.getMyProfile(userId),
+            loadCatalog(),
+          ]);
+        } catch (e) {
+          showError('Erro ao carregar perfil ou catálogo: ' + e.message);
+          return;
+        }
+
+        const sim = simulators.find(function (s) { return s.id === simId; });
+        if (!sim) {
+          showError('Simulador não encontrado no catálogo.');
+          return;
+        }
+
+        const title = cleanTitle(sim.titulo);
+        document.title = `${title} · Simuladores LTDIA`;
+        els.simName.textContent = `${sim.courseSigla} · ${title}`;
+
+        if (profile) {
+          els.userChip.classList.remove('hidden');
+          els.userName.textContent = profile.display_name;
+          els.userAvatar.style.backgroundColor = profile.avatar_bg || '#2563eb';
+          if (profile.avatar_img) {
+            const img = document.createElement('img');
+            img.src = profile.avatar_img;
+            img.alt = profile.display_name;
+            els.userAvatar.appendChild(img);
+          } else {
+            els.userAvatar.textContent = profile.avatar_emoji || '🎓';
+          }
+        }
+
+        // Hidratar progresso do utilizador antes de carregar o iframe
+        setSyncStatus('A sincronizar...', 'syncing');
+        try {
+          await window.PortalSync.hydrateSessionData(userId, simulators);
+          setSyncStatus('Sincronizado ✓', 'ok');
+        } catch (e) {
+          setSyncStatus('Offline (local)', 'warn');
+        }
+
+        let lastSnapshot = localStorage.getItem(sim.storageKey) || '';
+        let syncTimer = null;
+
+        async function runSync() {
+          const current = localStorage.getItem(sim.storageKey) || '';
+          if (current === lastSnapshot) return;
+          lastSnapshot = current;
+          setSyncStatus('A guardar...', 'syncing');
+          try {
+            await window.PortalSync.pushSimulatorAttempts(userId, sim, true);
+            setSyncStatus('Guardado na nuvem ✓', 'ok');
+          } catch (e) {
+            console.error('Erro ao sincronizar tentativa:', e);
+            setSyncStatus('Erro ao guardar', 'err');
+          }
+        }
+
+        function scheduleSync() {
+          if (syncTimer) clearTimeout(syncTimer);
+          syncTimer = setTimeout(runSync, 250);
+        }
+
+        // Observar alterações de tema e storage
+        function checkTheme() {
+          const isDark = localStorage.getItem('moodle_sim_dark_mode') === 'true';
+          const prevDark = document.documentElement.classList.contains('dark-mode');
+          if (isDark !== prevDark) {
+            document.documentElement.classList.toggle('dark-mode', isDark);
+            window.PortalSync.syncUserStateToCloud(userId, { dark_mode: isDark });
+          }
+        }
+
+        // Hook direto ao localStorage do iframe (mesma origem) + polling leve de segurança
+        els.frame.addEventListener('load', function () {
+          try {
+            const w = els.frame.contentWindow;
+            if (w && w.Storage && w.Storage.prototype && !w.__portalHooked) {
+              w.__portalHooked = true;
+              const origSet = w.Storage.prototype.setItem;
+              const origRemove = w.Storage.prototype.removeItem;
+
+              w.Storage.prototype.setItem = function (k, v) {
+                origSet.apply(this, arguments);
+                if (k === sim.storageKey) scheduleSync();
+                if (k === 'moodle_sim_dark_mode') checkTheme();
+              };
+
+              w.Storage.prototype.removeItem = function (k) {
+                origRemove.apply(this, arguments);
+                if (k === sim.storageKey) scheduleSync();
+              };
+            }
+          } catch (e) {}
+        });
+
+        // Fallback leve (1.5s) para garantir deteção mesmo após reload interno do iframe
+        setInterval(function () {
+          checkTheme();
+          const current = localStorage.getItem(sim.storageKey) || '';
+          if (current !== lastSnapshot) {
+            runSync();
+          }
+        }, 1500);
+
+        window.addEventListener('storage', function (e) {
+          if (e.key === sim.storageKey) scheduleSync();
+          if (e.key === 'moodle_sim_dark_mode') checkTheme();
+        });
+
+        els.frame.src = encodeURI(sim.caminho);
+      }
+
+      boot();
+    })();
+  </script>
+</body>
+</html>
