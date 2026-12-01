@@ -9,6 +9,11 @@
     resumos: ['pdf', 'html', 'htm'],
   };
 
+  const SELECT_WITH_AUTHOR = 'id, course_id, section, grupo, titulo, filename, file_ext, mime_type, size_bytes, storage_path, uploaded_by, author_name, created_at';
+  const SELECT_LEGACY = 'id, course_id, section, grupo, titulo, filename, file_ext, mime_type, size_bytes, storage_path, uploaded_by, created_at';
+
+  let supportsAuthorColumn = true;
+
   function escapeHtml(value) {
     if (value === null || value === undefined) return '';
     return String(value)
@@ -86,23 +91,37 @@
 
   async function fetchAllMaterials() {
     if (!window.PortalDB) return [];
-    const { data, error } = await window.PortalDB.client
+    const client = window.PortalDB.client;
+
+    const first = await client
       .from('materials')
-      .select('id, course_id, section, grupo, titulo, filename, file_ext, mime_type, size_bytes, storage_path, uploaded_by, created_at')
+      .select(supportsAuthorColumn ? SELECT_WITH_AUTHOR : SELECT_LEGACY)
       .order('created_at', { ascending: true });
 
-    if (error) {
-      // Se a tabela ainda não foi criada no SQL Editor, devolve vazio sem quebrar o portal
-      if (/relation .* does not exist|could not find the table/i.test(error.message || '')) {
-        console.warn('Tabela public.materials ainda não criada no Supabase.');
-        return [];
-      }
-      throw error;
+    if (!first.error) {
+      return Array.isArray(first.data) ? first.data : [];
     }
-    return Array.isArray(data) ? data : [];
+
+    // Fallback seguro se fase3a_materiais_colaborativos.sql ainda não foi executada no Supabase
+    if (/author_name/i.test(first.error.message || '')) {
+      supportsAuthorColumn = false;
+      console.warn('Coluna author_name ainda não existe em public.materials. Executa supabase/sql/fase3a_materiais_colaborativos.sql no Supabase.');
+      const fallback = await client
+        .from('materials')
+        .select(SELECT_LEGACY)
+        .order('created_at', { ascending: true });
+      if (fallback.error) throw fallback.error;
+      return Array.isArray(fallback.data) ? fallback.data : [];
+    }
+
+    if (/relation .* does not exist|could not find the table/i.test(first.error.message || '')) {
+      console.warn('Tabela public.materials ainda não criada no Supabase.');
+      return [];
+    }
+    throw first.error;
   }
 
-  async function uploadSingleMaterial({ file, courseId, section, grupo, titulo, userId }) {
+  async function uploadSingleMaterial({ file, courseId, section, grupo, titulo, userId, authorName }) {
     const ext = getExt(file.name);
     const allowed = ALLOWED_EXTS[section] || [];
     if (!allowed.includes(ext)) {
@@ -129,25 +148,29 @@
       throw new Error(`Upload falhou (${file.name}): ${uploadErr.message}`);
     }
 
+    const payload = {
+      course_id: courseId,
+      section,
+      grupo: String(grupo || 'Geral').trim() || 'Geral',
+      titulo: String(titulo || cleanDisplayTitle(file.name)).trim(),
+      filename: file.name,
+      file_ext: ext,
+      mime_type: mimeType,
+      size_bytes: file.size || 0,
+      storage_path: storagePath,
+      uploaded_by: userId || null,
+    };
+    if (supportsAuthorColumn && authorName) {
+      payload.author_name = authorName;
+    }
+
     const { data: row, error: dbErr } = await client
       .from('materials')
-      .insert({
-        course_id: courseId,
-        section,
-        grupo: String(grupo || 'Geral').trim() || 'Geral',
-        titulo: String(titulo || cleanDisplayTitle(file.name)).trim(),
-        filename: file.name,
-        file_ext: ext,
-        mime_type: mimeType,
-        size_bytes: file.size || 0,
-        storage_path: storagePath,
-        uploaded_by: userId || null,
-      })
-      .select('id, course_id, section, grupo, titulo, filename, file_ext, mime_type, size_bytes, storage_path, uploaded_by, created_at')
+      .insert(payload)
+      .select(supportsAuthorColumn ? SELECT_WITH_AUTHOR : SELECT_LEGACY)
       .single();
 
     if (dbErr) {
-      // Limpar ficheiro órfão do Storage se o insert na BD falhar
       await client.storage.from(BUCKET).remove([storagePath]);
       throw new Error(`Erro ao registar "${file.name}": ${dbErr.message}`);
     }
@@ -163,7 +186,7 @@
         grupo: String(patch.grupo || 'Geral').trim() || 'Geral',
       })
       .eq('id', id)
-      .select('id, course_id, section, grupo, titulo, filename, file_ext, mime_type, size_bytes, storage_path, uploaded_by, created_at')
+      .select(supportsAuthorColumn ? SELECT_WITH_AUTHOR : SELECT_LEGACY)
       .single();
     if (error) throw error;
     return data;
@@ -204,11 +227,12 @@
   }
 
   function renderMaterialsSection(container, ctx) {
-    // ctx: { course, section, items, isAdmin, userId, onChange, showToast }
+    // ctx: { course, section, items, isAdmin, userId, authorName, onChange, showToast }
     const allowed = ALLOWED_EXTS[ctx.section] || ['pdf'];
     const acceptAttr = allowed.map(function (e) { return '.' + e; }).join(',');
     const sectionName = ctx.section === 'powerpoint' ? 'PowerPoint' : 'Resumos';
     const formatHint = ctx.section === 'powerpoint' ? 'PDF, PPTX ou PPT' : 'PDF ou HTML';
+    const canUpload = Boolean(ctx.userId);
 
     const defaultDir = window.PortalPrefs && window.PortalPrefs.loadPrefs().defaultOrder === 'desc' ? 'desc' : 'asc';
     const localState = {
@@ -268,7 +292,6 @@
       const grupo = (grupoInput ? grupoInput.value.trim() : localState.batchGrupo.trim()) || 'Geral';
       localState.batchGrupo = grupo;
 
-      // Sincronizar títulos editados na fila
       container.querySelectorAll('.mat-queue-title').forEach(function (inp) {
         const idx = parseInt(inp.getAttribute('data-qidx'), 10);
         if (!isNaN(idx) && localState.queue[idx]) {
@@ -295,6 +318,7 @@
             grupo,
             titulo: item.titulo,
             userId: ctx.userId,
+            authorName: ctx.authorName,
           });
           uploadedRows.push(row);
         } catch (err) {
@@ -331,7 +355,7 @@
       const q = localState.search.trim().toLowerCase();
       const filtered = ctx.items.filter(function (item) {
         if (!q) return true;
-        return `${item.titulo} ${item.filename} ${item.grupo} ${item.file_ext}`.toLowerCase().includes(q);
+        return `${item.titulo} ${item.filename} ${item.grupo} ${item.file_ext} ${item.author_name || ''}`.toLowerCase().includes(q);
       });
 
       if (ctx.items.length === 0) {
@@ -339,7 +363,7 @@
           <div class="empty-state empty-state-soon">
             <div class="empty-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="${ctx.section === 'powerpoint' ? '#i-slides' : '#i-notes'}"></use></svg></div>
             <h2>Sem ${sectionName.toLowerCase()} em ${escapeHtml(ctx.course.sigla)}</h2>
-            <p>${ctx.isAdmin ? `Arrasta ficheiros (${formatHint}) para a zona acima para os disponibilizares à turma.` : `Ainda não existem ${sectionName.toLowerCase()} publicados para esta cadeira.`}</p>
+            <p>Arrasta ficheiros (${formatHint}) para a zona acima para partilhares com a turma.</p>
           </div>
         `;
         return;
@@ -356,7 +380,6 @@
         return;
       }
 
-      // Agrupar por grupo
       const groupsMap = new Map();
       for (let i = 0; i < filtered.length; i++) {
         const it = filtered[i];
@@ -372,6 +395,8 @@
         return a[0].localeCompare(b[0], 'pt', { numeric: true, sensitivity: 'base' }) * dir;
       });
 
+      const accMode = (window.PortalPrefs && window.PortalPrefs.loadPrefs().accordionMode) || 'first';
+
       let html = '<div class="simulators-sections">';
       for (let g = 0; g < groups.length; g++) {
         const groupName = groups[g][0];
@@ -379,8 +404,8 @@
           return a.titulo.localeCompare(b.titulo, 'pt', { numeric: true, sensitivity: 'base' }) * dir;
         });
 
-        const accMode = (window.PortalPrefs && window.PortalPrefs.loadPrefs().accordionMode) || 'all';
         const isGroupOpen = Boolean(q) || accMode === 'all' || (accMode === 'first' && g === 0);
+
         html += `
           <details class="test-accordion" ${isGroupOpen ? 'open' : ''}>
             <summary class="test-accordion-summary">
@@ -397,6 +422,8 @@
                 ${items.map(function (it) {
                   const badge = getExtBadgeInfo(it.file_ext);
                   const openUrl = `material.html?id=${encodeURIComponent(it.id)}`;
+                  const isOwner = Boolean(ctx.userId && it.uploaded_by && it.uploaded_by === ctx.userId);
+                  const canManage = Boolean(ctx.isAdmin || isOwner);
                   return `
                     <article class="mat-row">
                       <div class="mat-row-main">
@@ -407,6 +434,7 @@
                         <div class="sim-meta">
                           <span>${escapeHtml(formatBytes(it.size_bytes))}</span>
                           <span>${escapeHtml(formatDatePt(it.created_at))}</span>
+                          ${it.author_name ? `<span>por ${escapeHtml(it.author_name)}</span>` : ''}
                         </div>
                       </div>
                       <div class="mat-row-actions">
@@ -414,7 +442,7 @@
                         <button type="button" class="icon-btn" data-mat-download="${escapeHtml(it.id)}" title="Descarregar ${escapeHtml(it.filename)}" aria-label="Descarregar">
                           <svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg>
                         </button>
-                        ${ctx.isAdmin ? `
+                        ${canManage ? `
                           <button type="button" class="btn btn-outline btn-xs" data-mat-edit="${escapeHtml(it.id)}" title="Editar título ou grupo">Editar</button>
                           <button type="button" class="btn btn-danger-outline btn-xs" data-mat-delete="${escapeHtml(it.id)}" title="Apagar ficheiro">Apagar</button>
                         ` : ''}
@@ -434,15 +462,18 @@
     function render() {
       const existingGroups = getExistingGroups();
       const groupSuggestions = Array.from(new Set(['Geral', 'Aulas', 'Teste 1', 'Teste 2', 'Teste 3', 'Exame'].concat(existingGroups)));
+      const useCompactDropzone = ctx.items.length > 0 && localState.queue.length === 0;
 
       container.innerHTML = `
         <div class="workspace-stack">
-          ${ctx.isAdmin ? `
+          ${canUpload ? `
             <div class="mat-uploader">
-              <div id="mat-dropzone" class="dropzone mat-dropzone" tabindex="0" role="button" aria-label="Carregar ficheiros de ${sectionName}">
+              <div id="mat-dropzone" class="dropzone ${useCompactDropzone ? 'mat-dropzone-compact' : 'mat-dropzone'}" tabindex="0" role="button" aria-label="Carregar ficheiros de ${sectionName}">
                 <div class="dropzone-icon" aria-hidden="true">📂</div>
-                <p class="dropzone-title">Arrasta um ou vários ficheiros (${formatHint}) para aqui</p>
-                <p class="dropzone-sub">Ou clica para selecionar vários de uma vez · Máximo 50 MB por ficheiro · Armazenamento privado da turma</p>
+                <div class="dropzone-copy">
+                  <p class="dropzone-title">Arrasta ${sectionName.toLowerCase()} (${formatHint}) para aqui ou clica para carregar</p>
+                  <p class="dropzone-sub">Partilhado com a turma em ${escapeHtml(ctx.course.sigla)} como <strong>${escapeHtml(ctx.authorName || 'Estudante')}</strong> · Máx. 50 MB por ficheiro</p>
+                </div>
                 <input id="mat-file-input" type="file" accept="${acceptAttr}" multiple class="hidden">
               </div>
 
@@ -503,7 +534,7 @@
               <div class="search-wrap">
                 <label for="mat-search-input" class="sr-only">Pesquisar ficheiros</label>
                 <svg class="icon search-icon" aria-hidden="true"><use href="#i-search"></use></svg>
-                <input id="mat-search-input" type="search" class="control-input" value="${escapeHtml(localState.search)}" placeholder="Pesquisar em ${sectionName} por título ou grupo..." autocomplete="off">
+                <input id="mat-search-input" type="search" class="control-input" value="${escapeHtml(localState.search)}" placeholder="Pesquisar em ${sectionName} por título, grupo ou autor..." autocomplete="off">
               </div>
               <div class="controls-right">
                 <button id="mat-order-toggle" type="button" class="btn btn-outline btn-order-dir" aria-pressed="${localState.orderDir === 'desc' ? 'true' : 'false'}" title="Inverter ordem dos grupos e ficheiros">
@@ -520,7 +551,6 @@
 
       renderListOnly();
 
-      // Eventos de pesquisa
       const searchInput = container.querySelector('#mat-search-input');
       if (searchInput) {
         searchInput.addEventListener('input', function (e) {
@@ -540,7 +570,6 @@
         });
       }
 
-      // Eventos da lista (Download / Editar / Apagar)
       const listHost = container.querySelector('#mat-list-host');
       if (listHost) {
         listHost.addEventListener('click', async function (e) {
@@ -595,7 +624,6 @@
         });
       }
 
-      // Eventos do Uploader (apenas MOD)
       const dz = container.querySelector('#mat-dropzone');
       const fileInput = container.querySelector('#mat-file-input');
       if (dz && fileInput) {

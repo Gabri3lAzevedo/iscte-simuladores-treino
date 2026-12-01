@@ -685,12 +685,11 @@
 
     // Se regressou de um simulador na mesma sessão do separador, reabrir diretamente essa cadeira
     const savedCourseId = opts.freshLogin ? null : sessionGet(SESSION_COURSE_KEY);
-    const savedCourseHasSims =
+    const savedCourseExists =
       savedCourseId &&
-      state.courses.some(function (c) { return c.id === savedCourseId; }) &&
-      (state.simulators.some(function (s) { return s.courseId === savedCourseId; }) || state.materials.some(function (m) { return m.course_id === savedCourseId; }));
+      state.courses.some(function (c) { return c.id === savedCourseId; });
 
-    if (savedCourseHasSims) {
+    if (savedCourseExists) {
       const savedSec = sessionGet(SESSION_SECTION_KEY);
       openCourse(savedCourseId, savedSec || null);
     } else {
@@ -840,10 +839,10 @@
 
       if (total === 0 && matTotal === 0) {
         html += `
-          <button type="button" class="course-tile is-empty" ${isAdmin ? `data-course-id="${escapeHtml(c.id)}" title="Sem conteúdos (MOD: clica para carregar PowerPoints ou Resumos)"` : 'disabled'} style="--course-color:${color};${isAdmin ? 'cursor:pointer;' : ''}">
+          <button type="button" class="course-tile is-empty is-collaborative" data-course-id="${escapeHtml(c.id)}" title="Sem conteúdos ainda — clica para partilhar os primeiros materiais" style="--course-color:${color};">
             <span class="course-tile-box">
               <span class="course-tile-sigla">${escapeHtml(c.sigla)}</span>
-              <span class="course-tile-tag">${isAdmin ? '+ Carregar materiais' : 'Sem conteúdos'}</span>
+              <span class="course-tile-tag">+ Contribuir</span>
             </span>
             <span class="course-tile-name">${escapeHtml(c.nome)}</span>
           </button>
@@ -895,12 +894,7 @@
 
     const courseSims = state.simulators.filter(function (s) { return s.courseId === courseId; });
     const courseMats = state.materials.filter(function (m) { return m.course_id === courseId; });
-    const isAdmin = Boolean(state.profile && state.profile.role === 'admin');
-    if (courseSims.length === 0 && courseMats.length === 0 && !isAdmin) {
-      openHub();
-      return;
-    }
-
+    // Fase 3A: qualquer aluno autenticado pode entrar em cadeiras vazias para contribuir
     state.activeCourseId = courseId;
     state.continueDismissed = false;
     resetFiltersState();
@@ -1278,6 +1272,7 @@
           items: secItems,
           isAdmin: Boolean(state.profile && state.profile.role === 'admin'),
           userId: state.user ? state.user.id : null,
+          authorName: state.profile ? state.profile.display_name : '',
           showToast,
           onChange: function (evt) {
             if (evt.type === 'added' && Array.isArray(evt.rows)) {
@@ -2098,7 +2093,13 @@
           avatar_img: state.editAvatar.img,
         });
         state.profile = updated;
+        if (Array.isArray(state.materials) && state.user) {
+          state.materials = state.materials.map(function (m) {
+            return m.uploaded_by === state.user.id ? Object.assign({}, m, { author_name: updated.display_name }) : m;
+          });
+        }
         renderUserIdentity();
+        renderCurrentScreen();
         closeEditProfileModal();
         showToast('Perfil atualizado ✓');
       } catch (err) {

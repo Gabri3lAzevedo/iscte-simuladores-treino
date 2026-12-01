@@ -1450,3 +1450,66 @@ html[data-motion="reduced"] *::after {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   /* PASSO 3 · FASE 3A (MATERIAIS COLABORATIVOS, DROPZONE COMPACTA E CADEIRAS VAZIAS) */
+   ========================================================================== */
+
+.course-tile.is-empty.is-collaborative {
+  cursor: pointer;
+}
+
+.course-tile.is-empty.is-collaborative:hover,
+.course-tile.is-empty.is-collaborative:focus-visible {
+  color: var(--text-primary);
+}
+
+.course-tile.is-empty.is-collaborative:hover .course-tile-box,
+.course-tile.is-empty.is-collaborative:focus-visible .course-tile-box {
+  border-color: var(--course-color);
+  background: color-mix(in srgb, var(--course-color) 10%, var(--bg-surface));
+}
+
+.course-tile.is-empty.is-collaborative:hover .course-tile-tag {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.dropzone-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.mat-dropzone-compact {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.85rem;
+  padding: 0.78rem 1.05rem;
+  text-align: left;
+  border-radius: var(--radius-md);
+}
+
+.mat-dropzone-compact .dropzone-icon {
+  font-size: 1.4rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.mat-dropzone-compact .dropzone-title {
+  font-size: 0.88rem;
+}
+
+.mat-dropzone-compact .dropzone-sub {
+  font-size: 0.76rem;
+}
+
+@media (max-width: 600px) {
+  .mat-dropzone-compact {
+    flex-direction: column;
+    text-align: center;
+    padding: 0.95rem 0.85rem;
+  }
+}
