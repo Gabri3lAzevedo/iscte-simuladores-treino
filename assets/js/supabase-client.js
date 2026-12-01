@@ -210,6 +210,10 @@
     return invokePublisher({ action: 'delete_course', courseId, force: Boolean(force) });
   }
 
+  async function deleteProfile(targetUserId) {
+    return invokePublisher({ action: 'delete_profile', targetUserId: targetUserId || null });
+  }
+
   window.PortalDB = {
     client,
     normalizeUsername,
@@ -227,5 +231,6 @@
     createCourse,
     updateCourse,
     deleteCourse,
+    deleteProfile,
   };
 })();

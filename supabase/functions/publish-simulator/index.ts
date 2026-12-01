@@ -233,6 +233,59 @@ Deno.serve(async (req: Request) => {
     const body = await req.json();
     const action = body?.action || "publish";
 
+    // ==================== ACTION: DELETE_PROFILE ====================
+    if (action === "delete_profile") {
+      const targetId = String(body?.targetUserId || userId).trim();
+      const isSelf = targetId === userId;
+
+      if (!targetId) {
+        return jsonResponse({ error: "Identificador de perfil inválido." }, 400);
+      }
+      if (!isSelf && !isAdmin) {
+        return jsonResponse({ error: "Apenas o moderador pode eliminar perfis de outros utilizadores." }, 403);
+      }
+
+      const { data: targetProfile, error: targetErr } = await adminClient
+        .from("profiles")
+        .select("id, username, display_name, role")
+        .eq("id", targetId)
+        .single();
+
+      if (targetErr || !targetProfile) {
+        return jsonResponse({ error: "Perfil não encontrado." }, 404);
+      }
+
+      if (targetProfile.role === "admin") {
+        if (!isSelf) {
+          return jsonResponse({ error: "Não é possível eliminar outro perfil de moderador." }, 403);
+        }
+        const { count: adminCount } = await adminClient
+          .from("profiles")
+          .select("id", { count: "exact", head: true })
+          .eq("role", "admin");
+        if ((adminCount ?? 0) <= 1) {
+          return jsonResponse(
+            { error: "Não podes eliminar o único perfil de moderador ativo do portal." },
+            403,
+          );
+        }
+      }
+
+      const { error: delAuthErr } = await adminClient.auth.admin.deleteUser(targetId);
+      if (delAuthErr) {
+        return jsonResponse(
+          { error: `Erro ao eliminar conta: ${delAuthErr.message}` },
+          500,
+        );
+      }
+
+      return jsonResponse({
+        ok: true,
+        deletedUserId: targetId,
+        deletedUsername: targetProfile.username,
+      });
+    }
+
     // ==================== ACTION: CREATE_COURSE (MOD) ====================
     if (action === "create_course") {
       if (!isAdmin) {

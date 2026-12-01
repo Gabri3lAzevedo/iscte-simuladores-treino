@@ -379,9 +379,19 @@
         <div class="prefs-section">
           <h4 class="prefs-title">Reposição</h4>
           <div class="prefs-actions-row">
-            <button type="button" id="pref-reset-btn" class="btn btn-danger-outline btn-sm">Repor configurações padrão</button>
+            <button type="button" id="pref-reset-btn" class="btn btn-outline btn-sm">Repor configurações padrão</button>
           </div>
         </div>
+
+        ${typeof act.onDeleteMyProfile === 'function' ? `
+          <div class="prefs-section">
+            <h4 class="prefs-title">Conta</h4>
+            <p class="field-hint">Elimina permanentemente o teu perfil e histórico pessoal de tentativas. Materiais já partilhados com a turma mantêm-se disponíveis.</p>
+            <div class="prefs-actions-row">
+              <button type="button" id="pref-delete-account-btn" class="btn btn-danger-outline btn-sm">Eliminar o meu perfil</button>
+            </div>
+          </div>
+        ` : ''}
       `;
     }
 

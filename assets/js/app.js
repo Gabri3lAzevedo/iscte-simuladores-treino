@@ -460,6 +460,7 @@
           applySidebarCollapsed(Boolean(collapsed));
           safeSet(SIDEBAR_COLLAPSED_KEY, collapsed ? 'true' : 'false');
         },
+        onDeleteMyProfile: state.user && state.profile ? handleDeleteMyProfile : null,
       }
     );
     els.prefsModal.classList.remove('hidden');
@@ -772,6 +773,29 @@
     setScreen('auth');
     showGateView('profiles');
     await renderNetflixProfiles();
+  }
+
+  async function handleDeleteMyProfile() {
+    if (!state.user || !state.profile) return;
+    const uname = state.profile.username;
+    const typed = window.prompt(
+      `ATENÇÃO: Esta ação elimina permanentemente o teu perfil "@${uname}" e o teu histórico pessoal de tentativas.\n\n` +
+      `Escreve "${uname}" para confirmar:`
+    );
+    if (typed === null) return;
+    if (typed.trim().toLowerCase() !== uname.toLowerCase()) {
+      showToast('Eliminação cancelada (identificador não corresponde).');
+      return;
+    }
+
+    try {
+      await window.PortalDB.deleteProfile(state.user.id);
+      closePrefsModal();
+      await handleLogout();
+      showToast('Perfil eliminado permanentemente ✓');
+    } catch (err) {
+      showToast(err.message || 'Não foi possível eliminar o perfil.');
+    }
   }
 
   /* ==================== ESTATÍSTICAS E FAVORITOS ==================== */
@@ -1586,7 +1610,12 @@
                     <td><strong>${r.count}</strong></td>
                     <td>${pill}</td>
                     <td>${escapeHtml(formatDateTimePt(r.lastAt))}</td>
-                    <td><button type="button" class="btn btn-outline btn-xs">Ver detalhe</button></td>
+                    <td>
+                      <div class="admin-course-actions">
+                        <button type="button" class="btn btn-outline btn-xs">Ver detalhe</button>
+                        ${r.p.role !== 'admin' ? `<button type="button" class="btn btn-danger-outline btn-xs" data-delete-profile-id="${escapeHtml(r.p.id)}" title="Eliminar perfil de ${escapeHtml(r.p.display_name)}">Apagar</button>` : ''}
+                      </div>
+                    </td>
                   </tr>
                 `;
               }).join('')}
