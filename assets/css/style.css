@@ -3527,3 +3527,11 @@ body.comm-authed.chat-dock-minimized .version-badge {
     bottom: calc(7.4rem + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* V1.5 · Filtros de novidades em 1 linha + input do chat em 1 linha */
+.notif-popover { width: min(435px, calc(100vw - 1.5rem)); }
+.notif-filters { flex-wrap: nowrap; overflow-x: auto; gap: 0.25rem; padding: 0.5rem 0.75rem; scrollbar-width: none; }
+.notif-filters::-webkit-scrollbar { display: none; }
+.notif-filters .comm-pill { flex-shrink: 0; white-space: nowrap; padding: 0.22rem 0.52rem; font-size: 0.72rem; }
+.chat-win-composer { align-items: center; }
+.chat-win-input { flex: 1; height: 36px; min-height: 36px; padding: 0 0.85rem; border-radius: 999px; font-size: 0.84rem; }

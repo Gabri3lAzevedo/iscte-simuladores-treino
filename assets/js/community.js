@@ -789,7 +789,7 @@
         <div id="dock-chat-messages" class="chat-win-messages">${buildChatMessagesInnerHtml()}</div>
 
         <form id="dock-chat-form" class="chat-win-composer">
-          <textarea id="dock-chat-input" class="control-input chat-win-textarea" rows="1" maxlength="1000" placeholder="Escreve uma mensagem... (Enter envia)" required></textarea>
+          <input id="dock-chat-input" type="text" class="control-input chat-win-input" maxlength="1000" placeholder="Escreve uma mensagem..." autocomplete="off" required>
           <button id="dock-chat-send" type="submit" class="btn btn-primary btn-sm chat-send-btn" title="Enviar" aria-label="Enviar" ${state.sending ? 'disabled' : ''}>➤</button>
         </form>
       </div>
