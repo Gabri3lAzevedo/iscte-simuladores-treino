@@ -3704,3 +3704,269 @@ body.comm-authed.chat-dock-minimized .version-badge {
     text-align: left;
   }
 }
+/* ==========================================================================
+   V1.8 · ANEXOS INTERATIVOS NO CHAT (DRAG & DROP + PICKER) + HEADER CLICÁVEL
+   ========================================================================== */
+
+/* Cabeçalho clicável do chat para recolher/abrir */
+.chat-win-header {
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.14s ease;
+}
+
+.chat-win-header:hover {
+  background: var(--bg-hover);
+}
+
+/* Itens arrastáveis (Simuladores e Materiais) */
+.sim-row[draggable="true"],
+.mat-row[draggable="true"] {
+  cursor: grab;
+}
+
+.sim-row[draggable="true"]:active,
+.mat-row[draggable="true"]:active {
+  cursor: grabbing;
+}
+
+.is-dragging-row {
+  opacity: 0.55;
+}
+
+/* Destaque de salto quando se clica num anexo no Chat */
+@keyframes row-jump-glow {
+  0% { background: color-mix(in srgb, var(--accent-soft) 100%, transparent); box-shadow: inset 0 0 0 2px var(--accent); }
+  70% { background: color-mix(in srgb, var(--accent-soft) 75%, transparent); box-shadow: inset 0 0 0 2px var(--accent); }
+  100% { background: transparent; box-shadow: none; }
+}
+
+.row-jump-highlight {
+  animation: row-jump-glow 2.4s ease-out;
+}
+
+/* Indicador de zona de drop no Chat durante arrasto de qualquer recurso */
+.chat-drop-hint {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 0.75rem;
+  background: var(--accent-soft);
+  border-bottom: 1px dashed var(--accent);
+  color: var(--accent-text);
+  font-size: 0.78rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+body.is-dragging-ref .chat-drop-hint {
+  display: flex;
+}
+
+body.is-dragging-ref .chat-launcher-btn,
+body.is-dragging-ref .chat-window {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow-md);
+}
+
+.chat-dock.is-drop-hover .chat-window,
+.chat-dock.is-drop-hover .chat-launcher-btn {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft), var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.chat-dock.is-drop-hover .chat-drop-hint {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+/* Botão 📎 no composer do Chat */
+.chat-attach-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--bg-surface-alt);
+  color: var(--text-primary);
+  font-size: 0.92rem;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.chat-attach-btn:hover,
+.chat-attach-btn.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+/* Chip de anexo pendente acima do input do Chat */
+.chat-pending-ref {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.42rem 0.65rem;
+  border-top: 1px solid var(--border-color);
+  background: color-mix(in srgb, var(--accent-soft) 55%, var(--bg-surface));
+  flex-shrink: 0;
+}
+
+.chat-pending-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Seletor rápido de anexos dentro do Chat */
+.chat-picker-panel {
+  display: flex;
+  flex-direction: column;
+  max-height: 210px;
+  border-top: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  flex-shrink: 0;
+}
+
+.chat-picker-head {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.55rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.chat-picker-search {
+  height: 32px;
+  font-size: 0.78rem;
+  padding: 0 0.65rem;
+}
+
+.chat-picker-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  overscroll-behavior: contain;
+}
+
+.chat-picker-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  padding: 0.46rem 0.65rem;
+  border: 0;
+  border-bottom: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chat-picker-item:last-child { border-bottom: 0; }
+
+.chat-picker-item:hover {
+  background: var(--bg-surface-alt);
+}
+
+.chat-picker-name {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chat-picker-empty {
+  padding: 1rem;
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+/* Cartão clicável de anexo dentro da bolha do Chat */
+.chat-ref-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.3rem;
+}
+
+.chat-ref-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  padding: 0.48rem 0.62rem;
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--accent);
+  border-radius: 10px;
+  background: var(--bg-page);
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease, transform 0.12s var(--ease);
+}
+
+.chat-ref-card:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 50%, var(--bg-page));
+  transform: translateY(-1px);
+}
+
+.chat-ref-top {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.chat-ref-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.chat-ref-title {
+  font-size: 0.79rem;
+  font-weight: 650;
+  color: var(--text-primary);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.chat-ref-launch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--bg-surface-alt);
+  color: var(--accent-text);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.chat-ref-launch:hover {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+/* Melhor legibilidade da descrição no Mural de Ideias */
+.podium-idea-desc {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}

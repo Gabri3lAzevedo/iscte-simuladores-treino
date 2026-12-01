@@ -435,7 +435,7 @@
                   const isOwner = Boolean(ctx.userId && it.uploaded_by && it.uploaded_by === ctx.userId);
                   const canManage = Boolean(ctx.isAdmin || isOwner);
                   return `
-                    <article class="mat-row">
+                    <article class="mat-row" draggable="true" data-item-id="${escapeHtml(it.id)}" data-ref-type="${escapeHtml(ctx.section)}" data-ref-course="${escapeHtml(ctx.course.id)}" data-ref-sigla="${escapeHtml(ctx.course.sigla)}" data-ref-section="${escapeHtml(ctx.section)}" data-ref-title="${escapeHtml(it.titulo)}" title="Podes arrastar este ficheiro para o Chat">
                       <div class="mat-row-main">
                         <div class="sim-row-header">
                           <span class="badge ${badge.cls}">${escapeHtml(badge.label)}</span>

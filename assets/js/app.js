@@ -581,6 +581,71 @@
     if (els.podiumModal) els.podiumModal.classList.add('hidden');
   }
 
+  function getCatalogItemsForChat() {
+    const items = [];
+    const activeCid = state.activeCourseId;
+    const courseById = new Map();
+    for (let i = 0; i < state.courses.length; i++) {
+      courseById.set(state.courses[i].id, state.courses[i]);
+    }
+    for (let i = 0; i < state.simulators.length; i++) {
+      const s = state.simulators[i];
+      const ex = isExamSim(s);
+      items.push({
+        t: ex ? 'exame' : 'testes',
+        c: s.courseId,
+        s: s.courseSigla || String(s.courseId || '').toUpperCase(),
+        sec: ex ? 'exame' : 'testes',
+        id: s.id,
+        n: cleanTitle(s.titulo),
+        _pri: s.courseId === activeCid ? 0 : 1,
+      });
+    }
+    for (let i = 0; i < state.materials.length; i++) {
+      const m = state.materials[i];
+      const c = courseById.get(m.course_id);
+      items.push({
+        t: m.section === 'resumos' ? 'resumos' : 'powerpoint',
+        c: m.course_id,
+        s: c ? c.sigla : String(m.course_id || '').toUpperCase(),
+        sec: m.section === 'resumos' ? 'resumos' : 'powerpoint',
+        id: m.id,
+        n: m.titulo,
+        _pri: m.course_id === activeCid ? 0 : 1,
+      });
+    }
+    items.sort(function (a, b) {
+      if (a._pri !== b._pri) return a._pri - b._pri;
+      if (a.s !== b.s) return a.s.localeCompare(b.s, 'pt');
+      return a.n.localeCompare(b.n, 'pt', { numeric: true });
+    });
+    return items;
+  }
+
+  function focusItemByRef(ref) {
+    if (!ref || !ref.c) return;
+    openCourse(ref.c, ref.sec || null);
+    if (!ref.id) return;
+    setTimeout(function () {
+      const candidates = document.querySelectorAll('[data-item-id]');
+      let target = null;
+      for (let i = 0; i < candidates.length; i++) {
+        if (candidates[i].getAttribute('data-item-id') === String(ref.id)) {
+          target = candidates[i];
+          break;
+        }
+      }
+      if (!target) return;
+      const details = target.closest('details');
+      if (details) details.open = true;
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      target.classList.remove('row-jump-highlight');
+      void target.offsetWidth;
+      target.classList.add('row-jump-highlight');
+      setTimeout(function () { target.classList.remove('row-jump-highlight'); }, 2500);
+    }, 60);
+  }
+
   function updateNotifBadges(unreadFeed) {
     const label = unreadFeed > 9 ? '9+' : String(unreadFeed || '');
     [els.hubNotifBadge, els.mobileNotifBadge].forEach(function (el) {
@@ -844,6 +909,8 @@
         onNavigateCourse: function (courseId, section) {
           openCourse(courseId, section || null);
         },
+        onOpenRef: focusItemByRef,
+        getCatalogItems: getCatalogItemsForChat,
       });
     }
 
@@ -1387,7 +1454,7 @@
       : `<div class="sim-row-progress"><span class="sim-unstarted">Por iniciar</span></div>`;
 
     return `
-      <article class="sim-row ${isExam ? 'is-exam' : ''}">
+      <article class="sim-row ${isExam ? 'is-exam' : ''}" draggable="true" data-item-id="${escapeHtml(sim.id)}" data-ref-type="${isExam ? 'exame' : 'testes'}" data-ref-course="${escapeHtml(sim.courseId)}" data-ref-sigla="${escapeHtml(sim.courseSigla)}" data-ref-section="${isExam ? 'exame' : 'testes'}" data-ref-title="${escapeHtml(displayTitle)}" title="Podes arrastar este simulador para o Chat">
         <button type="button" class="star-btn ${isFav ? 'is-fav' : ''}" data-fav-id="${escapeHtml(sim.id)}" aria-label="${isFav ? 'Remover dos fixados' : 'Fixar simulador'}" title="${isFav ? 'Remover dos fixados' : 'Fixar simulador'}">${isFav ? '★' : '☆'}</button>
 
         <div class="sim-row-main">
@@ -2414,13 +2481,13 @@
             </div>
 
             <div class="form-field publish-span-2">
-              <label for="idea-titulo">Ideia / Funcionalidade</label>
-              <input id="idea-titulo" type="text" class="control-input" placeholder="Ex.: Pódio de contribuidores, Modo compacto, Filtro por autor..." maxlength="160" required ${state.admin.ideaSaving ? 'disabled' : ''}>
+              <label for="idea-titulo">Título curto da ideia</label>
+              <input id="idea-titulo" type="text" class="control-input" placeholder="Ex.: Gráficos estilo Bom Condutor, Anexos no Chat..." maxlength="100" required ${state.admin.ideaSaving ? 'disabled' : ''}>
             </div>
 
             <div class="form-field publish-span-2">
-              <label for="idea-desc">Nota curta (opcional)</label>
-              <input id="idea-desc" type="text" class="control-input" placeholder="Ex.: Implementado na Fase 4" maxlength="240" ${state.admin.ideaSaving ? 'disabled' : ''}>
+              <label for="idea-desc">Descrição da ideia (opcional)</label>
+              <input id="idea-desc" type="text" class="control-input" placeholder="Ex.: Deu a ideia de fazer os gráficos como os do Bom Condutor em F.A.D" maxlength="280" ${state.admin.ideaSaving ? 'disabled' : ''}>
             </div>
 
             ${state.admin.ideaError ? `<p class="form-error publish-span-2">${escapeHtml(state.admin.ideaError)}</p>` : ''}

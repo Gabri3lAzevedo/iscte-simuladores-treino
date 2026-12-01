@@ -393,7 +393,7 @@
                   <div class="podium-idea-item">
                     <div class="podium-idea-main">
                       <strong>💡 ${escapeHtml(it.titulo)}</strong>
-                      ${it.descricao ? `<span class="field-hint">${escapeHtml(it.descricao)}</span>` : ''}
+                      ${it.descricao ? `<span class="podium-idea-desc">${escapeHtml(it.descricao)}</span>` : ''}
                     </div>
                     <div class="podium-idea-meta">
                       <span>por <strong>${escapeHtml(it.author_name)}</strong></span>

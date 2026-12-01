@@ -5,10 +5,13 @@
   const SEEN_CHAT_KEY = 'portal_last_seen_chat';
   const CHAT_STATE_KEY = 'portal_chat_dock_state'; // 'closed' | 'open' | 'minimized' | 'expanded'
   const POLL_MS = 5000;
+  const REF_MIME = 'application/x-ltdia-ref';
+  const REF_REGEX = /\[\[REF:(\{[^\n\]]+\})\]\]/g;
 
   const state = {
     notifOpen: false,
     chatMode: 'closed', // 'closed' | 'open' | 'minimized' | 'expanded'
+    lastOpenMode: 'open', // 'open' | 'expanded'
     feedFilter: 'all',
     feed: [],
     messages: [],
@@ -22,6 +25,10 @@
     sending: false,
     postingNotice: false,
     mounted: false,
+    pendingAttachment: null, // { t, c, s, sec, id, n }
+    pickerOpen: false,
+    pickerQuery: '',
+    draggingRef: null,
   };
 
   let rootEl = null;
@@ -158,6 +165,79 @@
     }
   }
 
+  function sanitizeRef(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const t = String(raw.t || raw.sec || '').toLowerCase();
+    if (!['powerpoint', 'resumos', 'testes', 'exame'].includes(t)) return null;
+    const id = String(raw.id || '').trim().slice(0, 140);
+    const c = String(raw.c || '').trim().slice(0, 40);
+    if (!id || !c) return null;
+    return {
+      t,
+      c,
+      s: String(raw.s || c.toUpperCase()).trim().slice(0, 20),
+      sec: String(raw.sec || t).trim().slice(0, 20),
+      id,
+      n: String(raw.n || 'Recurso').replace(/[\[\]\r\n]+/g, ' ').trim().slice(0, 90),
+    };
+  }
+
+  function parseChatBody(rawBody) {
+    const refs = [];
+    const text = String(rawBody || '')
+      .replace(REF_REGEX, function (full, jsonStr) {
+        try {
+          const parsed = sanitizeRef(JSON.parse(jsonStr));
+          if (parsed) {
+            refs.push(parsed);
+            return '';
+          }
+        } catch (e) {}
+        return full;
+      })
+      .trim();
+    return { text, refs };
+  }
+
+  function encodeChatBody(userText, attachmentRef) {
+    const cleanText = String(userText || '').trim();
+    const safeRef = sanitizeRef(attachmentRef);
+    if (!safeRef) return cleanText.slice(0, 1000);
+    const token = `[[REF:${JSON.stringify(safeRef)}]]`;
+    const maxTextLen = Math.max(0, 998 - token.length);
+    const trimmedText = cleanText.slice(0, maxTextLen).trim();
+    return trimmedText ? `${trimmedText}\n${token}` : token;
+  }
+
+  function getDirectOpenUrl(ref) {
+    if (ref.t === 'powerpoint' || ref.t === 'resumos') {
+      return `material.html?id=${encodeURIComponent(ref.id)}`;
+    }
+    return `simulador.html?id=${encodeURIComponent(ref.id)}`;
+  }
+
+  function buildRefCardHtml(ref) {
+    const meta = getActionMeta(ref.t);
+    const directUrl = getDirectOpenUrl(ref);
+    const isMat = ref.t === 'powerpoint' || ref.t === 'resumos';
+    return `
+      <div class="chat-ref-card" role="button" tabindex="0"
+           data-chat-ref-course="${escapeHtml(ref.c)}"
+           data-chat-ref-section="${escapeHtml(ref.sec)}"
+           data-chat-ref-id="${escapeHtml(ref.id)}"
+           title="Ir para ${escapeHtml(ref.s)} · ${escapeHtml(ref.n)}">
+        <div class="chat-ref-top">
+          <span class="badge ${meta.badgeCls}">${meta.icon} ${meta.label}</span>
+          <span class="comm-course-tag">${escapeHtml(ref.s)}</span>
+        </div>
+        <div class="chat-ref-bottom">
+          <span class="chat-ref-title">${escapeHtml(ref.n)}</span>
+          <a class="chat-ref-launch" href="${escapeHtml(directUrl)}" ${isMat ? 'target="_blank" rel="noopener noreferrer"' : ''} title="Abrir diretamente" aria-label="Abrir diretamente">↗</a>
+        </div>
+      </div>
+    `;
+  }
+
   function syncBodyClasses() {
     const authed = Boolean(state.ctx && state.ctx.userId);
     document.body.classList.toggle('comm-authed', authed);
@@ -274,7 +354,6 @@
     recomputeUnread();
   }
 
-  // Polling incremental ultraleve (só pede id > lastId; 2 bytes quando não há nada novo)
   async function pollIncremental() {
     if (!window.PortalDB || !state.ctx || !state.ctx.userId || document.hidden) return;
     const client = window.PortalDB.client;
@@ -384,15 +463,15 @@
     }
   }
 
-  async function sendChatMessage(bodyText) {
-    const clean = String(bodyText || '').trim();
-    if (!clean || !state.ctx || !state.ctx.userId || !window.PortalDB) return;
+  async function sendChatMessage(bodyText, attachmentRef) {
+    const encoded = encodeChatBody(bodyText, attachmentRef);
+    if (!encoded || !state.ctx || !state.ctx.userId || !window.PortalDB) return;
     const { data, error } = await window.PortalDB.client
       .from('chat_messages')
       .insert({
         user_id: state.ctx.userId,
         author_name: (state.ctx.currentProfile && state.ctx.currentProfile.display_name) || 'Estudante',
-        body: clean.slice(0, 1000),
+        body: encoded,
       })
       .select('id, user_id, author_name, body, created_at')
       .single();
@@ -479,6 +558,20 @@
     }
   }
 
+  function attachRefToChat(ref) {
+    const clean = sanitizeRef(ref);
+    if (!clean) return;
+    state.pendingAttachment = clean;
+    state.pickerOpen = false;
+    if (state.chatMode === 'closed' || state.chatMode === 'minimized') {
+      setChatMode(state.lastOpenMode || 'open');
+    } else {
+      renderChatDock(false);
+      const inp = chatDockEl && chatDockEl.querySelector('#dock-chat-input');
+      if (inp) setTimeout(function () { inp.focus(); }, 20);
+    }
+  }
+
   /* ==================== DOM FLUTUANTE (NOTIFICAÇÕES + MINI-CHAT) ==================== */
 
   function ensureMounted() {
@@ -524,15 +617,23 @@
     });
 
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && state.notifOpen) {
-        closeNotifPopover();
+      if (e.key === 'Escape') {
+        if (state.pickerOpen) {
+          state.pickerOpen = false;
+          renderChatDock(false);
+        } else if (state.notifOpen) {
+          closeNotifPopover();
+        }
       }
     });
 
     // Impedir que a roda do rato dentro das Novidades ou do Chat faça scroll à página de trás
     function guardWheelScroll(panelEl, scrollSelector) {
       panelEl.addEventListener('wheel', function (e) {
-        const listEl = panelEl.querySelector(scrollSelector);
+        const pickerList = panelEl.querySelector('.chat-picker-list');
+        const listEl = (pickerList && pickerList.contains(e.target))
+          ? pickerList
+          : panelEl.querySelector(scrollSelector);
         if (!listEl) {
           e.preventDefault();
           return;
@@ -542,7 +643,6 @@
           e.preventDefault();
           return;
         }
-        // Se o cursor estiver sobre o cabeçalho/filtros do painel, encaminha o scroll para a lista interna
         if (!listEl.contains(e.target)) {
           listEl.scrollTop += e.deltaY;
           e.preventDefault();
@@ -558,6 +658,75 @@
 
     guardWheelScroll(notifPopoverEl, '.notif-list');
     guardWheelScroll(chatDockEl, '#dock-chat-messages');
+
+    // Drag & Drop global de itens (PowerPoint, Resumo, Teste, Exame) -> Chat
+    document.addEventListener('dragstart', function (e) {
+      if (!state.ctx || !state.ctx.userId) return;
+      if (e.target && e.target.closest && e.target.closest('input, textarea, select')) return;
+      const row = e.target && e.target.closest ? e.target.closest('.sim-row[data-item-id], .mat-row[data-item-id]') : null;
+      if (!row) return;
+      const ref = sanitizeRef({
+        t: row.getAttribute('data-ref-type'),
+        c: row.getAttribute('data-ref-course'),
+        s: row.getAttribute('data-ref-sigla'),
+        sec: row.getAttribute('data-ref-section'),
+        id: row.getAttribute('data-item-id'),
+        n: row.getAttribute('data-ref-title'),
+      });
+      if (!ref) return;
+      state.draggingRef = ref;
+      row.classList.add('is-dragging-row');
+      document.body.classList.add('is-dragging-ref');
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = 'copy';
+        try {
+          e.dataTransfer.setData(REF_MIME, JSON.stringify(ref));
+          e.dataTransfer.setData('text/plain', ref.n);
+        } catch (err) {}
+      }
+    });
+
+    document.addEventListener('dragend', function () {
+      state.draggingRef = null;
+      document.body.classList.remove('is-dragging-ref');
+      if (chatDockEl) chatDockEl.classList.remove('is-drop-hover');
+      document.querySelectorAll('.is-dragging-row').forEach(function (el) {
+        el.classList.remove('is-dragging-row');
+      });
+    });
+
+    chatDockEl.addEventListener('dragover', function (e) {
+      const hasRef = Boolean(state.draggingRef) || Boolean(e.dataTransfer && Array.from(e.dataTransfer.types || []).includes(REF_MIME));
+      if (!hasRef) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+      chatDockEl.classList.add('is-drop-hover');
+    });
+
+    chatDockEl.addEventListener('dragleave', function (e) {
+      if (!chatDockEl.contains(e.relatedTarget)) {
+        chatDockEl.classList.remove('is-drop-hover');
+      }
+    });
+
+    chatDockEl.addEventListener('drop', function (e) {
+      chatDockEl.classList.remove('is-drop-hover');
+      let ref = state.draggingRef;
+      if (!ref && e.dataTransfer) {
+        try {
+          const raw = e.dataTransfer.getData(REF_MIME);
+          if (raw) ref = sanitizeRef(JSON.parse(raw));
+        } catch (err) {}
+      }
+      if (!ref) return;
+      e.preventDefault();
+      state.draggingRef = null;
+      document.body.classList.remove('is-dragging-ref');
+      attachRefToChat(ref);
+      if (state.ctx && state.ctx.showToast) {
+        state.ctx.showToast(`Anexado ao chat: "${ref.n}"`);
+      }
+    });
 
     state.mounted = true;
   }
@@ -689,6 +858,7 @@
         const cid = openItem.getAttribute('data-notif-open-course');
         const sec = openItem.getAttribute('data-notif-open-section');
         markFeedRead();
+        closeNotifPopover();
         state.ctx.onNavigateCourse(cid, sec);
       }
     };
@@ -719,7 +889,7 @@
     const isAdmin = Boolean(ctx.currentProfile && ctx.currentProfile.role === 'admin');
 
     if (state.messages.length === 0) {
-      return '<div class="notif-empty">Ainda não há mensagens no chat. Envia a primeira!</div>';
+      return '<div class="notif-empty">Ainda não há mensagens no chat. Envia a primeira ou arrasta um exame, teste, resumo ou PPT para aqui!</div>';
     }
 
     let html = '';
@@ -734,6 +904,8 @@
       const isMe = Boolean(uid && m.user_id === uid);
       const canDel = Boolean(isMe || isAdmin);
       const prof = resolveProfile(m.author_name, m.user_id);
+      const parsed = parseChatBody(m.body);
+
       html += `
         <div class="chat-msg ${isMe ? 'is-me' : ''}">
           ${!isMe ? buildAvatarHtml(prof, 'profile-avatar-xs') : ''}
@@ -743,13 +915,39 @@
               <span class="comm-time">${escapeHtml(formatTimeHm(m.created_at))}</span>
               ${canDel ? `<button type="button" class="chat-del-btn" data-chat-del="${escapeHtml(m.id)}" title="Apagar mensagem" aria-label="Apagar mensagem">✕</button>` : ''}
             </div>
-            <div class="chat-bubble-body">${linkifySafe(m.body)}</div>
+            ${parsed.text ? `<div class="chat-bubble-body">${linkifySafe(parsed.text)}</div>` : ''}
+            ${parsed.refs.length ? `<div class="chat-ref-stack">${parsed.refs.map(buildRefCardHtml).join('')}</div>` : ''}
           </div>
           ${isMe ? buildAvatarHtml(prof, 'profile-avatar-xs') : ''}
         </div>
       `;
     }
     return html;
+  }
+
+  function buildPickerListHtml() {
+    const ctx = state.ctx || {};
+    const allItems = typeof ctx.getCatalogItems === 'function' ? ctx.getCatalogItems() : [];
+    const q = state.pickerQuery.trim().toLowerCase();
+    const filtered = allItems.filter(function (item) {
+      if (!q) return true;
+      return `${item.n} ${item.s} ${item.t}`.toLowerCase().includes(q);
+    }).slice(0, 35);
+
+    if (filtered.length === 0) {
+      return '<div class="chat-picker-empty">Nenhum recurso encontrado.</div>';
+    }
+
+    return filtered.map(function (item, idx) {
+      const meta = getActionMeta(item.t);
+      return `
+        <button type="button" class="chat-picker-item" data-pick-idx="${idx}">
+          <span class="badge ${meta.badgeCls}">${meta.icon}</span>
+          <span class="comm-course-tag">${escapeHtml(item.s)}</span>
+          <span class="chat-picker-name">${escapeHtml(item.n)}</span>
+        </button>
+      `;
+    }).join('');
   }
 
   function renderChatMessagesOnly(scrollToBottom) {
@@ -775,15 +973,14 @@
 
     if (state.chatMode === 'closed') {
       chatDockEl.innerHTML = `
-        <button id="chat-launcher-btn" type="button" class="chat-launcher-btn" title="Abrir Chat do LTDIA Hub" aria-label="Abrir Chat">
+        <button id="chat-launcher-btn" type="button" class="chat-launcher-btn" title="Abrir Chat do LTDIA Hub (ou arrasta um recurso para aqui)" aria-label="Abrir Chat">
           <svg class="icon" aria-hidden="true"><use href="#i-chat"></use></svg>
           <span>Chat</span>
           <span id="chat-launcher-badge" class="comm-unread-dot ${state.unreadChat ? '' : 'hidden'}">${state.unreadChat > 9 ? '9+' : (state.unreadChat || '')}</span>
         </button>
       `;
-      const btn = chatDockEl.querySelector('#chat-launcher-btn');
-      btn.addEventListener('click', function () {
-        setChatMode('open');
+      chatDockEl.querySelector('#chat-launcher-btn').addEventListener('click', function () {
+        setChatMode(state.lastOpenMode || 'open');
       });
       return;
     }
@@ -791,7 +988,7 @@
     if (state.chatMode === 'minimized') {
       chatDockEl.innerHTML = `
         <div class="chat-window is-minimized">
-          <div class="chat-win-header" id="chat-win-restore" role="button" tabindex="0" title="Abrir Chat">
+          <div class="chat-win-header" id="chat-win-restore" role="button" tabindex="0" title="Abrir Chat (ou arrasta um recurso para aqui)">
             <div class="chat-win-title">
               <span class="chat-live-dot" aria-hidden="true"></span>
               <strong>Chat · LTDIA Hub</strong>
@@ -809,15 +1006,17 @@
           setChatMode('closed');
           return;
         }
-        setChatMode('open');
+        setChatMode(state.lastOpenMode || 'open');
       });
       return;
     }
 
     const isExpanded = state.chatMode === 'expanded';
+    const pendingMeta = state.pendingAttachment ? getActionMeta(state.pendingAttachment.t) : null;
+
     chatDockEl.innerHTML = `
       <div class="chat-window ${isExpanded ? 'is-expanded' : ''}">
-        <header class="chat-win-header">
+        <header class="chat-win-header" id="chat-win-header" title="Clica para recolher o chat">
           <div class="chat-win-title">
             <span class="chat-live-dot" title="Atualização automática ativa"></span>
             <strong>Chat · LTDIA Hub</strong>
@@ -829,10 +1028,32 @@
           </div>
         </header>
 
+        <div class="chat-drop-hint" aria-hidden="true">📎 Solta aqui para anexar ao Chat</div>
+
         <div id="dock-chat-messages" class="chat-win-messages">${buildChatMessagesInnerHtml()}</div>
 
+        ${state.pickerOpen ? `
+          <div class="chat-picker-panel">
+            <div class="chat-picker-head">
+              <input id="chat-picker-search" type="search" class="control-input chat-picker-search" value="${escapeHtml(state.pickerQuery)}" placeholder="Pesquisar PPT, resumo, teste ou exame..." autocomplete="off">
+              <button type="button" id="chat-picker-close" class="chat-ctrl-btn" aria-label="Fechar">✕</button>
+            </div>
+            <div id="chat-picker-list" class="chat-picker-list">${buildPickerListHtml()}</div>
+          </div>
+        ` : ''}
+
+        ${state.pendingAttachment ? `
+          <div class="chat-pending-ref">
+            <span class="badge ${pendingMeta.badgeCls}">${pendingMeta.icon} ${pendingMeta.label}</span>
+            <span class="comm-course-tag">${escapeHtml(state.pendingAttachment.s)}</span>
+            <span class="chat-pending-name">${escapeHtml(state.pendingAttachment.n)}</span>
+            <button type="button" id="chat-pending-clear" class="chat-ctrl-btn" title="Remover anexo" aria-label="Remover anexo">✕</button>
+          </div>
+        ` : ''}
+
         <form id="dock-chat-form" class="chat-win-composer">
-          <input id="dock-chat-input" type="text" class="control-input chat-win-input" maxlength="1000" placeholder="Escreve uma mensagem..." autocomplete="off" required>
+          <button type="button" id="chat-attach-btn" class="chat-attach-btn ${state.pickerOpen ? 'active' : ''}" title="Anexar PowerPoint, Resumo, Teste ou Exame (também podes arrastar)" aria-label="Anexar recurso">📎</button>
+          <input id="dock-chat-input" type="text" class="control-input chat-win-input" maxlength="1000" placeholder="${state.pendingAttachment ? 'Adiciona uma mensagem (opcional)...' : 'Escreve uma mensagem...'}" autocomplete="off">
           <button id="dock-chat-send" type="submit" class="btn btn-primary btn-sm chat-send-btn" title="Enviar" aria-label="Enviar" ${state.sending ? 'disabled' : ''}>➤</button>
         </form>
       </div>
@@ -846,6 +1067,12 @@
     const inputEl = chatDockEl.querySelector('#dock-chat-input');
     if (inputEl && draft) inputEl.value = draft;
 
+    // Clicar no cabeçalho do chat (fora dos botões de controlo) recolhe para baixo
+    chatDockEl.querySelector('#chat-win-header').addEventListener('click', function (e) {
+      if (e.target.closest('.chat-win-controls')) return;
+      setChatMode('minimized');
+    });
+
     chatDockEl.querySelector('#chat-btn-min').addEventListener('click', function () {
       setChatMode('minimized');
     });
@@ -856,7 +1083,78 @@
       setChatMode('closed');
     });
 
+    chatDockEl.querySelector('#chat-attach-btn').addEventListener('click', function () {
+      state.pickerOpen = !state.pickerOpen;
+      state.pickerQuery = '';
+      renderChatDock(false);
+      if (state.pickerOpen) {
+        const ps = chatDockEl.querySelector('#chat-picker-search');
+        if (ps) ps.focus();
+      }
+    });
+
+    const clearPendingBtn = chatDockEl.querySelector('#chat-pending-clear');
+    if (clearPendingBtn) {
+      clearPendingBtn.addEventListener('click', function () {
+        state.pendingAttachment = null;
+        renderChatDock(false);
+      });
+    }
+
+    // Picker events
+    if (state.pickerOpen) {
+      const pickerSearch = chatDockEl.querySelector('#chat-picker-search');
+      const pickerList = chatDockEl.querySelector('#chat-picker-list');
+      const pickerClose = chatDockEl.querySelector('#chat-picker-close');
+
+      if (pickerClose) {
+        pickerClose.addEventListener('click', function () {
+          state.pickerOpen = false;
+          renderChatDock(false);
+        });
+      }
+
+      if (pickerSearch) {
+        pickerSearch.addEventListener('input', function (e) {
+          state.pickerQuery = e.target.value;
+          if (pickerList) pickerList.innerHTML = buildPickerListHtml();
+        });
+      }
+
+      if (pickerList) {
+        pickerList.addEventListener('click', function (e) {
+          const itemBtn = e.target.closest('[data-pick-idx]');
+          if (!itemBtn) return;
+          const idx = parseInt(itemBtn.getAttribute('data-pick-idx'), 10);
+          const allItems = state.ctx && typeof state.ctx.getCatalogItems === 'function' ? state.ctx.getCatalogItems() : [];
+          const q = state.pickerQuery.trim().toLowerCase();
+          const filtered = allItems.filter(function (it) {
+            if (!q) return true;
+            return `${it.n} ${it.s} ${it.t}`.toLowerCase().includes(q);
+          }).slice(0, 35);
+          if (filtered[idx]) {
+            attachRefToChat(filtered[idx]);
+          }
+        });
+      }
+    }
+
+    // Cliques dentro das mensagens (apagar + abrir anexo)
     msgBox.addEventListener('click', async function (e) {
+      if (e.target.closest('.chat-ref-launch')) {
+        return; // deixa abrir o link direto normalmente
+      }
+
+      const refCard = e.target.closest('.chat-ref-card[data-chat-ref-id]');
+      if (refCard && state.ctx && typeof state.ctx.onOpenRef === 'function') {
+        state.ctx.onOpenRef({
+          c: refCard.getAttribute('data-chat-ref-course'),
+          sec: refCard.getAttribute('data-chat-ref-section'),
+          id: refCard.getAttribute('data-chat-ref-id'),
+        });
+        return;
+      }
+
       const delBtn = e.target.closest('[data-chat-del]');
       if (!delBtn) return;
       const id = delBtn.getAttribute('data-chat-del');
@@ -870,36 +1168,40 @@
     });
 
     const form = chatDockEl.querySelector('#dock-chat-form');
-    inputEl.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        form.requestSubmit();
-      }
-    });
-
     form.addEventListener('submit', async function (e) {
       e.preventDefault();
       if (state.sending) return;
       const val = inputEl.value.trim();
-      if (!val) return;
+      if (!val && !state.pendingAttachment) return;
       state.sending = true;
       const sendBtn = chatDockEl.querySelector('#dock-chat-send');
       if (sendBtn) sendBtn.disabled = true;
       try {
-        await sendChatMessage(val);
+        const attachToSend = state.pendingAttachment;
+        await sendChatMessage(val, attachToSend);
         inputEl.value = '';
-        renderChatMessagesOnly(true);
-        inputEl.focus();
+        state.pendingAttachment = null;
+        state.pickerOpen = false;
+        renderChatDock(true);
+        const nextInp = chatDockEl.querySelector('#dock-chat-input');
+        if (nextInp) nextInp.focus();
       } catch (err) {
         if (state.ctx && state.ctx.showToast) state.ctx.showToast(err.message || 'Erro ao enviar mensagem.');
       } finally {
         state.sending = false;
-        if (sendBtn) sendBtn.disabled = false;
+        const nextSend = chatDockEl.querySelector('#dock-chat-send');
+        if (nextSend) nextSend.disabled = false;
       }
     });
   }
 
   function setChatMode(nextMode) {
+    if (nextMode === 'open' || nextMode === 'expanded') {
+      state.lastOpenMode = nextMode;
+    }
+    if (nextMode === 'closed' || nextMode === 'minimized') {
+      state.pickerOpen = false;
+    }
     state.chatMode = nextMode;
     safeSet(CHAT_STATE_KEY, nextMode);
     if (nextMode === 'open' || nextMode === 'expanded') {
@@ -931,7 +1233,6 @@
 
   function setActiveScreen(screenName) {
     if (!floatingNotifBtn) return;
-    // Em desktop, o sino flutuante só aparece na página da Cadeira e na Moderação (no Hub o sino está na hub-topbar)
     const showFloating = screenName === 'course' || screenName === 'admin';
     floatingNotifBtn.classList.toggle('is-screen-hidden', !showFloating);
     if (rootEl) {
@@ -945,6 +1246,7 @@
     const savedMode = safeGet(CHAT_STATE_KEY);
     if (savedMode === 'open' || savedMode === 'minimized' || savedMode === 'expanded' || savedMode === 'closed') {
       state.chatMode = savedMode;
+      if (savedMode === 'open' || savedMode === 'expanded') state.lastOpenMode = savedMode;
     } else {
       state.chatMode = 'closed';
     }
@@ -986,6 +1288,10 @@
     state.unreadChat = 0;
     state.notifOpen = false;
     state.chatMode = 'closed';
+    state.pendingAttachment = null;
+    state.pickerOpen = false;
+    state.draggingRef = null;
+    document.body.classList.remove('is-dragging-ref');
     if (rootEl) rootEl.classList.add('hidden');
     if (notifPopoverEl) notifPopoverEl.classList.add('hidden');
     syncBodyClasses();
@@ -999,6 +1305,7 @@
     closeNotifPopover,
     setChatMode,
     setActiveScreen,
+    attachRefToChat,
     logActivity,
     fetchAll,
   };
