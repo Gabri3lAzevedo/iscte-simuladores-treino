@@ -220,10 +220,12 @@
           <button type="button" class="nav-item" data-section="powerpoint" title="PowerPoint">
             <svg class="icon nav-icon" aria-hidden="true"><use href="#i-slides"></use></svg>
             <span class="nav-item-text">PowerPoint</span>
+            <span id="nav-count-powerpoint" class="nav-count">0</span>
           </button>
           <button type="button" class="nav-item" data-section="resumos" title="Resumos">
             <svg class="icon nav-icon" aria-hidden="true"><use href="#i-notes"></use></svg>
             <span class="nav-item-text">Resumos</span>
+            <span id="nav-count-resumos" class="nav-count">0</span>
           </button>
           <button type="button" class="nav-item active" aria-current="page" data-section="testes" title="Testes de Treino">
             <svg class="icon nav-icon" aria-hidden="true"><use href="#i-practice"></use></svg>
@@ -340,6 +342,9 @@
             <button id="reset-filters-btn" class="btn btn-outline btn-sm hidden" type="button">Limpar filtros</button>
           </div>
         </div>
+
+        <!-- Secções PowerPoint e Resumos (Materiais) -->
+        <section id="materials-workspace" class="materials-workspace hidden" aria-label="Materiais da cadeira"></section>
 
         <!-- Secções PowerPoint e Resumos -->
         <div id="soon-state" class="empty-state empty-state-soon hidden">
@@ -466,6 +471,7 @@
   <script src="assets/js/supabase-client.js"></script>
   <script src="assets/js/sync.js"></script>
   <script src="assets/js/publisher.js"></script>
+  <script src="assets/js/materials.js"></script>
   <script src="assets/js/app.js"></script>
 </body>
 </html>

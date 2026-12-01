@@ -34,6 +34,7 @@
     selectedLoginProfile: null,
     courses: [],
     simulators: [],
+    materials: [],
     activeCourseId: null,
     activeSection: 'testes', // 'powerpoint' | 'resumos' | 'testes' | 'exame'
     favorites: new Set(),
@@ -126,6 +127,8 @@
     sidebarCourseName: document.getElementById('sidebar-course-name'),
     changeCourseBtn: document.getElementById('change-course-btn'),
     sectionNavBtns: document.querySelectorAll('.sidebar-nav .nav-item[data-section]'),
+    navCountPowerpoint: document.getElementById('nav-count-powerpoint'),
+    navCountResumos: document.getElementById('nav-count-resumos'),
     navCountTestes: document.getElementById('nav-count-testes'),
     navCountExame: document.getElementById('nav-count-exame'),
     themeToggle: document.getElementById('theme-toggle'),
@@ -139,6 +142,7 @@
     viewTitle: document.getElementById('view-title'),
     viewSubtitle: document.getElementById('view-subtitle'),
     studentWorkspace: document.getElementById('student-workspace'),
+    materialsWorkspace: document.getElementById('materials-workspace'),
     continueBanner: document.getElementById('continue-banner'),
     continueTitle: document.getElementById('continue-title'),
     continueMeta: document.getElementById('continue-meta'),
@@ -579,6 +583,14 @@
     state.profile = await window.PortalDB.getMyProfile(session.user.id);
 
     await window.PortalSync.hydrateSessionData(session.user.id, state.simulators);
+    if (window.PortalMaterials) {
+      try {
+        state.materials = await window.PortalMaterials.fetchAllMaterials();
+      } catch (err) {
+        console.warn('Erro ao carregar materiais:', err.message);
+        state.materials = [];
+      }
+    }
 
     // Sincronizar tema hidratado (mantendo escuro por omissão)
     const themeVal = safeGet(THEME_STORAGE_KEY);
@@ -598,7 +610,7 @@
     const savedCourseHasSims =
       savedCourseId &&
       state.courses.some(function (c) { return c.id === savedCourseId; }) &&
-      state.simulators.some(function (s) { return s.courseId === savedCourseId; });
+      (state.simulators.some(function (s) { return s.courseId === savedCourseId; }) || state.materials.some(function (m) { return m.course_id === savedCourseId; }));
 
     if (savedCourseHasSims) {
       const savedSec = sessionGet(SESSION_SECTION_KEY);
@@ -621,6 +633,7 @@
     state.profile = null;
     state.activeCourseId = null;
     state.favorites = new Set();
+    state.materials = [];
     state.admin.loaded = false;
     state.admin.profiles = [];
     state.admin.attempts = [];
@@ -741,15 +754,30 @@
     for (let i = 0; i < state.courses.length; i++) {
       const c = state.courses[i];
       const sims = enriched.filter(function (s) { return s.courseId === c.id; });
+      const mats = state.materials.filter(function (m) { return m.course_id === c.id; });
       const total = sims.length;
+      const matTotal = mats.length;
+      const isAdmin = Boolean(state.profile && state.profile.role === 'admin');
       const color = escapeHtml(c.cor || '#2563eb');
 
-      if (total === 0) {
+      if (total === 0 && matTotal === 0) {
         html += `
-          <button type="button" class="course-tile is-empty" disabled style="--course-color:${color};">
+          <button type="button" class="course-tile is-empty" ${isAdmin ? `data-course-id="${escapeHtml(c.id)}" title="Sem conteúdos (MOD: clica para carregar PowerPoints ou Resumos)"` : 'disabled'} style="--course-color:${color};${isAdmin ? 'cursor:pointer;' : ''}">
             <span class="course-tile-box">
               <span class="course-tile-sigla">${escapeHtml(c.sigla)}</span>
-              <span class="course-tile-tag">Sem simuladores</span>
+              <span class="course-tile-tag">${isAdmin ? '+ Carregar materiais' : 'Sem conteúdos'}</span>
+            </span>
+            <span class="course-tile-name">${escapeHtml(c.nome)}</span>
+          </button>
+        `;
+      } else if (total === 0 && matTotal > 0) {
+        html += `
+          <button type="button" class="course-tile" data-course-id="${escapeHtml(c.id)}" style="--course-color:${color};">
+            <span class="course-tile-box">
+              <span class="course-tile-sigla">${escapeHtml(c.sigla)}</span>
+              <span class="course-tile-progress">
+                <span class="course-tile-count">${matTotal} ${matTotal === 1 ? 'material' : 'materiais'}</span>
+              </span>
             </span>
             <span class="course-tile-name">${escapeHtml(c.nome)}</span>
           </button>
@@ -757,13 +785,16 @@
       } else {
         const completed = sims.filter(function (s) { return s.stats.attemptsCount > 0; }).length;
         const pct = Math.round((completed / total) * 100);
+        const subTxt = matTotal > 0
+          ? `${completed}/${total} · ${matTotal} mat.`
+          : `${completed}/${total} concluídos`;
         html += `
           <button type="button" class="course-tile" data-course-id="${escapeHtml(c.id)}" style="--course-color:${color};">
             <span class="course-tile-box">
               <span class="course-tile-sigla">${escapeHtml(c.sigla)}</span>
               <span class="course-tile-progress">
                 <span class="progress-track progress-track-xs"><span class="progress-fill" style="width:${pct}%;"></span></span>
-                <span class="course-tile-count">${completed}/${total} concluídos</span>
+                <span class="course-tile-count">${subTxt}</span>
               </span>
             </span>
             <span class="course-tile-name">${escapeHtml(c.nome)}</span>
@@ -785,7 +816,9 @@
     }
 
     const courseSims = state.simulators.filter(function (s) { return s.courseId === courseId; });
-    if (courseSims.length === 0) {
+    const courseMats = state.materials.filter(function (m) { return m.course_id === courseId; });
+    const isAdmin = Boolean(state.profile && state.profile.role === 'admin');
+    if (courseSims.length === 0 && courseMats.length === 0 && !isAdmin) {
       openHub();
       return;
     }
@@ -794,13 +827,19 @@
     state.continueDismissed = false;
     resetFiltersState();
 
-    // Regra inteligente: abrir em Testes de Treino se tiver >=1, senão Exame Final de Treino
+    // Regra inteligente: Testes -> Exame -> PowerPoint -> Resumos
     if (preferredSection && SECTION_LABELS[preferredSection]) {
       state.activeSection = preferredSection;
     } else {
       const hasTestes = courseSims.some(function (s) { return !isExamSim(s); });
       const hasExame = courseSims.some(function (s) { return isExamSim(s); });
-      state.activeSection = hasTestes ? 'testes' : (hasExame ? 'exame' : 'testes');
+      const hasPP = courseMats.some(function (m) { return m.section === 'powerpoint'; });
+      const hasRes = courseMats.some(function (m) { return m.section === 'resumos'; });
+      if (hasTestes) state.activeSection = 'testes';
+      else if (hasExame) state.activeSection = 'exame';
+      else if (hasPP) state.activeSection = 'powerpoint';
+      else if (hasRes) state.activeSection = 'resumos';
+      else state.activeSection = 'powerpoint';
     }
 
     sessionSet(SESSION_COURSE_KEY, state.activeCourseId);
@@ -831,10 +870,12 @@
     els.favoritesToggle.setAttribute('aria-pressed', 'false');
   }
 
-  function renderCourseSidebar(course, testesCount, exameCount) {
+  function renderCourseSidebar(course, testesCount, exameCount, ppCount, resCount) {
     els.sidebarCourse.style.setProperty('--course-color', course.cor || '#2563eb');
     els.sidebarCourseSigla.textContent = course.sigla;
     els.sidebarCourseName.textContent = course.nome;
+    if (els.navCountPowerpoint) els.navCountPowerpoint.textContent = String(ppCount || 0);
+    if (els.navCountResumos) els.navCountResumos.textContent = String(resCount || 0);
     els.navCountTestes.textContent = String(testesCount);
     els.navCountExame.textContent = String(exameCount);
 
@@ -1112,28 +1153,44 @@
     const courseSims = enriched.filter(function (s) { return s.courseId === course.id; });
     const testesSims = courseSims.filter(function (s) { return !isExamSim(s); });
     const exameSims = courseSims.filter(function (s) { return isExamSim(s); });
+    const courseMats = state.materials.filter(function (m) { return m.course_id === course.id; });
+    const ppMats = courseMats.filter(function (m) { return m.section === 'powerpoint'; });
+    const resMats = courseMats.filter(function (m) { return m.section === 'resumos'; });
 
-    renderCourseSidebar(course, testesSims.length, exameSims.length);
+    renderCourseSidebar(course, testesSims.length, exameSims.length, ppMats.length, resMats.length);
 
     els.viewTitle.textContent = SECTION_LABELS[state.activeSection] || 'Simuladores';
     els.viewSubtitle.textContent = `${course.sigla} · ${course.nome}`;
 
-    const isSoon = state.activeSection === 'powerpoint' || state.activeSection === 'resumos';
-    els.studentWorkspace.classList.toggle('hidden', isSoon);
-    els.soonState.classList.toggle('hidden', !isSoon);
+    const isMaterials = state.activeSection === 'powerpoint' || state.activeSection === 'resumos';
+    els.studentWorkspace.classList.toggle('hidden', isMaterials);
+    els.soonState.classList.add('hidden');
+    if (els.materialsWorkspace) {
+      els.materialsWorkspace.classList.toggle('hidden', !isMaterials);
+    }
 
-    if (isSoon) {
-      if (state.activeSection === 'powerpoint') {
-        els.soonTitle.textContent = `PowerPoints de ${course.sigla}`;
-        els.soonMessage.textContent =
-          'Os slides organizados das aulas desta cadeira vão aparecer aqui em breve.';
-      } else {
-        els.soonTitle.textContent = `Resumos de ${course.sigla}`;
-        els.soonMessage.textContent =
-          'As folhas de resumo e apontamentos desta cadeira vão aparecer aqui em breve.';
+    if (isMaterials) {
+      if (window.PortalMaterials && els.materialsWorkspace) {
+        const secItems = state.activeSection === 'powerpoint' ? ppMats : resMats;
+        window.PortalMaterials.renderMaterialsSection(els.materialsWorkspace, {
+          course,
+          section: state.activeSection,
+          items: secItems,
+          isAdmin: Boolean(state.profile && state.profile.role === 'admin'),
+          userId: state.user ? state.user.id : null,
+          showToast,
+          onChange: function (evt) {
+            if (evt.type === 'added' && Array.isArray(evt.rows)) {
+              state.materials = state.materials.concat(evt.rows);
+            } else if (evt.type === 'updated' && evt.row) {
+              state.materials = state.materials.map(function (m) { return m.id === evt.row.id ? evt.row : m; });
+            } else if (evt.type === 'deleted' && evt.id) {
+              state.materials = state.materials.filter(function (m) { return m.id !== evt.id; });
+            }
+            renderCourseView();
+          },
+        });
       }
-      els.soonGoTests.textContent =
-        testesSims.length > 0 ? 'Ir para Testes de Treino' : 'Ir para Exame Final de Treino';
       return;
     }
 

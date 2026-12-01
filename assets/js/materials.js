@@ -1,0 +1,645 @@
+(function () {
+  'use strict';
+
+  const BUCKET = 'materials';
+  const MAX_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB
+
+  const ALLOWED_EXTS = {
+    powerpoint: ['pdf', 'pptx', 'ppt'],
+    resumos: ['pdf', 'html', 'htm'],
+  };
+
+  function escapeHtml(value) {
+    if (value === null || value === undefined) return '';
+    return String(value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function getExt(filename) {
+    const m = String(filename || '').toLowerCase().match(/\.([a-z0-9]+)$/);
+    return m ? m[1] : '';
+  }
+
+  function sanitizeStorageName(rawName) {
+    const ext = getExt(rawName) || 'bin';
+    const stem = String(rawName || 'ficheiro').replace(/\.[^.]+$/, '');
+    const clean = stem
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9._-]+/g, '_')
+      .replace(/^[_.-]+|[_.-]+$/g, '')
+      .replace(/_{2,}/g, '_')
+      .slice(0, 80);
+    return `${clean || 'ficheiro'}.${ext}`;
+  }
+
+  function cleanDisplayTitle(rawName) {
+    const stem = String(rawName || '').replace(/\.[^.]+$/, '').trim();
+    const numPrefix = stem.match(/^(\d+)[_\-\s]+(.+)$/);
+    if (numPrefix) {
+      const rest = numPrefix[2].replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+      return `${numPrefix[1]} · ${rest}`;
+    }
+    return stem.replace(/_/g, ' ').replace(/\s+/g, ' ').trim() || rawName;
+  }
+
+  function formatBytes(bytes) {
+    if (typeof bytes !== 'number' || !isFinite(bytes) || bytes <= 0) return '—';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1).replace('.', ',')} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2).replace('.', ',')} MB`;
+  }
+
+  function formatDatePt(isoStr) {
+    if (!isoStr) return '';
+    try {
+      return new Date(isoStr).toLocaleDateString('pt-PT', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+      });
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function getExtBadgeInfo(ext) {
+    const e = String(ext || '').toLowerCase();
+    if (e === 'pdf') return { label: 'PDF', cls: 'badge-ext-pdf' };
+    if (e === 'pptx' || e === 'ppt') return { label: e.toUpperCase(), cls: 'badge-ext-ppt' };
+    if (e === 'html' || e === 'htm') return { label: 'HTML', cls: 'badge-ext-html' };
+    return { label: e.toUpperCase() || 'DOC', cls: 'badge-tipo-oficial' };
+  }
+
+  function guessMimeType(ext, fileType) {
+    if (fileType && fileType !== 'application/octet-stream') return fileType;
+    if (ext === 'pdf') return 'application/pdf';
+    if (ext === 'pptx') return 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+    if (ext === 'ppt') return 'application/vnd.ms-powerpoint';
+    if (ext === 'html' || ext === 'htm') return 'text/html';
+    return 'application/octet-stream';
+  }
+
+  async function fetchAllMaterials() {
+    if (!window.PortalDB) return [];
+    const { data, error } = await window.PortalDB.client
+      .from('materials')
+      .select('id, course_id, section, grupo, titulo, filename, file_ext, mime_type, size_bytes, storage_path, uploaded_by, created_at')
+      .order('created_at', { ascending: true });
+
+    if (error) {
+      // Se a tabela ainda não foi criada no SQL Editor, devolve vazio sem quebrar o portal
+      if (/relation .* does not exist|could not find the table/i.test(error.message || '')) {
+        console.warn('Tabela public.materials ainda não criada no Supabase.');
+        return [];
+      }
+      throw error;
+    }
+    return Array.isArray(data) ? data : [];
+  }
+
+  async function uploadSingleMaterial({ file, courseId, section, grupo, titulo, userId }) {
+    const ext = getExt(file.name);
+    const allowed = ALLOWED_EXTS[section] || [];
+    if (!allowed.includes(ext)) {
+      throw new Error(`Formato ".${ext || '?'}" não permitido em ${section === 'powerpoint' ? 'PowerPoint' : 'Resumos'}.`);
+    }
+    if (file.size > MAX_SIZE_BYTES) {
+      throw new Error(`"${file.name}" excede o limite de 50 MB.`);
+    }
+
+    const client = window.PortalDB.client;
+    const rand = Math.random().toString(36).slice(2, 8);
+    const safeName = sanitizeStorageName(file.name);
+    const storagePath = `${courseId}/${section}/${Date.now()}_${rand}_${safeName}`;
+    const mimeType = guessMimeType(ext, file.type);
+
+    const { error: uploadErr } = await client.storage
+      .from(BUCKET)
+      .upload(storagePath, file, {
+        contentType: mimeType,
+        upsert: false,
+      });
+
+    if (uploadErr) {
+      throw new Error(`Upload falhou (${file.name}): ${uploadErr.message}`);
+    }
+
+    const { data: row, error: dbErr } = await client
+      .from('materials')
+      .insert({
+        course_id: courseId,
+        section,
+        grupo: String(grupo || 'Geral').trim() || 'Geral',
+        titulo: String(titulo || cleanDisplayTitle(file.name)).trim(),
+        filename: file.name,
+        file_ext: ext,
+        mime_type: mimeType,
+        size_bytes: file.size || 0,
+        storage_path: storagePath,
+        uploaded_by: userId || null,
+      })
+      .select('id, course_id, section, grupo, titulo, filename, file_ext, mime_type, size_bytes, storage_path, uploaded_by, created_at')
+      .single();
+
+    if (dbErr) {
+      // Limpar ficheiro órfão do Storage se o insert na BD falhar
+      await client.storage.from(BUCKET).remove([storagePath]);
+      throw new Error(`Erro ao registar "${file.name}": ${dbErr.message}`);
+    }
+
+    return row;
+  }
+
+  async function updateMaterialMeta(id, patch) {
+    const { data, error } = await window.PortalDB.client
+      .from('materials')
+      .update({
+        titulo: String(patch.titulo || '').trim(),
+        grupo: String(patch.grupo || 'Geral').trim() || 'Geral',
+      })
+      .eq('id', id)
+      .select('id, course_id, section, grupo, titulo, filename, file_ext, mime_type, size_bytes, storage_path, uploaded_by, created_at')
+      .single();
+    if (error) throw error;
+    return data;
+  }
+
+  async function deleteMaterial(item) {
+    const client = window.PortalDB.client;
+    if (item.storage_path) {
+      const { error: stErr } = await client.storage.from(BUCKET).remove([item.storage_path]);
+      if (stErr) console.warn('Aviso ao remover do Storage:', stErr.message);
+    }
+    const { error: dbErr } = await client
+      .from('materials')
+      .delete()
+      .eq('id', item.id);
+    if (dbErr) throw dbErr;
+  }
+
+  async function downloadMaterialFile(item, showToast) {
+    try {
+      if (showToast) showToast(`A preparar "${item.filename}"...`);
+      const { data: blob, error } = await window.PortalDB.client.storage
+        .from(BUCKET)
+        .download(item.storage_path);
+      if (error || !blob) throw error || new Error('Ficheiro indisponível.');
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = item.filename || `${item.titulo}.${item.file_ext}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+    } catch (err) {
+      if (showToast) showToast(err.message || 'Erro ao descarregar ficheiro.');
+    }
+  }
+
+  function renderMaterialsSection(container, ctx) {
+    // ctx: { course, section, items, isAdmin, userId, onChange, showToast }
+    const allowed = ALLOWED_EXTS[ctx.section] || ['pdf'];
+    const acceptAttr = allowed.map(function (e) { return '.' + e; }).join(',');
+    const sectionName = ctx.section === 'powerpoint' ? 'PowerPoint' : 'Resumos';
+    const formatHint = ctx.section === 'powerpoint' ? 'PDF, PPTX ou PPT' : 'PDF ou HTML';
+
+    const localState = {
+      search: '',
+      queue: [], // { file, titulo, ext }
+      batchGrupo: '',
+      uploading: false,
+      progressDone: 0,
+      progressTotal: 0,
+      error: '',
+    };
+
+    function getExistingGroups() {
+      const set = new Set();
+      for (let i = 0; i < ctx.items.length; i++) {
+        if (ctx.items[i].grupo) set.add(ctx.items[i].grupo);
+      }
+      return Array.from(set);
+    }
+
+    function addFilesToQueue(fileList) {
+      const arr = Array.from(fileList || []);
+      const rejected = [];
+      const accepted = [];
+
+      for (let i = 0; i < arr.length; i++) {
+        const f = arr[i];
+        const ext = getExt(f.name);
+        if (!allowed.includes(ext)) {
+          rejected.push(f.name);
+        } else if (f.size > MAX_SIZE_BYTES) {
+          rejected.push(`${f.name} (>50 MB)`);
+        } else {
+          accepted.push({
+            file: f,
+            titulo: cleanDisplayTitle(f.name),
+            ext,
+          });
+        }
+      }
+
+      accepted.sort(function (a, b) {
+        return a.file.name.localeCompare(b.file.name, 'pt', { numeric: true, sensitivity: 'base' });
+      });
+
+      localState.queue = localState.queue.concat(accepted);
+      localState.error = rejected.length
+        ? `Ignorados (apenas ${formatHint}, máx. 50 MB): ${rejected.slice(0, 4).join(', ')}${rejected.length > 4 ? '...' : ''}`
+        : '';
+      render();
+    }
+
+    async function runBatchUpload() {
+      if (!localState.queue.length || localState.uploading) return;
+      const grupoInput = container.querySelector('#mat-batch-grupo');
+      const grupo = (grupoInput ? grupoInput.value.trim() : localState.batchGrupo.trim()) || 'Geral';
+      localState.batchGrupo = grupo;
+
+      // Sincronizar títulos editados na fila
+      container.querySelectorAll('.mat-queue-title').forEach(function (inp) {
+        const idx = parseInt(inp.getAttribute('data-qidx'), 10);
+        if (!isNaN(idx) && localState.queue[idx]) {
+          localState.queue[idx].titulo = inp.value.trim() || localState.queue[idx].titulo;
+        }
+      });
+
+      localState.uploading = true;
+      localState.progressDone = 0;
+      localState.progressTotal = localState.queue.length;
+      localState.error = '';
+      render();
+
+      const failed = [];
+      const uploadedRows = [];
+
+      for (let i = 0; i < localState.queue.length; i++) {
+        const item = localState.queue[i];
+        try {
+          const row = await uploadSingleMaterial({
+            file: item.file,
+            courseId: ctx.course.id,
+            section: ctx.section,
+            grupo,
+            titulo: item.titulo,
+            userId: ctx.userId,
+          });
+          uploadedRows.push(row);
+        } catch (err) {
+          failed.push(`${item.file.name}: ${err.message}`);
+        }
+        localState.progressDone = i + 1;
+        const bar = container.querySelector('#mat-upload-bar');
+        const lbl = container.querySelector('#mat-upload-label');
+        if (bar) bar.style.width = `${Math.round((localState.progressDone / localState.progressTotal) * 100)}%`;
+        if (lbl) lbl.textContent = `A carregar ${localState.progressDone} de ${localState.progressTotal}...`;
+      }
+
+      localState.uploading = false;
+      localState.queue = [];
+      if (failed.length) {
+        localState.error = `Alguns ficheiros falharam: ${failed.join(' | ')}`;
+      }
+      if (uploadedRows.length) {
+        ctx.showToast(
+          uploadedRows.length === 1
+            ? '1 ficheiro carregado ✓'
+            : `${uploadedRows.length} ficheiros carregados ✓`
+        );
+        ctx.onChange({ type: 'added', rows: uploadedRows });
+      } else {
+        render();
+      }
+    }
+
+    function renderListOnly() {
+      const listHost = container.querySelector('#mat-list-host');
+      if (!listHost) return;
+
+      const q = localState.search.trim().toLowerCase();
+      const filtered = ctx.items.filter(function (item) {
+        if (!q) return true;
+        return `${item.titulo} ${item.filename} ${item.grupo} ${item.file_ext}`.toLowerCase().includes(q);
+      });
+
+      if (ctx.items.length === 0) {
+        listHost.innerHTML = `
+          <div class="empty-state empty-state-soon">
+            <div class="empty-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="${ctx.section === 'powerpoint' ? '#i-slides' : '#i-notes'}"></use></svg></div>
+            <h2>Sem ${sectionName.toLowerCase()} em ${escapeHtml(ctx.course.sigla)}</h2>
+            <p>${ctx.isAdmin ? `Arrasta ficheiros (${formatHint}) para a zona acima para os disponibilizares à turma.` : `Ainda não existem ${sectionName.toLowerCase()} publicados para esta cadeira.`}</p>
+          </div>
+        `;
+        return;
+      }
+
+      if (filtered.length === 0) {
+        listHost.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg></div>
+            <h3>Nenhum ficheiro encontrado</h3>
+            <p>Nenhum resultado corresponde a "${escapeHtml(localState.search)}".</p>
+          </div>
+        `;
+        return;
+      }
+
+      // Agrupar por grupo
+      const groupsMap = new Map();
+      for (let i = 0; i < filtered.length; i++) {
+        const it = filtered[i];
+        const g = it.grupo || 'Geral';
+        if (!groupsMap.has(g)) groupsMap.set(g, []);
+        groupsMap.get(g).push(it);
+      }
+
+      const groups = Array.from(groupsMap.entries()).sort(function (a, b) {
+        if (a[0] === 'Geral') return -1;
+        if (b[0] === 'Geral') return 1;
+        return a[0].localeCompare(b[0], 'pt', { numeric: true, sensitivity: 'base' });
+      });
+
+      let html = '<div class="simulators-sections">';
+      for (let g = 0; g < groups.length; g++) {
+        const groupName = groups[g][0];
+        const items = groups[g][1].slice().sort(function (a, b) {
+          return a.titulo.localeCompare(b.titulo, 'pt', { numeric: true, sensitivity: 'base' });
+        });
+
+        html += `
+          <details class="test-accordion" open>
+            <summary class="test-accordion-summary">
+              <div class="test-summary-left">
+                <span class="test-chevron" aria-hidden="true">▶</span>
+                <h3 class="test-summary-title">${escapeHtml(groupName)}</h3>
+              </div>
+              <div class="test-summary-right">
+                <span class="test-summary-count">${items.length} ${items.length === 1 ? 'ficheiro' : 'ficheiros'}</span>
+              </div>
+            </summary>
+            <div class="test-accordion-body">
+              <div class="simulators-list">
+                ${items.map(function (it) {
+                  const badge = getExtBadgeInfo(it.file_ext);
+                  const openUrl = `material.html?id=${encodeURIComponent(it.id)}`;
+                  return `
+                    <article class="mat-row">
+                      <div class="mat-row-main">
+                        <div class="sim-row-header">
+                          <span class="badge ${badge.cls}">${escapeHtml(badge.label)}</span>
+                          <h3 class="sim-row-title">${escapeHtml(it.titulo)}</h3>
+                        </div>
+                        <div class="sim-meta">
+                          <span>${escapeHtml(formatBytes(it.size_bytes))}</span>
+                          <span>${escapeHtml(formatDatePt(it.created_at))}</span>
+                        </div>
+                      </div>
+                      <div class="mat-row-actions">
+                        <a class="btn btn-primary btn-sm" href="${escapeHtml(openUrl)}" target="_blank" rel="noopener">Abrir</a>
+                        <button type="button" class="icon-btn" data-mat-download="${escapeHtml(it.id)}" title="Descarregar ${escapeHtml(it.filename)}" aria-label="Descarregar">
+                          <svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg>
+                        </button>
+                        ${ctx.isAdmin ? `
+                          <button type="button" class="btn btn-outline btn-xs" data-mat-edit="${escapeHtml(it.id)}" title="Editar título ou grupo">Editar</button>
+                          <button type="button" class="btn btn-danger-outline btn-xs" data-mat-delete="${escapeHtml(it.id)}" title="Apagar ficheiro">Apagar</button>
+                        ` : ''}
+                      </div>
+                    </article>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </details>
+        `;
+      }
+      html += '</div>';
+      listHost.innerHTML = html;
+    }
+
+    function render() {
+      const existingGroups = getExistingGroups();
+      const groupSuggestions = Array.from(new Set(['Geral', 'Aulas', 'Teste 1', 'Teste 2', 'Teste 3', 'Exame'].concat(existingGroups)));
+
+      container.innerHTML = `
+        <div class="workspace-stack">
+          ${ctx.isAdmin ? `
+            <div class="mat-uploader">
+              <div id="mat-dropzone" class="dropzone mat-dropzone" tabindex="0" role="button" aria-label="Carregar ficheiros de ${sectionName}">
+                <div class="dropzone-icon" aria-hidden="true">📂</div>
+                <p class="dropzone-title">Arrasta um ou vários ficheiros (${formatHint}) para aqui</p>
+                <p class="dropzone-sub">Ou clica para selecionar vários de uma vez · Máximo 50 MB por ficheiro · Armazenamento privado da turma</p>
+                <input id="mat-file-input" type="file" accept="${acceptAttr}" multiple class="hidden">
+              </div>
+
+              ${localState.error ? `<p class="form-error">${escapeHtml(localState.error)}</p>` : ''}
+
+              ${localState.queue.length > 0 ? `
+                <div class="mat-queue-box">
+                  <div class="mat-queue-head">
+                    <strong>${localState.queue.length} ${localState.queue.length === 1 ? 'ficheiro pronto' : 'ficheiros prontos'} para carregar</strong>
+                    <button id="mat-queue-clear" type="button" class="btn btn-ghost btn-xs" ${localState.uploading ? 'disabled' : ''}>Limpar fila</button>
+                  </div>
+
+                  <div class="mat-batch-controls">
+                    <div class="form-field">
+                      <label for="mat-batch-grupo">Grupo / Pasta (aplicado a todos os ficheiros da fila)</label>
+                      <input id="mat-batch-grupo" type="text" list="mat-group-list" class="control-input" value="${escapeHtml(localState.batchGrupo || 'Geral')}" placeholder="Ex.: Aulas 1–11, Teste 3, Geral..." ${localState.uploading ? 'disabled' : ''}>
+                      <datalist id="mat-group-list">
+                        ${groupSuggestions.map(function (g) { return `<option value="${escapeHtml(g)}"></option>`; }).join('')}
+                      </datalist>
+                    </div>
+                  </div>
+
+                  <div class="mat-queue-list">
+                    ${localState.queue.map(function (qItem, idx) {
+                      const badge = getExtBadgeInfo(qItem.ext);
+                      return `
+                        <div class="mat-queue-item">
+                          <span class="badge ${badge.cls}">${escapeHtml(badge.label)}</span>
+                          <input type="text" class="control-input mat-queue-title" data-qidx="${idx}" value="${escapeHtml(qItem.titulo)}" ${localState.uploading ? 'disabled' : ''}>
+                          <span class="mat-queue-size">${escapeHtml(formatBytes(qItem.file.size))}</span>
+                          <button type="button" class="icon-btn icon-btn-subtle" data-qremove="${idx}" aria-label="Remover da fila" ${localState.uploading ? 'disabled' : ''}>✕</button>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+
+                  ${localState.uploading ? `
+                    <div class="mat-upload-progress">
+                      <span id="mat-upload-label" class="field-hint">A carregar ${localState.progressDone} de ${localState.progressTotal}...</span>
+                      <div class="progress-track">
+                        <div id="mat-upload-bar" class="progress-fill perf-neutral" style="width:${Math.round((localState.progressDone / Math.max(1, localState.progressTotal)) * 100)}%;"></div>
+                      </div>
+                    </div>
+                  ` : ''}
+
+                  <div class="publish-actions">
+                    <button id="mat-upload-submit" type="button" class="btn btn-primary" ${localState.uploading ? 'disabled' : ''}>
+                      ${localState.uploading ? 'A carregar...' : `Carregar ${localState.queue.length} ${localState.queue.length === 1 ? 'ficheiro' : 'ficheiros'}`}
+                    </button>
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          ` : ''}
+
+          ${ctx.items.length > 0 ? `
+            <div class="controls-bar">
+              <div class="search-wrap">
+                <label for="mat-search-input" class="sr-only">Pesquisar ficheiros</label>
+                <svg class="icon search-icon" aria-hidden="true"><use href="#i-search"></use></svg>
+                <input id="mat-search-input" type="search" class="control-input" value="${escapeHtml(localState.search)}" placeholder="Pesquisar em ${sectionName} por título ou grupo..." autocomplete="off">
+              </div>
+            </div>
+          ` : ''}
+
+          <div id="mat-list-host"></div>
+        </div>
+      `;
+
+      renderListOnly();
+
+      // Eventos de pesquisa
+      const searchInput = container.querySelector('#mat-search-input');
+      if (searchInput) {
+        searchInput.addEventListener('input', function (e) {
+          localState.search = e.target.value;
+          renderListOnly();
+        });
+      }
+
+      // Eventos da lista (Download / Editar / Apagar)
+      const listHost = container.querySelector('#mat-list-host');
+      if (listHost) {
+        listHost.addEventListener('click', async function (e) {
+          const dlBtn = e.target.closest('[data-mat-download]');
+          if (dlBtn) {
+            const id = dlBtn.getAttribute('data-mat-download');
+            const found = ctx.items.find(function (x) { return x.id === id; });
+            if (found) downloadMaterialFile(found, ctx.showToast);
+            return;
+          }
+
+          const editBtn = e.target.closest('[data-mat-edit]');
+          if (editBtn) {
+            const id = editBtn.getAttribute('data-mat-edit');
+            const found = ctx.items.find(function (x) { return x.id === id; });
+            if (!found) return;
+            const novoTitulo = window.prompt('Novo título do ficheiro:', found.titulo);
+            if (novoTitulo === null || !novoTitulo.trim()) return;
+            const novoGrupo = window.prompt('Grupo / Pasta (ex.: Aulas 1–11, Teste 3, Geral):', found.grupo || 'Geral');
+            if (novoGrupo === null) return;
+            try {
+              const updated = await updateMaterialMeta(found.id, {
+                titulo: novoTitulo.trim(),
+                grupo: novoGrupo.trim() || 'Geral',
+              });
+              ctx.showToast('Ficheiro atualizado ✓');
+              ctx.onChange({ type: 'updated', row: updated });
+            } catch (err) {
+              ctx.showToast(err.message || 'Erro ao atualizar ficheiro.');
+            }
+            return;
+          }
+
+          const delBtn = e.target.closest('[data-mat-delete]');
+          if (delBtn) {
+            const id = delBtn.getAttribute('data-mat-delete');
+            const found = ctx.items.find(function (x) { return x.id === id; });
+            if (!found) return;
+            if (!window.confirm(`Apagar permanentemente "${found.titulo}"?`)) return;
+            delBtn.disabled = true;
+            delBtn.textContent = 'A apagar...';
+            try {
+              await deleteMaterial(found);
+              ctx.showToast('Ficheiro apagado ✓');
+              ctx.onChange({ type: 'deleted', id: found.id });
+            } catch (err) {
+              ctx.showToast(err.message || 'Erro ao apagar ficheiro.');
+              delBtn.disabled = false;
+              delBtn.textContent = 'Apagar';
+            }
+          }
+        });
+      }
+
+      // Eventos do Uploader (apenas MOD)
+      const dz = container.querySelector('#mat-dropzone');
+      const fileInput = container.querySelector('#mat-file-input');
+      if (dz && fileInput) {
+        dz.addEventListener('click', function () { fileInput.click(); });
+        dz.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            fileInput.click();
+          }
+        });
+        dz.addEventListener('dragover', function (e) {
+          e.preventDefault();
+          dz.classList.add('is-dragover');
+        });
+        dz.addEventListener('dragleave', function () {
+          dz.classList.remove('is-dragover');
+        });
+        dz.addEventListener('drop', function (e) {
+          e.preventDefault();
+          dz.classList.remove('is-dragover');
+          if (e.dataTransfer && e.dataTransfer.files) {
+            addFilesToQueue(e.dataTransfer.files);
+          }
+        });
+        fileInput.addEventListener('change', function (e) {
+          if (e.target.files) addFilesToQueue(e.target.files);
+          fileInput.value = '';
+        });
+      }
+
+      const clearBtn = container.querySelector('#mat-queue-clear');
+      if (clearBtn) {
+        clearBtn.addEventListener('click', function () {
+          localState.queue = [];
+          localState.error = '';
+          render();
+        });
+      }
+
+      container.querySelectorAll('[data-qremove]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const idx = parseInt(btn.getAttribute('data-qremove'), 10);
+          if (!isNaN(idx)) {
+            localState.queue.splice(idx, 1);
+            render();
+          }
+        });
+      });
+
+      const submitBtn = container.querySelector('#mat-upload-submit');
+      if (submitBtn) {
+        submitBtn.addEventListener('click', runBatchUpload);
+      }
+    }
+
+    render();
+  }
+
+  window.PortalMaterials = {
+    BUCKET,
+    fetchAllMaterials,
+    uploadSingleMaterial,
+    updateMaterialMeta,
+    deleteMaterial,
+    downloadMaterialFile,
+    renderMaterialsSection,
+    formatBytes,
+  };
+})();
