@@ -179,12 +179,22 @@
   }
 
   async function updateMaterialMeta(id, patch) {
+    const payload = {
+      titulo: String(patch.titulo || '').trim(),
+      grupo: String(patch.grupo || 'Geral').trim() || 'Geral',
+    };
+    if (typeof patch.course_id === 'string' && patch.course_id.trim()) {
+      payload.course_id = patch.course_id.trim();
+    }
+    if (supportsAuthorColumn && typeof patch.author_name === 'string' && patch.author_name.trim()) {
+      payload.author_name = patch.author_name.trim();
+    }
+    if (patch.uploaded_by !== undefined) {
+      payload.uploaded_by = patch.uploaded_by || null;
+    }
     const { data, error } = await window.PortalDB.client
       .from('materials')
-      .update({
-        titulo: String(patch.titulo || '').trim(),
-        grupo: String(patch.grupo || 'Geral').trim() || 'Geral',
-      })
+      .update(payload)
       .eq('id', id)
       .select(supportsAuthorColumn ? SELECT_WITH_AUTHOR : SELECT_LEGACY)
       .single();
@@ -586,6 +596,10 @@
             const id = editBtn.getAttribute('data-mat-edit');
             const found = ctx.items.find(function (x) { return x.id === id; });
             if (!found) return;
+            if (typeof ctx.onEditRequest === 'function') {
+              ctx.onEditRequest(found);
+              return;
+            }
             const novoTitulo = window.prompt('Novo título do ficheiro:', found.titulo);
             if (novoTitulo === null || !novoTitulo.trim()) return;
             const novoGrupo = window.prompt('Grupo / Pasta (ex.: Aulas 1–11, Teste 3, Geral):', found.grupo || 'Geral');

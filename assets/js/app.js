@@ -43,7 +43,9 @@
     activeCourseId: null,
     activeSection: 'testes',
     inlinePublisherKey: '',
-    editingSimulator: null, // 'powerpoint' | 'resumos' | 'testes' | 'exame'
+    editingSimulator: null,
+    editingMaterial: null,
+    manualSidebarOverride: false,
     favorites: new Set(),
     continueDismissed: false,
     filters: {
@@ -60,6 +62,7 @@
       search: '',
       profiles: [],
       attempts: [],
+      recentChats: [],
       editingCourseId: null,
       courseSaving: false,
       courseError: '',
@@ -80,6 +83,8 @@
   };
 
   const els = {
+    appSplash: document.getElementById('app-splash'),
+
     // Ecrã 1 · Auth Gate
     authGate: document.getElementById('auth-gate'),
     gateProfilesView: document.getElementById('gate-profiles-view'),
@@ -261,6 +266,20 @@
     editSimError: document.getElementById('edit-sim-error'),
     editSimSave: document.getElementById('edit-sim-save'),
 
+    editMatModal: document.getElementById('edit-mat-modal'),
+    editMatClose: document.getElementById('edit-mat-close'),
+    editMatCancel: document.getElementById('edit-mat-cancel'),
+    editMatForm: document.getElementById('edit-mat-form'),
+    editMatSub: document.getElementById('edit-mat-sub'),
+    editMatTitulo: document.getElementById('edit-mat-titulo'),
+    editMatGrupo: document.getElementById('edit-mat-grupo'),
+    editMatGroupList: document.getElementById('edit-mat-group-list'),
+    editMatCourse: document.getElementById('edit-mat-course'),
+    editMatAutor: document.getElementById('edit-mat-autor'),
+    editMatAutorHint: document.getElementById('edit-mat-autor-hint'),
+    editMatError: document.getElementById('edit-mat-error'),
+    editMatSave: document.getElementById('edit-mat-save'),
+
     toast: document.getElementById('toast'),
   };
 
@@ -359,6 +378,26 @@
     return `${m}m ${String(s).padStart(2, '0')}s`;
   }
 
+  function formatDateOnlyPt(isoStr) {
+    if (!isoStr) return '—';
+    try {
+      return new Date(isoStr).toLocaleDateString('pt-PT', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+      });
+    } catch (e) {
+      return '—';
+    }
+  }
+
+  function formatScoreFraction(certas, total, pct) {
+    if (certas !== null && certas !== undefined && total) {
+      return `${certas}/${total} (${pct}%)`;
+    }
+    return pct !== null && pct !== undefined ? `${pct}%` : '—';
+  }
+
   function formatDateTimePt(isoStr) {
     if (!isoStr) return '—';
     try {
@@ -442,6 +481,7 @@
 
   function setScreen(nextScreen) {
     state.screen = nextScreen;
+    if (els.appSplash) els.appSplash.classList.add('hidden');
     els.authGate.classList.toggle('hidden', nextScreen !== 'auth');
     els.hubScreen.classList.toggle('hidden', nextScreen !== 'hub');
     els.appShell.classList.toggle('hidden', nextScreen !== 'course');
@@ -557,8 +597,23 @@
 
   function toggleSidebarCollapse() {
     const next = !els.appShell.classList.contains('sidebar-collapsed');
+    state.manualSidebarOverride = true;
     applySidebarCollapsed(next);
     safeSet(SIDEBAR_COLLAPSED_KEY, next ? 'true' : 'false');
+  }
+
+  function syncDesktopSplitRail() {
+    const isDesktopMouse = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (!isDesktopMouse) return;
+    const isSplit = window.innerWidth >= 640 && window.innerWidth <= 1040;
+    if (isSplit) {
+      if (!state.manualSidebarOverride) {
+        applySidebarCollapsed(true);
+      }
+    } else {
+      state.manualSidebarOverride = false;
+      applySidebarCollapsed(safeGet(SIDEBAR_COLLAPSED_KEY) === 'true');
+    }
   }
 
   function openMobileSidebar() {
@@ -1476,6 +1531,7 @@
           userId: state.user ? state.user.id : null,
           authorName: state.profile ? state.profile.display_name : '',
           showToast,
+          onEditRequest: function (item) { openEditMaterialModal(item); },
           onChange: function (evt) {
             if (evt.type === 'added' && Array.isArray(evt.rows)) {
               state.materials = state.materials.concat(evt.rows);
@@ -1605,13 +1661,15 @@
     els.adminContent.innerHTML = '<div class="empty-state"><p>A carregar dados da turma...</p></div>';
 
     try {
-      const [data, ideas, freshMats] = await Promise.all([
+      const [data, ideas, freshMats, recentChatsRes] = await Promise.all([
         window.PortalDB.fetchAdminOverview(),
         window.PortalPodium ? window.PortalPodium.fetchFeatureIdeas().catch(function () { return []; }) : Promise.resolve([]),
         window.PortalMaterials ? window.PortalMaterials.fetchAllMaterials().catch(function () { return state.materials; }) : Promise.resolve(state.materials),
+        window.PortalDB.client.from('chat_messages').select('user_id, created_at').order('created_at', { ascending: false }).limit(80).then(function (r) { return r.data || []; }).catch(function () { return []; }),
       ]);
       state.admin.profiles = data.profiles;
       state.admin.attempts = data.attempts;
+      state.admin.recentChats = Array.isArray(recentChatsRes) ? recentChatsRes : [];
       state.featureIdeas = Array.isArray(ideas) ? ideas : [];
       if (Array.isArray(freshMats)) state.materials = freshMats;
       state.admin.loaded = true;
@@ -1744,6 +1802,14 @@
     }
 
     if (state.admin.tab === 'students') {
+      const nowMs = Date.now();
+      const onlineCutoff = nowMs - 30 * 60 * 1000;
+      const todayCutoff = nowMs - 24 * 60 * 60 * 1000;
+      const norm = function (v) {
+        return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+      };
+      const recentChats = state.admin.recentChats || [];
+
       const rows = profiles
         .filter(function (p) {
           if (!q) return true;
@@ -1752,14 +1818,59 @@
         .map(function (p) {
           const userAtts = attempts.filter(function (a) { return a.user_id === p.id; });
           const uniqueSims = new Set(userAtts.map(function (a) { return a.simulator_id; })).size;
-          const avg = userAtts.length
-            ? Math.round(userAtts.reduce(function (acc, a) { return acc + a.pct; }, 0) / userAtts.length)
-            : null;
-          const lastAt = userAtts.length ? userAtts[0].completed_at : null;
-          return { p, count: userAtts.length, uniqueSims, avg, lastAt };
+          const pKey = norm(p.display_name);
+
+          const pPpts = state.materials.filter(function (m) {
+            return m.section === 'powerpoint' && (m.uploaded_by === p.id || norm(m.author_name) === pKey);
+          });
+          const pRes = state.materials.filter(function (m) {
+            return m.section === 'resumos' && (m.uploaded_by === p.id || norm(m.author_name) === pKey);
+          });
+          const pSims = state.simulators.filter(function (s) {
+            return s.authorId === p.id || norm(s.autor) === pKey;
+          });
+          const pIdeas = (state.featureIdeas || []).filter(function (it) {
+            return it.user_id === p.id || norm(it.author_name) === pKey;
+          });
+          const ideaPts = pIdeas.reduce(function (acc, it) { return acc + (Number(it.points) || 3); }, 0);
+          const contribPts = pPpts.length + pRes.length + pSims.length + ideaPts;
+
+          const timestamps = [];
+          if (userAtts.length && userAtts[0].completed_at) timestamps.push(userAtts[0].completed_at);
+          pPpts.concat(pRes).forEach(function (m) { if (m.created_at) timestamps.push(m.created_at); });
+          recentChats.forEach(function (c) { if (c.user_id === p.id && c.created_at) timestamps.push(c.created_at); });
+
+          let lastAt = null;
+          let lastMs = 0;
+          for (let i = 0; i < timestamps.length; i++) {
+            const ms = new Date(timestamps[i]).getTime() || 0;
+            if (ms > lastMs) {
+              lastMs = ms;
+              lastAt = timestamps[i];
+            }
+          }
+
+          const isOnline = lastMs >= onlineCutoff;
+          const isRecent = !isOnline && lastMs >= todayCutoff;
+
+          return {
+            p,
+            count: userAtts.length,
+            uniqueSims,
+            contribPts,
+            pPptsCount: pPpts.length,
+            pResCount: pRes.length,
+            pSimsCount: pSims.length,
+            lastAt,
+            lastMs,
+            isOnline,
+            isRecent,
+          };
         })
         .sort(function (a, b) {
-          if (b.count !== a.count) return b.count - a.count;
+          if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
+          if (b.lastMs !== a.lastMs) return b.lastMs - a.lastMs;
+          if (b.contribPts !== a.contribPts) return b.contribPts - a.contribPts;
           return a.p.display_name.localeCompare(b.p.display_name, 'pt');
         });
 
@@ -1774,18 +1885,29 @@
             <thead>
               <tr>
                 <th>Aluno</th>
-                <th>Simuladores</th>
+                <th>Estado</th>
                 <th>Tentativas</th>
-                <th>Média</th>
+                <th>Contribuições</th>
                 <th>Última Atividade</th>
                 <th></th>
               </tr>
             </thead>
             <tbody>
               ${rows.map(function (r) {
-                const pill = r.avg !== null
-                  ? `<span class="score-pill ${getScorePillClass(r.avg)}">${r.avg}% (${formatGrade20(r.avg)}/20)</span>`
-                  : '<span class="score-pill none">Sem tentativas</span>';
+                const statusHtml = r.isOnline
+                  ? '<span class="status-pill is-online" title="Ativo nos últimos 30 minutos"><span class="status-dot"></span>Online</span>'
+                  : r.isRecent
+                    ? '<span class="status-pill is-recent" title="Ativo nas últimas 24 horas"><span class="status-dot"></span>Hoje</span>'
+                    : '<span class="status-pill is-offline"><span class="status-dot"></span>Offline</span>';
+
+                const parts = [];
+                if (r.pPptsCount) parts.push(`${r.pPptsCount} PPT`);
+                if (r.pResCount) parts.push(`${r.pResCount} Res`);
+                if (r.pSimsCount) parts.push(`${r.pSimsCount} T+E`);
+                const contribHtml = r.contribPts > 0
+                  ? `<div class="admin-contrib-cell"><span class="admin-contrib-pts">${r.contribPts} ${r.contribPts === 1 ? 'pt' : 'pts'}</span>${parts.length ? `<span class="sidebar-user-handle">${escapeHtml(parts.join(' · '))}</span>` : ''}</div>`
+                  : '<span class="admin-contrib-pts is-zero">0 pts</span>';
+
                 return `
                   <tr class="clickable-row" data-student-id="${escapeHtml(r.p.id)}">
                     <td>
@@ -1798,9 +1920,12 @@
                         </div>
                       </div>
                     </td>
-                    <td>${r.uniqueSims} / ${state.simulators.length}</td>
-                    <td><strong>${r.count}</strong></td>
-                    <td>${pill}</td>
+                    <td>${statusHtml}</td>
+                    <td>
+                      <strong>${r.count}</strong>
+                      <div class="sidebar-user-handle">${r.uniqueSims} / ${state.simulators.length} testes</div>
+                    </td>
+                    <td>${contribHtml}</td>
                     <td>${escapeHtml(formatDateTimePt(r.lastAt))}</td>
                     <td>
                       <div class="admin-course-actions">
@@ -2402,7 +2527,8 @@
 
     renderAvatarInto(els.studentDetailAvatar, p);
     els.studentDetailTitle.textContent = p.display_name;
-    els.studentDetailSub.textContent = `@${p.username} · ${userAtts.length} ${userAtts.length === 1 ? 'tentativa registada' : 'tentativas registadas'}`;
+    const createdTxt = p.created_at ? `Conta criada em ${formatDateOnlyPt(p.created_at)}` : '';
+    els.studentDetailSub.textContent = [`@${p.username}`, createdTxt, `${userAtts.length} ${userAtts.length === 1 ? 'tentativa registada' : 'tentativas registadas'}`].filter(Boolean).join(' · ');
 
     const norm = function (v) {
       return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -2451,12 +2577,20 @@
           teste: a.teste,
           count: 0,
           bestPct: a.pct,
+          bestCertas: a.certas,
+          bestTotal: a.total,
           lastPct: a.pct,
+          lastCertas: a.certas,
+          lastTotal: a.total,
         });
       }
       const entry = bySim.get(a.simulator_id);
       entry.count++;
-      if (a.pct > entry.bestPct) entry.bestPct = a.pct;
+      if (a.pct > entry.bestPct || (a.pct === entry.bestPct && (a.certas || 0) > (entry.bestCertas || 0))) {
+        entry.bestPct = a.pct;
+        entry.bestCertas = a.certas;
+        entry.bestTotal = a.total;
+      }
     }
 
     const summaryRows = Array.from(bySim.values());
@@ -2479,12 +2613,14 @@
               ${summaryRows.map(function (r) {
                 const s = simById.get(r.simId);
                 const title = s ? cleanTitle(s.titulo) : r.simId;
+                const bestTxt = formatScoreFraction(r.bestCertas, r.bestTotal, r.bestPct);
+                const lastTxt = formatScoreFraction(r.lastCertas, r.lastTotal, r.lastPct);
                 return `
                   <tr>
                     <td><strong>${escapeHtml(title)}</strong><div class="sidebar-user-handle">${escapeHtml(r.teste || '')}</div></td>
                     <td>${r.count}</td>
-                    <td><span class="score-pill ${getScorePillClass(r.bestPct)}">${r.bestPct}% (${formatGrade20(r.bestPct)}/20)</span></td>
-                    <td>${r.lastPct}%</td>
+                    <td><span class="score-pill ${getScorePillClass(r.bestPct)}">${escapeHtml(bestTxt)}</span></td>
+                    <td><span class="score-pill ${getScorePillClass(r.lastPct)}">${escapeHtml(lastTxt)}</span></td>
                   </tr>
                 `;
               }).join('')}
@@ -2622,6 +2758,95 @@
   function closeEditSimModal() {
     state.editingSimulator = null;
     if (els.editSimModal) els.editSimModal.classList.add('hidden');
+  }
+
+  async function openEditMaterialModal(item) {
+    if (!item || !els.editMatModal) return;
+    const isAdmin = Boolean(state.profile && state.profile.role === 'admin');
+    state.editingMaterial = item;
+
+    const courseObj = state.courses.find(function (c) { return c.id === item.course_id; });
+    const secLabel = item.section === 'powerpoint' ? 'PowerPoint' : 'Resumos';
+    els.editMatSub.textContent = `${courseObj ? courseObj.sigla : String(item.course_id || '').toUpperCase()} · ${secLabel} · ${item.filename || ''}`;
+    els.editMatTitulo.value = item.titulo || '';
+    els.editMatGrupo.value = item.grupo || 'Geral';
+    els.editMatError.classList.add('hidden');
+
+    // Sugestões de pastas/grupos existentes
+    const groups = new Set(['Geral', 'Aulas', 'Teste 1', 'Teste 2', 'Teste 3', 'Exame']);
+    state.materials.forEach(function (m) {
+      if (m.course_id === item.course_id && m.section === item.section && m.grupo) groups.add(m.grupo);
+    });
+    if (els.editMatGroupList) {
+      els.editMatGroupList.innerHTML = Array.from(groups).map(function (g) {
+        return `<option value="${escapeHtml(g)}"></option>`;
+      }).join('');
+    }
+
+    // Cadeira
+    els.editMatCourse.innerHTML = state.courses.map(function (c) {
+      const sel = c.id === item.course_id ? ' selected' : '';
+      return `<option value="${escapeHtml(c.id)}"${sel}>${escapeHtml(c.sigla)} · ${escapeHtml(c.nome)}</option>`;
+    }).join('');
+    els.editMatCourse.disabled = !isAdmin;
+
+    if (els.editMatAutorHint) {
+      els.editMatAutorHint.textContent = isAdmin
+        ? 'Escolhe o perfil registado do colega autor para refletir os pontos no Pódio.'
+        : 'Apenas o moderador pode alterar a cadeira ou o perfil do autor.';
+    }
+
+    if (!isAdmin) {
+      const curName = item.author_name || (state.profile && state.profile.display_name) || 'Estudante';
+      els.editMatAutor.innerHTML = `<option value="${escapeHtml(item.uploaded_by || (state.user && state.user.id) || '')}" data-name="${escapeHtml(curName)}" selected>${escapeHtml(curName)}</option>`;
+      els.editMatAutor.disabled = true;
+      els.editMatModal.classList.remove('hidden');
+      setTimeout(function () { els.editMatTitulo.focus(); }, 30);
+      return;
+    }
+
+    els.editMatAutor.disabled = true;
+    els.editMatAutor.innerHTML = '<option value="">A carregar perfis registados...</option>';
+    els.editMatModal.classList.remove('hidden');
+
+    let profiles = [];
+    try {
+      profiles = await window.PortalDB.getAllProfilesForAdmin();
+    } catch (e) {
+      profiles = (state.admin && Array.isArray(state.admin.profiles)) ? state.admin.profiles : [];
+    }
+
+    const norm = function (s) {
+      return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    };
+    const itemAuthorNorm = norm(item.author_name);
+    let matchedId = '';
+    if (item.uploaded_by && profiles.some(function (p) { return p.id === item.uploaded_by; })) {
+      matchedId = item.uploaded_by;
+    } else if (itemAuthorNorm) {
+      const foundByName = profiles.find(function (p) {
+        return norm(p.display_name) === itemAuthorNorm || norm(p.username) === itemAuthorNorm;
+      });
+      if (foundByName) matchedId = foundByName.id;
+    }
+
+    let optionsHtml = '';
+    if (!matchedId && item.author_name) {
+      optionsHtml += `<option value="__unlinked__" data-name="${escapeHtml(item.author_name)}" selected>${escapeHtml(item.author_name)} (sem perfil associado)</option>`;
+    }
+    optionsHtml += profiles.map(function (p) {
+      const sel = p.id === matchedId ? ' selected' : '';
+      return `<option value="${escapeHtml(p.id)}" data-name="${escapeHtml(p.display_name)}"${sel}>${escapeHtml(p.display_name)} (@${escapeHtml(p.username)})</option>`;
+    }).join('');
+
+    els.editMatAutor.innerHTML = optionsHtml || `<option value="__unlinked__" data-name="${escapeHtml(item.author_name || 'Gabriel')}">${escapeHtml(item.author_name || 'Gabriel')}</option>`;
+    els.editMatAutor.disabled = false;
+    setTimeout(function () { els.editMatTitulo.focus(); }, 30);
+  }
+
+  function closeEditMaterialModal() {
+    state.editingMaterial = null;
+    if (els.editMatModal) els.editMatModal.classList.add('hidden');
   }
 
   function exportProgress() {
@@ -3051,22 +3276,7 @@
         e.stopPropagation();
         const mid = adminMatEdit.getAttribute('data-admin-mat-edit');
         const found = state.materials.find(function (m) { return m.id === mid; });
-        if (!found || !window.PortalMaterials) return;
-        const novoTitulo = window.prompt('Novo título do ficheiro:', found.titulo);
-        if (novoTitulo === null || !novoTitulo.trim()) return;
-        const novoGrupo = window.prompt('Grupo / Pasta:', found.grupo || 'Geral');
-        if (novoGrupo === null) return;
-        try {
-          const updated = await window.PortalMaterials.updateMaterialMeta(found.id, {
-            titulo: novoTitulo.trim(),
-            grupo: novoGrupo.trim() || 'Geral',
-          });
-          state.materials = state.materials.map(function (m) { return m.id === updated.id ? updated : m; });
-          showToast('Material atualizado ✓');
-          renderAdminMaterialsTab();
-        } catch (err) {
-          showToast(err.message || 'Erro ao atualizar material.');
-        }
+        if (found) openEditMaterialModal(found);
         return;
       }
 
@@ -3341,10 +3551,66 @@
       });
     }
 
+    if (els.editMatClose) els.editMatClose.addEventListener('click', closeEditMaterialModal);
+    if (els.editMatCancel) els.editMatCancel.addEventListener('click', closeEditMaterialModal);
+    if (els.editMatModal) {
+      els.editMatModal.addEventListener('click', function (e) {
+        if (e.target === els.editMatModal) closeEditMaterialModal();
+      });
+    }
+    if (els.editMatForm) {
+      els.editMatForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const item = state.editingMaterial;
+        if (!item || !window.PortalMaterials) return;
+        const isAdmin = Boolean(state.profile && state.profile.role === 'admin');
+
+        els.editMatError.classList.add('hidden');
+        els.editMatSave.disabled = true;
+        els.editMatSave.textContent = 'A guardar...';
+
+        try {
+          const patch = {
+            titulo: els.editMatTitulo.value.trim(),
+            grupo: els.editMatGrupo.value.trim() || 'Geral',
+          };
+          if (isAdmin) {
+            if (els.editMatCourse && els.editMatCourse.value) {
+              patch.course_id = els.editMatCourse.value;
+            }
+            if (els.editMatAutor && els.editMatAutor.options && els.editMatAutor.selectedIndex >= 0) {
+              const opt = els.editMatAutor.options[els.editMatAutor.selectedIndex];
+              const chosenVal = els.editMatAutor.value;
+              const chosenName = opt.getAttribute('data-name');
+              if (chosenName) patch.author_name = chosenName;
+              if (chosenVal && chosenVal !== '__unlinked__') patch.uploaded_by = chosenVal;
+            }
+          }
+
+          const updated = await window.PortalMaterials.updateMaterialMeta(item.id, patch);
+          state.materials = state.materials.map(function (m) {
+            return m.id === updated.id ? updated : m;
+          });
+          closeEditMaterialModal();
+          showToast('Material atualizado ✓');
+          renderCurrentScreen();
+        } catch (err) {
+          els.editMatError.textContent = err.message || 'Erro ao atualizar material.';
+          els.editMatError.classList.remove('hidden');
+        } finally {
+          els.editMatSave.disabled = false;
+          els.editMatSave.textContent = 'Guardar alterações';
+        }
+      });
+    }
+
+    window.addEventListener('resize', syncDesktopSplitRail);
+
     // Fechar modais ou drawer com Escape
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
-      if (els.editSimModal && !els.editSimModal.classList.contains('hidden')) closeEditSimModal();
+      if (els.editMatModal && !els.editMatModal.classList.contains('hidden')) closeEditMaterialModal();
+      else if (els.editSimModal && !els.editSimModal.classList.contains('hidden')) closeEditSimModal();
       else if (els.podiumModal && !els.podiumModal.classList.contains('hidden')) closePodiumModal();
       else if (els.prefsModal && !els.prefsModal.classList.contains('hidden')) closePrefsModal();
       else if (!els.editProfileModal.classList.contains('hidden')) closeEditProfileModal();
@@ -3402,6 +3668,7 @@
 
   async function init() {
     applySidebarCollapsed(safeGet(SIDEBAR_COLLAPSED_KEY) === 'true');
+    syncDesktopSplitRail();
     bindEvents();
 
     if (window.location.protocol === 'file:') {
@@ -3421,6 +3688,8 @@
     }
 
     if (!window.PortalDB) {
+      setScreen('auth');
+      showGateView('profiles');
       els.gateGlobalError.textContent = 'Não foi possível carregar o SDK do Supabase.';
       els.gateGlobalError.classList.remove('hidden');
       return;

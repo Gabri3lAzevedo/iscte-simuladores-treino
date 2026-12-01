@@ -2,7 +2,7 @@
   'use strict';
 
   // Fonte única de verdade da versão do LTDIA Hub
-  const VERSION = 'v1.6';
+  const VERSION = 'v1.7';
   window.PORTAL_VERSION = VERSION;
 
   function mountBadge() {

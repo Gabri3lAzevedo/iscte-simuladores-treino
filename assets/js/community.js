@@ -509,12 +509,55 @@
       toggleNotifPopover();
     });
 
-    // Fechar apenas com Escape (NÃO fecha ao clicar fora para poderes navegar enquanto lês)
+    // Fechar Novidades ao clicar fora ou carregar Escape (o Mini-Chat permanece sempre aberto)
+    document.addEventListener('click', function (e) {
+      if (!state.notifOpen) return;
+      if (
+        e.target.closest('#notif-popover') ||
+        e.target.closest('#floating-notif-btn') ||
+        e.target.closest('#hub-notif-btn') ||
+        e.target.closest('#mobile-notif-btn')
+      ) {
+        return;
+      }
+      closeNotifPopover();
+    });
+
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && state.notifOpen) {
         closeNotifPopover();
       }
     });
+
+    // Impedir que a roda do rato dentro das Novidades ou do Chat faça scroll à página de trás
+    function guardWheelScroll(panelEl, scrollSelector) {
+      panelEl.addEventListener('wheel', function (e) {
+        const listEl = panelEl.querySelector(scrollSelector);
+        if (!listEl) {
+          e.preventDefault();
+          return;
+        }
+        const canScroll = listEl.scrollHeight > listEl.clientHeight + 1;
+        if (!canScroll) {
+          e.preventDefault();
+          return;
+        }
+        // Se o cursor estiver sobre o cabeçalho/filtros do painel, encaminha o scroll para a lista interna
+        if (!listEl.contains(e.target)) {
+          listEl.scrollTop += e.deltaY;
+          e.preventDefault();
+          return;
+        }
+        const atTop = listEl.scrollTop <= 0 && e.deltaY < 0;
+        const atBottom = listEl.scrollTop + listEl.clientHeight >= listEl.scrollHeight - 1 && e.deltaY > 0;
+        if (atTop || atBottom) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+    }
+
+    guardWheelScroll(notifPopoverEl, '.notif-list');
+    guardWheelScroll(chatDockEl, '#dock-chat-messages');
 
     state.mounted = true;
   }
