@@ -1,0 +1,1348 @@
+<!DOCTYPE html>
+<html lang="pt-PT" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diagnóstico Excel — Análise de Dados</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tipografia Inter & JetBrains Mono para fórmulas e referências de células -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.22s ease-out forwards',
+                        'slide-up': 'slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideUp: {
+                            '0%': { opacity: '0', transform: 'translateY(8px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-[#0b0f19] text-slate-100 min-h-screen flex flex-col antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+
+    <!-- Barra Superior Fixa -->
+    <header class="border-b border-[#1f2937] bg-[#111827]/95 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <!-- Título e Identidade -->
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-center text-emerald-400 font-mono font-bold text-sm shadow-inner shrink-0">
+                        XLS
+                    </div>
+                    <div>
+                        <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-tight">
+                            Diagnóstico Excel — <span class="text-indigo-400">Análise de Dados</span>
+                        </h1>
+                        <p class="text-[11px] sm:text-xs text-slate-400">
+                            8 Tópicos de Exame • Fórmulas, Tabelas Estruturadas, Pivot &amp; Normal
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Controlos Rápidos: Progresso, Pontuação, Baralhar e Simulador -->
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <div class="px-2.5 py-1.5 rounded-lg bg-[#0b0f19] border border-[#1f2937] text-slate-300 font-mono">
+                        <span id="header-progress">Pergunta 1 / 16</span>
+                    </div>
+
+                    <div class="px-2.5 py-1.5 rounded-lg bg-[#0b0f19] border border-[#1f2937] text-slate-300 font-medium flex items-center gap-1.5">
+                        <span>🎯</span>
+                        <strong id="score-count" class="text-emerald-400 font-mono">0</strong>
+                        <span class="text-slate-600">/</span>
+                        <span id="answered-total" class="text-white font-mono">0</span>
+                    </div>
+
+                    <button type="button" id="shuffle-toggle" class="px-2.5 py-1.5 rounded-lg bg-[#0b0f19] hover:bg-slate-800 border border-[#1f2937] text-slate-300 hover:text-white font-medium transition-all flex items-center gap-1.5" title="Baralhar ordem das perguntas">
+                        <span>🔀</span>
+                        <span id="shuffle-label" class="hidden sm:inline">Baralhar</span>
+                    </button>
+
+                    <button type="button" id="open-modal-btn" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition-all shadow-sm flex items-center gap-1.5">
+                        <span>📊</span>
+                        <span>Simulador &amp; Guia Excel</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col justify-between">
+
+        <!-- Filtros por Tópico (Pílulas Clicáveis) -->
+        <section id="controls-bar" class="mb-6">
+            <div class="flex flex-wrap gap-1.5" id="topic-filters" role="group" aria-label="Filtrar questões por tópico">
+                <button type="button" data-topic="all" class="topic-btn active px-3 py-1.5 rounded-full text-xs font-semibold transition-all bg-indigo-600 text-white shadow-sm">
+                    Todas (16)
+                </button>
+                <button type="button" data-topic="index_match" class="topic-btn px-3 py-1.5 rounded-full text-xs font-medium transition-all bg-[#111827] text-slate-300 border border-[#1f2937] hover:border-indigo-500/50 hover:text-white">
+                    1. INDEX/MATCH (2)
+                </button>
+                <button type="button" data-topic="sumif" class="topic-btn px-3 py-1.5 rounded-full text-xs font-medium transition-all bg-[#111827] text-slate-300 border border-[#1f2937] hover:border-indigo-500/50 hover:text-white">
+                    2. SUMIF (2)
+                </button>
+                <button type="button" data-topic="ifs" class="topic-btn px-3 py-1.5 rounded-full text-xs font-medium transition-all bg-[#111827] text-slate-300 border border-[#1f2937] hover:border-indigo-500/50 hover:text-white">
+                    3. IFS &amp; TRUE (2)
+                </button>
+                <button type="button" data-topic="isblank" class="topic-btn px-3 py-1.5 rounded-full text-xs font-medium transition-all bg-[#111827] text-slate-300 border border-[#1f2937] hover:border-indigo-500/50 hover:text-white">
+                    4. ISBLANK &amp; ="" (2)
+                </button>
+                <button type="button" data-topic="estruturadas" class="topic-btn px-3 py-1.5 rounded-full text-xs font-medium transition-all bg-[#111827] text-slate-300 border border-[#1f2937] hover:border-indigo-500/50 hover:text-white">
+                    5. Vendas[Total] (2)
+                </button>
+                <button type="button" data-topic="pivot" class="topic-btn px-3 py-1.5 rounded-full text-xs font-medium transition-all bg-[#111827] text-slate-300 border border-[#1f2937] hover:border-indigo-500/50 hover:text-white">
+                    6. Tabela Dinâmica (2)
+                </button>
+                <button type="button" data-topic="slicer" class="topic-btn px-3 py-1.5 rounded-full text-xs font-medium transition-all bg-[#111827] text-slate-300 border border-[#1f2937] hover:border-indigo-500/50 hover:text-white">
+                    7. Segmentação (2)
+                </button>
+                <button type="button" data-topic="normdist" class="topic-btn px-3 py-1.5 rounded-full text-xs font-medium transition-all bg-[#111827] text-slate-300 border border-[#1f2937] hover:border-indigo-500/50 hover:text-white">
+                    8. NORM.DIST (2)
+                </button>
+            </div>
+        </section>
+
+        <!-- Vista do Quiz Ativo -->
+        <section id="quiz-view" class="animate-fade-in">
+            <!-- Barra de Progresso -->
+            <div class="mb-4">
+                <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+                    <span id="question-counter" class="font-semibold text-white">Pergunta 1 de 16</span>
+                    <span id="topic-tag" class="px-2.5 py-0.5 rounded-md bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 font-medium text-[11px]">
+                        1. INDEX / MATCH
+                    </span>
+                </div>
+                <div class="w-full h-2 bg-[#111827] rounded-full overflow-hidden border border-[#1f2937]">
+                    <div id="progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-400 rounded-full transition-all duration-300" style="width: 6.25%"></div>
+                </div>
+            </div>
+
+            <!-- Cartão da Questão -->
+            <article class="bg-[#111827] border border-[#1f2937] rounded-2xl p-5 sm:p-7 shadow-2xl">
+                <div class="flex items-center justify-between gap-2 mb-4">
+                    <span id="difficulty-badge" class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-md bg-amber-500/10 text-amber-300 border border-amber-500/25">
+                        ⚡ Rasteira de Exame
+                    </span>
+                    <span class="text-xs text-slate-500 hidden sm:inline">
+                        Atalhos: <kbd class="px-1.5 py-0.5 bg-[#0b0f19] border border-[#1f2937] rounded text-slate-300 font-mono">A</kbd>–<kbd class="px-1.5 py-0.5 bg-[#0b0f19] border border-[#1f2937] rounded text-slate-300 font-mono">D</kbd> ou <kbd class="px-1.5 py-0.5 bg-[#0b0f19] border border-[#1f2937] rounded text-slate-300 font-mono">1</kbd>–<kbd class="px-1.5 py-0.5 bg-[#0b0f19] border border-[#1f2937] rounded text-slate-300 font-mono">4</kbd> • <kbd class="px-1.5 py-0.5 bg-[#0b0f19] border border-[#1f2937] rounded text-slate-300 font-mono">Enter</kbd>
+                    </span>
+                </div>
+
+                <!-- Enunciado -->
+                <div id="question-text" class="text-base sm:text-[17px] font-semibold text-white leading-relaxed mb-4">
+                    <!-- Preenchido via JS -->
+                </div>
+
+                <!-- Bloco de Folha de Cálculo / Fórmula Opcional -->
+                <div id="question-extra-block" class="hidden mb-5 overflow-x-auto">
+                    <!-- Preenchido via JS -->
+                </div>
+
+                <!-- Opções (A, B, C, D) -->
+                <div id="options-container" class="space-y-3" role="radiogroup" aria-label="Opções de resposta">
+                    <!-- Gerado via JS -->
+                </div>
+
+                <!-- Feedback Imediato + Armadilha de Exame -->
+                <div id="feedback-box" class="hidden mt-6 p-4 sm:p-5 rounded-xl border animate-slide-up">
+                    <div class="flex items-start gap-3.5">
+                        <div id="feedback-icon" class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 font-bold text-sm mt-0.5">
+                            ✓
+                        </div>
+                        <div class="flex-1 min-w-0 space-y-3">
+                            <h3 id="feedback-title" class="font-bold text-sm sm:text-base">
+                                Resposta Correta!
+                            </h3>
+
+                            <div class="text-xs sm:text-sm leading-relaxed text-slate-200">
+                                <span class="font-bold text-white block mb-1">Explicação da lógica no Excel:</span>
+                                <p id="feedback-explanation" class="text-slate-300"></p>
+                            </div>
+
+                            <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs sm:text-sm leading-relaxed">
+                                <span class="font-bold text-amber-300 block mb-1">⚠️ Armadilha de Exame:</span>
+                                <p id="feedback-trap" class="text-amber-100/90"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Rodapé de Navegação -->
+                <div class="mt-6 pt-4 border-t border-[#1f2937] flex items-center justify-between gap-3">
+                    <span id="hint-status" class="text-xs text-slate-400">
+                        Seleciona uma opção para validar.
+                    </span>
+                    <button type="button" id="next-btn" disabled class="px-5 py-2.5 rounded-xl font-semibold text-sm transition-all flex items-center gap-2 bg-slate-800 text-slate-500 cursor-not-allowed">
+                        <span id="next-btn-text">Próxima pergunta →</span>
+                    </button>
+                </div>
+            </article>
+        </section>
+
+        <!-- Vista de Resultados Finais e Checklist "Já sei fazer?" -->
+        <section id="results-view" class="hidden animate-slide-up space-y-6">
+            <div class="bg-[#111827] border border-[#1f2937] rounded-2xl p-6 sm:p-8 shadow-2xl">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#1f2937]">
+                    <div>
+                        <span class="text-xs font-mono font-semibold uppercase tracking-wider text-emerald-400">Diagnóstico Excel • Análise de Dados</span>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">Relatório Final</h2>
+                        <p id="result-subtitle" class="text-sm text-slate-400 mt-1">Confere o estado automático dos 8 tópicos da tua checklist de revisão.</p>
+                    </div>
+
+                    <div class="flex items-center gap-4 bg-[#0b0f19] px-5 py-3.5 rounded-2xl border border-[#1f2937] self-start sm:self-auto">
+                        <div class="text-center">
+                            <div id="final-percentage" class="text-2xl sm:text-3xl font-extrabold text-emerald-400 font-mono">0%</div>
+                            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Aproveitamento</div>
+                        </div>
+                        <div class="h-9 w-px bg-[#1f2937]"></div>
+                        <div class="text-center">
+                            <div id="final-fraction" class="text-lg sm:text-xl font-bold text-white font-mono">0/16</div>
+                            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Corretas</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Checklist Exata dos 8 Itens: "Já sei fazer?" -->
+                <div class="mt-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <h3 class="text-lg font-bold text-white">Já sei fazer?</h3>
+                        <span class="text-xs text-slate-400">Marcado com ✓ se acertares todas as questões avaliadas no tópico</span>
+                    </div>
+                    <div id="checklist-summary" class="space-y-2.5">
+                        <!-- Preenchido via JS -->
+                    </div>
+                </div>
+
+                <!-- Botões de Ação -->
+                <div class="mt-7 pt-5 border-t border-[#1f2937] flex flex-wrap items-center gap-3">
+                    <button type="button" id="retry-missed-btn" class="hidden px-4 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/40 font-semibold text-sm transition-all flex items-center gap-2">
+                        <span>🎯</span>
+                        <span id="retry-missed-label">Repetir apenas as erradas</span>
+                    </button>
+                    <button type="button" id="restart-all-btn" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition-all shadow-lg flex items-center gap-2">
+                        <span>↻</span>
+                        <span>Reiniciar teste</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modal: 📊 Simulador & Guia Excel -->
+    <div id="excel-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-sm animate-fade-in" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="bg-[#111827] border border-[#1f2937] rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-slide-up">
+            <!-- Cabeçalho do Modal -->
+            <div class="px-5 py-4 border-b border-[#1f2937] flex items-center justify-between gap-3 bg-[#0b0f19]/60">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-lg">📊</span>
+                    <div>
+                        <h2 id="modal-title" class="text-base sm:text-lg font-bold text-white">Simulador &amp; Guia Excel</h2>
+                        <p class="text-xs text-slate-400">Inspeção de sintaxe, simulação de Pivot/Slicer e tabela de armadilhas</p>
+                    </div>
+                </div>
+                <button type="button" id="close-modal-btn" class="px-3 py-1.5 rounded-lg bg-[#1f2937] hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-colors">
+                    Fechar ✕
+                </button>
+            </div>
+
+            <!-- Navegação dos 3 Separadores -->
+            <div class="px-5 pt-3 border-b border-[#1f2937] bg-[#0b0f19]/40 flex flex-wrap gap-1.5" role="tablist">
+                <button type="button" role="tab" data-tab="tab-syntax" class="modal-tab active px-3.5 py-2 rounded-t-xl text-xs font-semibold bg-indigo-600 text-white transition-all">
+                    1. Construtor &amp; Validador de Sintaxe
+                </button>
+                <button type="button" role="tab" data-tab="tab-pivot" class="modal-tab px-3.5 py-2 rounded-t-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-[#1f2937]/50 transition-all">
+                    2. Simulador Pivot &amp; Slicer
+                </button>
+                <button type="button" role="tab" data-tab="tab-traps" class="modal-tab px-3.5 py-2 rounded-t-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-[#1f2937]/50 transition-all">
+                    3. Tabela de Armadilhas
+                </button>
+            </div>
+
+            <!-- Conteúdo do Modal (Scrollable) -->
+            <div class="p-5 sm:p-6 overflow-y-auto space-y-5 flex-1">
+
+                <!-- SEPARADOR 1: Construtor & Validador de Sintaxe -->
+                <div id="tab-syntax" class="modal-panel space-y-4">
+                    <div class="flex flex-wrap gap-1.5" id="syntax-selector">
+                        <button type="button" data-fn="index_match" class="syntax-fn-btn active px-3 py-1.5 rounded-lg text-xs font-mono font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                            INDEX / MATCH
+                        </button>
+                        <button type="button" data-fn="sumif" class="syntax-fn-btn px-3 py-1.5 rounded-lg text-xs font-mono font-medium bg-[#0b0f19] text-slate-300 border border-[#1f2937] hover:border-slate-600">
+                            SUMIF
+                        </button>
+                        <button type="button" data-fn="ifs" class="syntax-fn-btn px-3 py-1.5 rounded-lg text-xs font-mono font-medium bg-[#0b0f19] text-slate-300 border border-[#1f2937] hover:border-slate-600">
+                            IFS + TRUE
+                        </button>
+                        <button type="button" data-fn="table_ref" class="syntax-fn-btn px-3 py-1.5 rounded-lg text-xs font-mono font-medium bg-[#0b0f19] text-slate-300 border border-[#1f2937] hover:border-slate-600">
+                            Vendas[Total]
+                        </button>
+                        <button type="button" data-fn="normdist" class="syntax-fn-btn px-3 py-1.5 rounded-lg text-xs font-mono font-medium bg-[#0b0f19] text-slate-300 border border-[#1f2937] hover:border-slate-600">
+                            NORM.DIST
+                        </button>
+                    </div>
+
+                    <!-- Cartão de Anatomia da Fórmula -->
+                    <div id="syntax-display" class="p-4 sm:p-5 rounded-xl bg-[#0b0f19] border border-[#1f2937] space-y-4">
+                        <!-- Injetado via JS -->
+                    </div>
+
+                    <!-- Mini Validador Rápido de Sintaxe -->
+                    <div class="p-4 rounded-xl bg-[#0b0f19] border border-[#1f2937] space-y-2.5">
+                        <label for="syntax-test-input" class="block text-xs font-semibold text-slate-300">
+                            Testa uma fórmula aqui para verificar erros clássicos (ex: <code class="font-mono text-indigo-300">=SUM(Vendas.Total)</code> ou <code class="font-mono text-indigo-300">=INDEX(C2:C50, MATCH(E2, A2:A50, 0))</code>):
+                        </label>
+                        <div class="flex gap-2">
+                            <input type="text" id="syntax-test-input" value="=INDEX(C2:C50, MATCH(E2, A2:A50, 0))" class="flex-1 bg-[#111827] border border-[#1f2937] focus:border-indigo-500 rounded-lg px-3 py-2 text-xs font-mono text-white focus:outline-none">
+                            <button type="button" id="syntax-validate-btn" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors">
+                                Validar
+                            </button>
+                        </div>
+                        <div id="syntax-validation-result" class="text-xs p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">
+                            ✓ Sintaxe válida: <strong>INDEX</strong> tem a coluna do resultado (<code>C2:C50</code>) e <strong>MATCH</strong> tem o valor procurado, a coluna de pesquisa (<code>A2:A50</code>) e <code>0</code> para correspondência exata.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SEPARADOR 2: Simulador Pivot & Slicer -->
+                <div id="tab-pivot" class="modal-panel hidden space-y-4">
+                    <!-- Barra de Slicer Interativo -->
+                    <div class="p-4 rounded-xl bg-[#0b0f19] border border-[#1f2937] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <span class="text-[11px] font-mono uppercase tracking-wider text-indigo-400 font-bold">Segmentação de Dados (Slicer) • Região</span>
+                            <p class="text-xs text-slate-400 mt-0.5">Clica num botão para filtrar a Tabela Dinâmica e observa a Tabela de Origem:</p>
+                        </div>
+                        <div class="flex items-center gap-2" role="group" aria-label="Filtro Slicer de Região">
+                            <button type="button" data-slicer="Todas" class="slicer-btn active px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white transition-all">
+                                Todas
+                            </button>
+                            <button type="button" data-slicer="Norte" class="slicer-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#111827] text-slate-300 border border-[#1f2937] hover:border-indigo-500/50 transition-all">
+                                Norte
+                            </button>
+                            <button type="button" data-slicer="Sul" class="slicer-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#111827] text-slate-300 border border-[#1f2937] hover:border-indigo-500/50 transition-all">
+                                Sul
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Comparação Lado a Lado: Tabela Dinâmica Filtrada vs. Tabela de Origem Intacta -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Lado Esquerdo: Tabela Dinâmica (Pivot Table) -->
+                        <div class="p-4 rounded-xl bg-[#0b0f19] border border-indigo-500/35 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-300">Tabela Dinâmica (Vista Filtrada)</h3>
+                                <span id="pivot-filter-badge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300">Filtro: Todas</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400">
+                                <strong>Linhas:</strong> Categoria &nbsp;|&nbsp; <strong>Valores:</strong> Soma de Vendas
+                            </p>
+                            <div class="overflow-hidden rounded-lg border border-[#1f2937]">
+                                <table class="w-full text-xs text-left border-collapse">
+                                    <thead class="bg-[#111827] text-slate-400 border-b border-[#1f2937]">
+                                        <tr>
+                                            <th class="py-2 px-3">Rótulos de Linha (Categoria)</th>
+                                            <th class="py-2 px-3 text-right">Soma de Vendas</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="pivot-table-body" class="divide-y divide-[#1f2937] font-mono text-slate-200">
+                                        <!-- Preenchido via JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Lado Direito: Tabela de Origem (Base de Dados) -->
+                        <div class="p-4 rounded-xl bg-[#0b0f19] border border-emerald-500/35 space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400">Tabela de Origem (Vendas)</h3>
+                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                                    🔒 6/6 Registos Intactos
+                                </span>
+                            </div>
+                            <p class="text-[11px] text-slate-400">
+                                A segmentação <strong>nunca apaga nem altera</strong> os dados originais.
+                            </p>
+                            <div class="overflow-hidden rounded-lg border border-[#1f2937]">
+                                <table class="w-full text-xs text-left border-collapse">
+                                    <thead class="bg-[#111827] text-slate-400 border-b border-[#1f2937]">
+                                        <tr>
+                                            <th class="py-1.5 px-2.5">Região</th>
+                                            <th class="py-1.5 px-2.5">Categoria</th>
+                                            <th class="py-1.5 px-2.5 text-right">Vendas</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="source-table-body" class="divide-y divide-[#1f2937] font-mono text-slate-300">
+                                        <!-- Preenchido via JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SEPARADOR 3: Tabela de Armadilhas -->
+                <div id="tab-traps" class="modal-panel hidden">
+                    <div class="overflow-x-auto rounded-xl border border-[#1f2937] bg-[#0b0f19]">
+                        <table class="w-full text-xs text-left border-collapse">
+                            <thead class="bg-[#111827] text-slate-300 border-b border-[#1f2937] uppercase text-[11px]">
+                                <tr>
+                                    <th class="py-3 px-3.5">Comparação</th>
+                                    <th class="py-3 px-3.5 text-emerald-400">Forma Correta</th>
+                                    <th class="py-3 px-3.5 text-rose-400">Armadilha Típica</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-[#1f2937] text-slate-300">
+                                <tr>
+                                    <td class="py-3 px-3.5 font-semibold text-white">INDEX/MATCH vs. VLOOKUP</td>
+                                    <td class="py-3 px-3.5"><code class="font-mono text-emerald-300">=INDEX(col_resultado, MATCH(val, col_pesquisa, 0))</code> — funciona para a esquerda ou direita e não parte ao inserir colunas.</td>
+                                    <td class="py-3 px-3.5">Trocar as colunas entre INDEX e MATCH, esquecer o <code class="font-mono">0</code> no MATCH ou desalinhar a linha inicial (ex: <code class="font-mono">C2:C50</code> com <code class="font-mono">A1:A50</code>).</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-3 px-3.5 font-semibold text-white">SUMIF vs. SUMIFS</td>
+                                    <td class="py-3 px-3.5"><code class="font-mono text-emerald-300">=SUMIF(range_critério, critério, sum_range)</code> — o intervalo a somar vem no <strong>fim</strong>.</td>
+                                    <td class="py-3 px-3.5">Colocar o <code class="font-mono">sum_range</code> em primeiro lugar (ordem do <code class="font-mono">SUMIFS</code>) ou esquecer aspas em operadores (<code class="font-mono">"&gt;500"</code>).</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-3 px-3.5 font-semibold text-white">IFS e TRUE no fim</td>
+                                    <td class="py-3 px-3.5">Ordenar do mais restritivo para o mais amplo e terminar com <code class="font-mono text-emerald-300">..., TRUE, "Padrão"</code> como <em>catch-all</em>.</td>
+                                    <td class="py-3 px-3.5">Colocar <code class="font-mono">&gt;=10</code> antes de <code class="font-mono">&gt;=18</code> (o IFS pára na 1.ª verdadeira!) ou omitir <code class="font-mono">TRUE</code> e obter erro <code class="font-mono">#N/A</code>.</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-3 px-3.5 font-semibold text-white">ISBLANK vs. =""</td>
+                                    <td class="py-3 px-3.5">Usar <code class="font-mono text-emerald-300">=A2=""</code> ou <code class="font-mono text-emerald-300">=LEN(A2)=0</code> para detetar células visualmente vazias.</td>
+                                    <td class="py-3 px-3.5">Achar que <code class="font-mono">=ISBLANK(A2)</code> dá <code class="font-mono">TRUE</code> quando A2 tem uma fórmula que devolve <code class="font-mono">""</code> (devolve <code class="font-mono">FALSE</code>!).</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-3 px-3.5 font-semibold text-white">Referências Estruturadas</td>
+                                    <td class="py-3 px-3.5"><code class="font-mono text-emerald-300">Vendas[Total]</code> — nome da Tabela seguido de chavetas retas <code class="font-mono">[]</code> com o nome da coluna.</td>
+                                    <td class="py-3 px-3.5">Usar chavetas curvas <code class="font-mono">Vendas{Total}</code>, ponto <code class="font-mono">Vendas.Total</code> (<code class="font-mono">#NAME?</code>) ou ponto de exclamação <code class="font-mono">Vendas!Total</code> (sintaxe de Folha, não de Tabela).</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-3 px-3.5 font-semibold text-white">NORM.DIST: TRUE vs. FALSE</td>
+                                    <td class="py-3 px-3.5"><code class="font-mono text-emerald-300">=NORM.DIST(x, μ, σ, TRUE)</code> devolve a probabilidade acumulada <code class="font-mono">P(X ≤ x)</code>.</td>
+                                    <td class="py-3 px-3.5">Usar <code class="font-mono">FALSE</code> (devolve apenas a altura da curva de densidade) ou esquecer <code class="font-mono">1 - NORM.DIST(...)</code> para <code class="font-mono">P(X &gt; x)</code>.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <footer class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-4 text-center text-xs text-slate-500">
+        Diagnóstico Excel — Análise de Dados • Teclas <span class="text-slate-400 font-mono">A–D</span> ou <span class="text-slate-400 font-mono">1–4</span> para responder • <span class="text-slate-400 font-mono">Enter</span> para avançar.
+    </footer>
+
+    <script>
+        /**
+         * Banco das 16 Perguntas Desafiadoras de Escolha Múltipla (2 por cada um dos 8 tópicos)
+         * Idioma: Português de Portugal (pt-PT)
+         */
+        const QUESTIONS_DB = [
+            // =========================================================================
+            // TÓPICO 1: INDEX / MATCH (2 perguntas)
+            // =========================================================================
+            {
+                id: 1,
+                topicId: 'index_match',
+                label: '1. INDEX / MATCH',
+                difficulty: 'Sintaxe & Papéis das Colunas',
+                question: 'Numa folha de cálculo tens os <strong>Códigos de Produto</strong> em <code class="font-mono text-indigo-300">A2:A50</code> (não ordenados) e os respetivos <strong>Preços</strong> em <code class="font-mono text-indigo-300">C2:C50</code>. Queres escrever uma fórmula que procure o código indicado na célula <code class="font-mono text-indigo-300">E2</code> e devolva o Preço correspondente. Qual é a fórmula correta?',
+                extraHtml: `
+                    <div class="p-3 rounded-xl bg-[#0b0f19] border border-[#1f2937] font-mono text-xs text-slate-300">
+                        Coluna A (A2:A50): Código &nbsp;|&nbsp; Coluna B (B2:B50): Descrição &nbsp;|&nbsp; Coluna C (C2:C50): Preço &nbsp;|&nbsp; Célula E2: Código a pesquisar
+                    </div>
+                `,
+                options: [
+                    { text: '<code class="font-mono text-indigo-300">=INDEX(C2:C50, MATCH(E2, A2:A50, 0))</code>', isCorrect: true },
+                    { text: '<code class="font-mono text-indigo-300">=INDEX(A2:A50, MATCH(E2, C2:C50, 0))</code>', isCorrect: false },
+                    { text: '<code class="font-mono text-indigo-300">=INDEX(C2:C50, MATCH(E2, A2:A50, 1))</code>', isCorrect: false },
+                    { text: '<code class="font-mono text-indigo-300">=INDEX(A2:C50, MATCH(E2, A2:A50, 0))</code>', isCorrect: false }
+                ],
+                explanation: 'O <code class="font-mono text-indigo-300">INDEX</code> recebe sempre a <strong>coluna de onde queres extrair o resultado</strong> (<code class="font-mono text-indigo-300">C2:C50</code>, Preço). O <code class="font-mono text-indigo-300">MATCH</code> recebe o valor procurado (<code class="font-mono text-indigo-300">E2</code>), a <strong>coluna onde esse código é pesquisado</strong> (<code class="font-mono text-indigo-300">A2:A50</code>) e <code class="font-mono text-indigo-300">0</code> para exigir correspondência exata.',
+                trap: 'Trocar as colunas entre INDEX e MATCH (pesquisar o código na coluna dos preços) ou usar 1 no 3.º argumento do MATCH (que exige lista ordenada e devolve valores aproximados errados).'
+            },
+            {
+                id: 2,
+                topicId: 'index_match',
+                label: '1. INDEX / MATCH',
+                difficulty: 'Desalinhamento de Intervalos',
+                question: 'Um analista escreveu a fórmula <code class="font-mono text-indigo-300">=INDEX(C2:C50, MATCH(E2, A1:A50, 0))</code> para obter o salário (<code class="font-mono text-indigo-300">C2:C50</code>) do funcionário cujo ID (<code class="font-mono text-indigo-300">E2</code>) está na linha 10 da folha (célula <code class="font-mono text-indigo-300">A10</code>). Que resultado inesperado ocorre e porquê?',
+                extraHtml: null,
+                options: [
+                    { text: 'Devolve o salário da linha 11 (célula C11), porque MATCH(E2, A1:A50, 0) devolve a posição relativa 10 e a 10.ª célula de C2:C50 é C11.', isCorrect: true },
+                    { text: 'Devolve o erro #REF! porque os intervalos C2:C50 e A1:A50 têm comprimentos diferentes.', isCorrect: false },
+                    { text: 'Devolve o salário da linha 9 (célula C9), andando uma linha para cima.', isCorrect: false },
+                    { text: 'Funciona perfeitamente e devolve C10, porque o Excel alinha automaticamente pelo número da linha da folha.', isCorrect: false }
+                ],
+                explanation: 'O <code class="font-mono text-indigo-300">MATCH</code> devolve uma <strong>posição relativa</strong> dentro do intervalo dado: em <code class="font-mono text-indigo-300">A1:A50</code>, a célula <code class="font-mono text-indigo-300">A10</code> é o <strong>10.º elemento</strong>. Em seguida, <code class="font-mono text-indigo-300">INDEX(C2:C50, 10)</code> vai buscar o 10.º elemento a contar de <code class="font-mono text-indigo-300">C2</code>, que é <code class="font-mono text-indigo-300">C11</code> (uma linha abaixo!).',
+                trap: 'Assumir que o Excel dá erro quando os intervalos têm tamanhos diferentes ou que alinha pelo número absoluto da linha. Em INDEX/MATCH, ambos os intervalos têm de começar e acabar exatamente nas mesmas linhas (ex: C2:C50 e A2:A50).'
+            },
+
+            // =========================================================================
+            // TÓPICO 2: SUMIF (2 perguntas)
+            // =========================================================================
+            {
+                id: 3,
+                topicId: 'sumif',
+                label: '2. SUMIF',
+                difficulty: 'Ordem dos Argumentos',
+                question: 'Numa folha de vendas, a <strong>Região</strong> está em <code class="font-mono text-indigo-300">B2:B100</code> e o <strong>Valor das Vendas</strong> em <code class="font-mono text-indigo-300">D2:D100</code>. Qual é a fórmula correta com <code class="font-mono text-indigo-300">SUMIF</code> para calcular o total de vendas apenas da região <code class="font-mono text-indigo-300">"Norte"</code>?',
+                extraHtml: null,
+                options: [
+                    { text: '<code class="font-mono text-indigo-300">=SUMIF(B2:B100, "Norte", D2:D100)</code>', isCorrect: true },
+                    { text: '<code class="font-mono text-indigo-300">=SUMIF(D2:D100, B2:B100, "Norte")</code>', isCorrect: false },
+                    { text: '<code class="font-mono text-indigo-300">=SUMIF(D2:D100, "Norte", B2:B100)</code>', isCorrect: false },
+                    { text: '<code class="font-mono text-indigo-300">=SUMIF("Norte", B2:B100, D2:D100)</code>', isCorrect: false }
+                ],
+                explanation: 'A ordem oficial dos argumentos do <code class="font-mono text-indigo-300">SUMIF</code> é <code class="font-mono text-indigo-300">=SUMIF(range, criteria, [sum_range])</code>: primeiro o <strong>intervalo do critério</strong> (<code class="font-mono text-indigo-300">B2:B100</code>), depois o <strong>critério</strong> (<code class="font-mono text-indigo-300">"Norte"</code>) e por último o <strong>intervalo a somar</strong> (<code class="font-mono text-indigo-300">D2:D100</code>).',
+                trap: 'Confundir a ordem do SUMIF com a do SUMIFS: no SUMIFS o intervalo a somar vem primeiro, mas no SUMIF simples o intervalo a somar vem sempre no 3.º lugar!'
+            },
+            {
+                id: 4,
+                topicId: 'sumif',
+                label: '2. SUMIF',
+                difficulty: 'Operadores & Concatenação',
+                question: 'Queres somar os montantes de faturação em <code class="font-mono text-indigo-300">D2:D100</code> apenas para as encomendas cuja quantidade (<code class="font-mono text-indigo-300">C2:C100</code>) seja estritamente superior a <code class="font-mono text-indigo-300">500</code> (ou superior ao limiar escrito na célula <code class="font-mono text-indigo-300">F1</code>). Qual das opções apresenta sintaxe válida no Excel?',
+                extraHtml: null,
+                options: [
+                    { text: '<code class="font-mono text-indigo-300">=SUMIF(C2:C100, ">500", D2:D100)</code> &nbsp;ou&nbsp; <code class="font-mono text-indigo-300">=SUMIF(C2:C100, ">"&amp;F1, D2:D100)</code>', isCorrect: true },
+                    { text: '<code class="font-mono text-indigo-300">=SUMIF(C2:C100, >500, D2:D100)</code> &nbsp;ou&nbsp; <code class="font-mono text-indigo-300">=SUMIF(C2:C100, ">F1", D2:D100)</code>', isCorrect: false },
+                    { text: '<code class="font-mono text-indigo-300">=SUMIF(D2:D100, ">500", C2:C100)</code>', isCorrect: false },
+                    { text: '<code class="font-mono text-indigo-300">=SUMIF(C2:C100, ">500", D2:D80)</code> (o Excel ajusta automaticamente o tamanho)', isCorrect: false }
+                ],
+                explanation: 'No <code class="font-mono text-indigo-300">SUMIF</code>, operadores de comparação como <code class="font-mono text-indigo-300">&gt;</code>, <code class="font-mono text-indigo-300">&lt;=</code> ou <code class="font-mono text-indigo-300">&lt;&gt;</code> têm de estar sempre entre aspas: <code class="font-mono text-indigo-300">"&gt;500"</code>. Se o valor vier de uma célula (<code class="font-mono text-indigo-300">F1</code>), concatena-se o operador entre aspas com <code class="font-mono text-indigo-300">&amp;</code>: <code class="font-mono text-indigo-300">"&gt;"&amp;F1</code>.',
+                trap: 'Escrever ">F1" tudo dentro das aspas (o Excel procura literalmente o texto "F1" em vez do valor da célula) ou esquecer as aspas em >500 (erro de sintaxe).'
+            },
+
+            // =========================================================================
+            // TÓPICO 3: IFS e TRUE no fim (2 perguntas)
+            // =========================================================================
+            {
+                id: 5,
+                topicId: 'ifs',
+                label: '3. IFS & TRUE',
+                difficulty: 'Curto-Circuito do IFS',
+                question: 'Um professor escreveu a seguinte fórmula para classificar a nota da célula <code class="font-mono text-indigo-300">A2</code>:<br><code class="font-mono text-indigo-300 block mt-2 p-2.5 rounded-lg bg-[#0b0f19] border border-[#1f2937]">=IFS(A2&gt;=10, "Suficiente", A2&gt;=14, "Bom", A2&gt;=18, "Muito Bom", TRUE, "Insuficiente")</code><br>Se <code class="font-mono text-indigo-300">A2 = 19</code>, o que devolve esta fórmula?',
+                extraHtml: null,
+                options: [
+                    { text: '"Suficiente", porque o IFS avalia da esquerda para a direita e pára imediatamente na primeira condição verdadeira (19 >= 10).', isCorrect: true },
+                    { text: '"Muito Bom", porque o Excel procura automaticamente a condição mais específica entre todas as verdadeiras.', isCorrect: false },
+                    { text: '"Insuficiente", porque o argumento TRUE no final sobrepõe-se às condições anteriores.', isCorrect: false },
+                    { text: 'Devolve o erro #VALUE! porque existem três condições verdadeiras em simultâneo.', isCorrect: false }
+                ],
+                explanation: 'A função <code class="font-mono text-indigo-300">IFS</code> funciona em <strong>curto-circuito</strong>: testa os pares condição/resultado pela ordem escrita e <strong>pára na primeira condição que der TRUE</strong>. Como <code class="font-mono text-indigo-300">19 &gt;= 10</code> é logo verdadeiro, devolve <code class="font-mono text-indigo-300">"Suficiente"</code> e nunca chega a testar <code class="font-mono text-indigo-300">&gt;=14</code> nem <code class="font-mono text-indigo-300">&gt;=18</code>. Para funcionar bem, deveria começar por <code class="font-mono text-indigo-300">A2&gt;=18</code>!',
+                trap: 'Ordenar intervalos numéricos do menor para o maior num IFS (>=10 antes de >=18). Condições acumulativas têm de ir sempre da mais restritiva (maior) para a mais ampla (menor).'
+            },
+            {
+                id: 6,
+                topicId: 'ifs',
+                label: '3. IFS & TRUE',
+                difficulty: 'Papel do TRUE no Fim',
+                question: 'Na função <code class="font-mono text-indigo-300">=IFS(A2="VIP", 0.20, A2="Regular", 0.10, TRUE, 0)</code>, qual é a finalidade exata de colocar o valor lógico <code class="font-mono text-indigo-300">TRUE</code> como última condição?',
+                extraHtml: null,
+                options: [
+                    { text: 'Funcionar como cláusula "caso contrário" (else / catch-all), garantindo um resultado padrão (0) e evitando o erro #N/A quando nenhuma condição anterior se verifica.', isCorrect: true },
+                    { text: 'Obrigar o Excel a fazer correspondência exata em vez de correspondência aproximada nas comparações de texto.', isCorrect: false },
+                    { text: 'Indicar que o desconto devolvido deve ser formatado como valor booleano verdadeiro.', isCorrect: false },
+                    { text: 'Forçar o IFS a verificar todas as condições mesmo depois de encontrar uma verdadeira.', isCorrect: false }
+                ],
+                explanation: 'Ao contrário do <code class="font-mono text-indigo-300">IF</code> tradicional, o <code class="font-mono text-indigo-300">IFS</code> não tem um argumento final "valor_se_falso". Se todas as condições falharem, o Excel devolve <code class="font-mono text-indigo-300">#N/A</code>. Ao colocar <code class="font-mono text-indigo-300">TRUE</code> como última condição, esta avalia sempre como verdadeira caso nenhuma anterior tenha disparado, funcionando como um <strong>else</strong> seguro.',
+                trap: 'Omitir o par TRUE, valor_padrão no final do IFS e deixar a folha exposta a erros #N/A sempre que surgir uma categoria nova ou célula vazia.'
+            },
+
+            // =========================================================================
+            // TÓPICO 4: ISBLANK com ="" (2 perguntas)
+            // =========================================================================
+            {
+                id: 7,
+                topicId: 'isblank',
+                label: '4. ISBLANK & =""',
+                difficulty: 'Célula Vazia vs. String Vazia',
+                question: 'A célula <code class="font-mono text-indigo-300">A2</code> contém a fórmula <code class="font-mono text-indigo-300">=IF(B2&gt;0, B2, "")</code> e neste momento <code class="font-mono text-indigo-300">B2 = 0</code>, pelo que <code class="font-mono text-indigo-300">A2</code> aparece visualmente em branco na folha. Se escreveres <code class="font-mono text-indigo-300">=ISBLANK(A2)</code> noutra célula, que resultado obténs e porquê?',
+                extraHtml: null,
+                options: [
+                    { text: 'FALSE (FALSO), porque A2 contém uma fórmula que devolve uma string de texto de comprimento zero (""), não estando fisicamente vazia.', isCorrect: true },
+                    { text: 'TRUE (VERDADEIRO), porque o resultado visível na célula A2 não tem qualquer carácter.', isCorrect: false },
+                    { text: 'Devolve o erro #VALUE! porque ISBLANK não aceita células que contenham fórmulas.', isCorrect: false },
+                    { text: 'TRUE (VERDADEIRO), porque o Excel trata "" e uma célula limpa (Delete) de forma idêntica em todas as funções.', isCorrect: false }
+                ],
+                explanation: 'A função <code class="font-mono text-indigo-300">ISBLANK(célula)</code> verifica estritamente se a célula está <strong>fisicamente vazia</strong> (sem conteúdo nem fórmula). Como <code class="font-mono text-indigo-300">A2</code> guarda uma fórmula cujo resultado é uma <em>string</em> vazia (<code class="font-mono text-indigo-300">""</code>), <code class="font-mono text-indigo-300">ISBLANK(A2)</code> devolve sempre <code class="font-mono text-indigo-300">FALSE</code>.',
+                trap: 'Confiar em ISBLANK() para verificar campos que podem conter fórmulas com ="" (como resultados de IF ou XLOOKUP). Visualmente parece vazio, mas para o ISBLANK está ocupado.'
+            },
+            {
+                id: 8,
+                topicId: 'isblank',
+                label: '4. ISBLANK & =""',
+                difficulty: 'Alternativa Segura ao ISBLANK',
+                question: 'Numa coluna <code class="font-mono text-indigo-300">A1:A10</code> existem 7 células com números, 2 células realmente vazias (sem conteúdo) e 1 célula com a fórmula <code class="font-mono text-indigo-300">=""</code>. Qual expressão lógica deteta corretamente as <strong>3 células</strong> que parecem vazias ao utilizador (tanto as 2 realmente vazias como a que tem <code class="font-mono text-indigo-300">=""</code>)?',
+                extraHtml: null,
+                options: [
+                    { text: '<code class="font-mono text-indigo-300">=A2=""</code> &nbsp;ou&nbsp; <code class="font-mono text-indigo-300">=LEN(A2)=0</code> (devolve TRUE nos dois casos)', isCorrect: true },
+                    { text: '<code class="font-mono text-indigo-300">=ISBLANK(A2)</code> (devolve TRUE nas 3 células)', isCorrect: false },
+                    { text: '<code class="font-mono text-indigo-300">=ISTEXT(A2)</code> (devolve TRUE nas 2 células vazias e na célula com ="")', isCorrect: false },
+                    { text: '<code class="font-mono text-indigo-300">=A2=0</code> (devolve TRUE apenas na célula com ="")', isCorrect: false }
+                ],
+                explanation: 'Tanto a comparação <code class="font-mono text-indigo-300">=A2=""</code> como <code class="font-mono text-indigo-300">=LEN(A2)=0</code> avaliam como <code class="font-mono text-indigo-300">TRUE</code> quer a célula esteja fisicamente vazia quer contenha uma fórmula que devolve <code class="font-mono text-indigo-300">""</code>. Já <code class="font-mono text-indigo-300">ISBLANK</code> só apanharia as 2 células fisicamente vazias.',
+                trap: 'Usar =ISBLANK(A2) em validações de dados de limpeza quando a coluna provém de fórmulas anteriores.'
+            },
+
+            // =========================================================================
+            // TÓPICO 5: Referências Estruturadas — Vendas[Total] (2 perguntas)
+            // =========================================================================
+            {
+                id: 9,
+                topicId: 'estruturadas',
+                label: '5. Vendas[Total]',
+                difficulty: 'Chavetas, Pontos & Exclamações',
+                question: 'Converteste um intervalo numa Tabela oficial do Excel chamada <code class="font-mono text-indigo-300">Vendas</code> com uma coluna chamada <code class="font-mono text-indigo-300">Total</code>. Qual é a referência estruturada válida para somar essa coluna e o que está errado nas restantes?',
+                extraHtml: null,
+                options: [
+                    { text: '<code class="font-mono text-indigo-300">=SUM(Vendas[Total])</code> — chavetas curvas {} são para constantes de matriz, ponto (.) dá #NAME? e exclamação (!) separa Folha de célula.', isCorrect: true },
+                    { text: '<code class="font-mono text-indigo-300">=SUM(Vendas.Total)</code> — o ponto separa a tabela da coluna, tal como em Python ou SQL.', isCorrect: false },
+                    { text: '<code class="font-mono text-indigo-300">=SUM(Vendas!Total)</code> — o ponto de exclamação indica uma coluna pertencente à tabela Vendas.', isCorrect: false },
+                    { text: '<code class="font-mono text-indigo-300">=SUM(Vendas{Total})</code> — as chavetas curvas delimitam nomes de colunas em tabelas estruturadas.', isCorrect: false }
+                ],
+                explanation: 'No Excel, referências estruturadas usam <strong>chavetas retas <code class="font-mono text-indigo-300">[]</code></strong>: <code class="font-mono text-indigo-300">NomeTabela[NomeColuna]</code> → <code class="font-mono text-indigo-300">=SUM(Vendas[Total])</code>. Usar ponto (<code class="font-mono text-indigo-300">Vendas.Total</code>) gera erro <code class="font-mono text-indigo-300">#NAME?</code>; usar <code class="font-mono text-indigo-300">!</code> é sintaxe de Folha (<code class="font-mono text-indigo-300">Folha1!A1</code>); e <code class="font-mono text-indigo-300">{}</code> serve apenas para arrays literais (<code class="font-mono text-indigo-300">{1,2,3}</code>).',
+                trap: 'Trazer hábitos de programação (Tabela.Coluna) ou confundir o separador de Folha (Folha!Célula) com o de Tabela (Tabela[Coluna]).'
+            },
+            {
+                id: 10,
+                topicId: 'estruturadas',
+                label: '5. Vendas[Total]',
+                difficulty: 'Referência entre Folhas',
+                question: 'A tabela <code class="font-mono text-indigo-300">Vendas</code> está guardada na folha chamada <code class="font-mono text-indigo-300">Dados_2026</code>. Agora estás a trabalhar noutra folha chamada <code class="font-mono text-indigo-300">Resumo</code> e queres somar a coluna <code class="font-mono text-indigo-300">Total</code> dessa tabela. Como deves escrever a fórmula?',
+                extraHtml: null,
+                options: [
+                    { text: '<code class="font-mono text-indigo-300">=SUM(Vendas[Total])</code> — os nomes das Tabelas têm âmbito global em todo o livro Excel, não precisando do nome da folha.', isCorrect: true },
+                    { text: '<code class="font-mono text-indigo-300">=SUM(Dados_2026!Vendas!Total)</code> — é obrigatório encadear folha, tabela e coluna com pontos de exclamação.', isCorrect: false },
+                    { text: '<code class="font-mono text-indigo-300">=SUM(Dados_2026.Vendas[Total])</code> — usa-se ponto para ligar a folha à tabela.', isCorrect: false },
+                    { text: '<code class="font-mono text-indigo-300">=SUM(Vendas[Total]!Dados_2026)</code> — o nome da folha vem sempre no fim após exclamação.', isCorrect: false }
+                ],
+                explanation: 'Uma das maiores vantagens das Tabelas do Excel é que o seu nome (<code class="font-mono text-indigo-300">Vendas</code>) é <strong>único e global em todo o livro</strong>. Podes escrever <code class="font-mono text-indigo-300">=SUM(Vendas[Total])</code> em qualquer folha sem prefixar com <code class="font-mono text-indigo-300">Dados_2026!</code>.',
+                trap: 'Tentar misturar sintaxe de folha com sintaxe de tabela (ex: Vendas!Total ou Dados_2026!Vendas!Total), o que provoca erro de fórmula no Excel.'
+            },
+
+            // =========================================================================
+            // TÓPICO 6: Tabela Dinâmica — Linhas, Colunas e Valores (2 perguntas)
+            // =========================================================================
+            {
+                id: 11,
+                topicId: 'pivot',
+                label: '6. Tabela Dinâmica',
+                difficulty: 'Configuração de Áreas',
+                question: 'Tens uma base de dados transacional com as colunas <code class="font-mono text-indigo-300">Data</code>, <code class="font-mono text-indigo-300">Categoria</code>, <code class="font-mono text-indigo-300">Trimestre</code> e <code class="font-mono text-indigo-300">Faturacao</code>. Queres construir uma <strong>Tabela Dinâmica</strong> que mostre cada <strong>Categoria na vertical</strong>, cada <strong>Trimestre na horizontal</strong> e o <strong>Total Faturado</strong> no cruzamento. Como configuras as áreas?',
+                extraHtml: null,
+                options: [
+                    { text: 'Linhas (Rows): Categoria | Colunas (Columns): Trimestre | Valores (Values): Soma de Faturacao', isCorrect: true },
+                    { text: 'Linhas (Rows): Faturacao | Colunas (Columns): Categoria | Valores (Values): Contagem de Trimestre', isCorrect: false },
+                    { text: 'Linhas (Rows): Trimestre | Colunas (Columns): Categoria | Valores (Values): Soma de Faturacao', isCorrect: false },
+                    { text: 'Filtros (Filters): Categoria | Linhas (Rows): Faturacao | Colunas (Columns): Trimestre', isCorrect: false }
+                ],
+                explanation: 'Numa Tabela Dinâmica: campos categóricos que queres listar na vertical vão para <strong>Linhas (Rows)</strong> (<code class="font-mono text-indigo-300">Categoria</code>); campos categóricos que queres distribuir no topo na horizontal vão para <strong>Colunas (Columns)</strong> (<code class="font-mono text-indigo-300">Trimestre</code>); e a métrica numérica a agregar vai para <strong>Valores (Values)</strong> (<code class="font-mono text-indigo-300">Soma de Faturacao</code>).',
+                trap: 'Inverter Linhas com Colunas (o que colocaria Trimestre na vertical e Categoria na horizontal) ou colocar o campo numérico fora da área de Valores.'
+            },
+            {
+                id: 12,
+                topicId: 'pivot',
+                label: '6. Tabela Dinâmica',
+                difficulty: 'Campo Numérico em Linhas',
+                question: 'Ao montar uma Tabela Dinâmica, um utilizador arrasta acidentalmente o campo numérico <code class="font-mono text-indigo-300">Valor_Venda</code> para a área de <strong>Linhas (Rows)</strong> em vez de <strong>Valores (Values)</strong>. O que acontece na folha de cálculo?',
+                extraHtml: null,
+                options: [
+                    { text: 'A Tabela Dinâmica cria uma linha distinta para cada montante único existente (ex: 12,50 €, 14,00 €, 19,90 €...) em vez de somar ou agregar os valores.', isCorrect: true },
+                    { text: 'O Excel calcula automaticamente a média das vendas em vez da soma.', isCorrect: false },
+                    { text: 'O Excel bloqueia a operação e apresenta uma mensagem de erro dizendo que números não entram em Linhas.', isCorrect: false },
+                    { text: 'A Tabela Dinâmica apaga os valores duplicados na tabela de origem.', isCorrect: false }
+                ],
+                explanation: 'Qualquer campo colocado em <strong>Linhas (Rows)</strong> ou <strong>Colunas (Columns)</strong> é tratado como um <strong>eixo de agrupamento por valores únicos</strong>. Se lá colocares um campo numérico contínuo como <code class="font-mono text-indigo-300">Valor_Venda</code>, o Excel lista cada valor distinto linha a linha em vez de o somar (o que só acontece na área <strong>Valores</strong>).',
+                trap: 'Achar que o Excel impede campos numéricos em Linhas ou que os soma automaticamente aí. Para agregar (Soma, Média, Contagem), o campo tem de estar em Valores (Values).'
+            },
+
+            // =========================================================================
+            // TÓPICO 7: Segmentação de Dados / Slicers (2 perguntas)
+            // =========================================================================
+            {
+                id: 13,
+                topicId: 'slicer',
+                label: '7. Segmentação',
+                difficulty: 'Vista vs. Dados de Origem',
+                question: 'Inseriste uma <strong>Segmentação de Dados (Slicer)</strong> para o campo <code class="font-mono text-indigo-300">Região</code> ligada à tua Tabela Dinâmica e selecionaste apenas a opção <code class="font-mono text-indigo-300">"Norte"</code>. O que faz e o que <strong>NÃO</strong> faz esta segmentação?',
+                extraHtml: null,
+                options: [
+                    { text: 'Filtra dinamicamente a visualização e os totais calculados na Tabela Dinâmica, mas NÃO apaga, oculta nem altera os registos na tabela de origem.', isCorrect: true },
+                    { text: 'Elimina permanentemente da tabela de origem todas as linhas que não pertencem à região "Norte".', isCorrect: false },
+                    { text: 'Substitui os valores das outras regiões por zero na base de dados original para recalcular as médias.', isCorrect: false },
+                    { text: 'Apenas muda a cor das células da Tabela Dinâmica sem recalcular os subtotais.', isCorrect: false }
+                ],
+                explanation: 'Uma <strong>Segmentação de Dados (Slicer)</strong> é um filtro visual interativo sobre a <strong>vista</strong> da Tabela Dinâmica (ou Tabela): os cálculos agregados atualizam-se de imediato para refletir apenas a seleção (<code class="font-mono text-indigo-300">"Norte"</code>), enquanto a <strong>tabela de origem permanece 100% intacta</strong>.',
+                trap: 'Confundir filtrar uma vista analítica (Tabela Dinâmica + Slicer) com apagar ou modificar dados na base de dados original.'
+            },
+            {
+                id: 14,
+                topicId: 'slicer',
+                label: '7. Segmentação',
+                difficulty: 'Múltiplas Tabelas Dinâmicas',
+                question: 'Tens um dashboard com <strong>duas Tabelas Dinâmicas</strong> criadas a partir da mesma fonte de dados (uma mostra Vendas por Categoria e outra mostra Vendas por Vendedor) e queres que uma única <strong>Segmentação de Dados</strong> por Ano filtre ambas ao mesmo tempo. Que funcionalidade deves ativar?',
+                extraHtml: null,
+                options: [
+                    { text: 'Ligações de Relatórios (Report Connections) na segmentação de dados, marcando ambas as Tabelas Dinâmicas.', isCorrect: true },
+                    { text: 'Copiar e colar a tabela de origem duas vezes com nomes diferentes.', isCorrect: false },
+                    { text: 'Usar a função ISBLANK() dentro da segmentação de dados.', isCorrect: false },
+                    { text: 'Arrastar o campo Ano para a área de Valores de ambas as tabelas.', isCorrect: false }
+                ],
+                explanation: 'Através da opção <strong>Ligações de Relatórios (Report Connections)</strong> no separador da Segmentação de Dados, podes ligar um único <em>Slicer</em> a várias Tabelas Dinâmicas que partilhem a mesma cache/fonte de dados, filtrando todo o painel sincronizadamente sem tocar nos dados originais.',
+                trap: 'Criar dois slicers duplicados para o mesmo campo em vez de ligar um único slicer através de Report Connections.'
+            },
+
+            // =========================================================================
+            // TÓPICO 8: NORM.DIST com 4.º argumento TRUE (2 perguntas)
+            // =========================================================================
+            {
+                id: 15,
+                topicId: 'normdist',
+                label: '8. NORM.DIST',
+                difficulty: 'TRUE vs. FALSE no 4.º Argumento',
+                question: 'Na função do Excel <code class="font-mono text-indigo-300">=NORM.DIST(x, mean, standard_dev, cumulative)</code>, o que devolve a fórmula quando defines o 4.º argumento como <code class="font-mono text-indigo-300">TRUE</code> (VERDADEIRO) em comparação com <code class="font-mono text-indigo-300">FALSE</code> (FALSO)?',
+                extraHtml: null,
+                options: [
+                    { text: 'TRUE devolve a probabilidade acumulada P(X ≤ x) (área sob a curva à esquerda de x); FALSE devolve apenas a altura da função densidade de probabilidade no ponto x.', isCorrect: true },
+                    { text: 'TRUE devolve a probabilidade da cauda superior P(X > x); FALSE devolve a probabilidade da cauda inferior P(X ≤ x).', isCorrect: false },
+                    { text: 'TRUE exige correspondência exata na tabela Z; FALSE faz interpolação linear.', isCorrect: false },
+                    { text: 'TRUE devolve o valor estandardizado Z; FALSE devolve o desvio-padrão σ.', isCorrect: false }
+                ],
+                explanation: 'Numa distribuição contínua como a Normal, a probabilidade num ponto exato é zero, pelo que usamos áreas: <code class="font-mono text-indigo-300">cumulative = TRUE</code> calcula a <strong>função de distribuição acumulada <code class="font-mono text-indigo-300">P(X ≤ x)</code></strong>. Já <code class="font-mono text-indigo-300">FALSE</code> devolve apenas a ordenada (altura) da curva em <code class="font-mono text-indigo-300">x</code>, que <strong>não</strong> é uma probabilidade.',
+                trap: 'Colocar FALSE (ou 0) por hábito do VLOOKUP/MATCH quando se quer calcular uma probabilidade numa distribuição Normal.'
+            },
+            {
+                id: 16,
+                topicId: 'normdist',
+                label: '8. NORM.DIST',
+                difficulty: 'Cauda Superior P(X > x)',
+                question: 'O tempo de processamento de pedidos segue uma distribuição Normal com média <code class="font-mono text-indigo-300">μ = 30 min</code> e desvio-padrão <code class="font-mono text-indigo-300">σ = 5 min</code>. Que fórmula deves escrever no Excel para obter a probabilidade de um pedido demorar <strong>mais de 38 minutos</strong>, <code class="font-mono text-indigo-300">P(X &gt; 38)</code>?',
+                extraHtml: null,
+                options: [
+                    { text: '<code class="font-mono text-indigo-300">=1 - NORM.DIST(38, 30, 5, TRUE)</code>', isCorrect: true },
+                    { text: '<code class="font-mono text-indigo-300">=NORM.DIST(38, 30, 5, TRUE)</code>', isCorrect: false },
+                    { text: '<code class="font-mono text-indigo-300">=NORM.DIST(38, 30, 5, FALSE)</code>', isCorrect: false },
+                    { text: '<code class="font-mono text-indigo-300">=1 - NORM.DIST(38, 30, 25, TRUE)</code>', isCorrect: false }
+                ],
+                explanation: 'Como <code class="font-mono text-indigo-300">=NORM.DIST(38, 30, 5, TRUE)</code> calcula a área acumulada à esquerda <code class="font-mono text-indigo-300">P(X ≤ 38) ≈ 0,9452</code>, a probabilidade da cauda superior <code class="font-mono text-indigo-300">P(X &gt; 38)</code> obtém-se pelo complementar: <code class="font-mono text-indigo-300">=1 - NORM.DIST(38, 30, 5, TRUE) ≈ 0,0548 (5,48%)</code>.',
+                trap: 'Esquecer de subtrair a 1 (calculando P(X ≤ 38) em vez de P(X > 38)) ou passar a variância σ² = 25 no 3.º argumento em vez do desvio-padrão σ = 5.'
+            }
+        ];
+
+        // Os 8 itens exatos da checklist "Já sei fazer?" da imagem do utilizador
+        const CHECKLIST_ITEMS = [
+            {
+                topicId: 'index_match',
+                text: 'Sei escrever um INDEX/MATCH e dizer qual dos dois leva a coluna do resultado.'
+            },
+            {
+                topicId: 'sumif',
+                text: 'Sei a ordem dos argumentos do SUMIF: intervalo do critério, critério, intervalo a somar.'
+            },
+            {
+                topicId: 'ifs',
+                text: 'Sei que o IFS pára na primeira condição verdadeira e para que serve o VERDADEIRO no fim.'
+            },
+            {
+                topicId: 'isblank',
+                text: 'Sei explicar porque é que o ISBLANK de uma célula com ="" dá FALSO.'
+            },
+            {
+                topicId: 'estruturadas',
+                text: 'Sei escrever Vendas[Total] e dizer o que está mal com chavetas, pontos e pontos de exclamação.'
+            },
+            {
+                topicId: 'pivot',
+                text: 'Sei montar uma Tabela Dinâmica: o que vai para Linhas, Colunas e Valores.'
+            },
+            {
+                topicId: 'slicer',
+                text: 'Sei o que a segmentação faz (filtra a vista) e o que não faz (não altera os dados de origem).'
+            },
+            {
+                topicId: 'normdist',
+                text: 'Sei que o 4.º argumento VERDADEIRO do NORM.DIST dá a probabilidade acumulada.'
+            }
+        ];
+
+        // Dados do Simulador Interativo (Separador 1: Sintaxe)
+        const SYNTAX_GUIDES = {
+            index_match: {
+                title: 'Anatomia do INDEX / MATCH',
+                formulaHtml: `
+                    <span class="text-slate-400">=</span><span class="text-emerald-400 font-bold">INDEX</span>(<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">C2:C50</span>, <span class="text-indigo-400 font-bold">MATCH</span>(<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">E2</span>, <span class="px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">A2:A50</span>, <span class="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30">0</span>))
+                `,
+                parts: [
+                    { badge: 'C2:C50 (INDEX)', color: 'text-emerald-300', desc: '<strong>Coluna do Resultado:</strong> O intervalo de onde queres devolver o valor final (ex: Preço).' },
+                    { badge: 'E2 (MATCH 1.º)', color: 'text-amber-300', desc: '<strong>Valor Procurado:</strong> A chave que estás a pesquisar.' },
+                    { badge: 'A2:A50 (MATCH 2.º)', color: 'text-indigo-300', desc: '<strong>Coluna de Pesquisa:</strong> Onde o Excel procura a chave (tem de ter o mesmo alinhamento de linhas que o INDEX!).' },
+                    { badge: '0 (MATCH 3.º)', color: 'text-rose-300', desc: '<strong>Correspondência Exata:</strong> Obrigatório quando a coluna de pesquisa não está ordenada.' }
+                ]
+            },
+            sumif: {
+                title: 'Anatomia do SUMIF',
+                formulaHtml: `
+                    <span class="text-slate-400">=</span><span class="text-indigo-400 font-bold">SUMIF</span>(<span class="px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">B2:B100</span>, <span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">"Norte"</span>, <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">D2:D100</span>)
+                `,
+                parts: [
+                    { badge: '1.º B2:B100', color: 'text-indigo-300', desc: '<strong>range (Intervalo do Critério):</strong> Onde o Excel vai avaliar a condição.' },
+                    { badge: '2.º "Norte"', color: 'text-amber-300', desc: '<strong>criteria (Critério):</strong> O filtro a aplicar (operadores como <code>"&gt;500"</code> levam aspas; referências usam <code>"&gt;"&amp;F1</code>).' },
+                    { badge: '3.º D2:D100', color: 'text-emerald-300', desc: '<strong>sum_range (Intervalo a Somar):</strong> Vem sempre em último lugar (ao contrário do SUMIFS!).' }
+                ]
+            },
+            ifs: {
+                title: 'Anatomia do IFS com TRUE no Fim',
+                formulaHtml: `
+                    <span class="text-slate-400">=</span><span class="text-indigo-400 font-bold">IFS</span>(<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">A2&gt;=18</span>, "Muito Bom", <span class="px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">A2&gt;=10</span>, "Suficiente", <span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">TRUE</span>, "Insuficiente")
+                `,
+                parts: [
+                    { badge: 'Ordem Decrescente', color: 'text-emerald-300', desc: '<strong>Curto-circuito:</strong> O IFS pára na 1.ª condição verdadeira. Coloca sempre <code>&gt;=18</code> antes de <code>&gt;=10</code>.' },
+                    { badge: 'TRUE no fim', color: 'text-amber-300', desc: '<strong>Cláusula Else (Catch-all):</strong> Captura todos os casos restantes e impede o erro <code>#N/A</code>.' }
+                ]
+            },
+            table_ref: {
+                title: 'Anatomia da Referência Estruturada',
+                formulaHtml: `
+                    <span class="text-slate-400">=SUM(</span><span class="px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">Vendas</span><span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">[Total]</span><span class="text-slate-400">)</span>
+                `,
+                parts: [
+                    { badge: 'Vendas', color: 'text-indigo-300', desc: '<strong>Nome da Tabela:</strong> Âmbito global em todo o livro (não precisa do nome da folha).' },
+                    { badge: '[Total]', color: 'text-emerald-300', desc: '<strong>Chavetas Retas []:</strong> Obrigatórias para colunas. Nunca uses <code>{}</code> (arrays), <code>.</code> (<code>#NAME?</code>) ou <code>!</code> (folhas).' }
+                ]
+            },
+            normdist: {
+                title: 'Anatomia do NORM.DIST',
+                formulaHtml: `
+                    <span class="text-slate-400">=</span><span class="text-indigo-400 font-bold">NORM.DIST</span>(<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">x</span>, <span class="px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">mean</span>, <span class="px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">standard_dev</span>, <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">TRUE</span>)
+                `,
+                parts: [
+                    { badge: 'x, mean, standard_dev', color: 'text-indigo-300', desc: '<strong>Parâmetros:</strong> Valor observado <code>x</code>, média <code>μ</code> e desvio-padrão <code>σ</code> (nunca a variância!).' },
+                    { badge: '4.º Arg: TRUE', color: 'text-emerald-300', desc: '<strong>Probabilidade Acumulada P(X ≤ x):</strong> Devolve a área à esquerda. Para <code>P(X &gt; x)</code>, usa <code>=1 - NORM.DIST(..., TRUE)</code>.' }
+                ]
+            }
+        };
+
+        // Dados do Simulador Pivot & Slicer (Separador 2)
+        const PIVOT_SOURCE_DATA = [
+            { regiao: 'Norte', categoria: 'Portáteis', vendas: 1200 },
+            { regiao: 'Norte', categoria: 'Monitores', vendas: 450 },
+            { regiao: 'Sul',   categoria: 'Portáteis', vendas: 950 },
+            { regiao: 'Norte', categoria: 'Portáteis', vendas: 800 },
+            { regiao: 'Sul',   categoria: 'Monitores', vendas: 600 },
+            { regiao: 'Sul',   categoria: 'Acessórios', vendas: 250 }
+        ];
+
+        // Estado Global
+        const state = {
+            selectedTopic: 'all',
+            shuffle: false,
+            activeQuestions: [],
+            currentIndex: 0,
+            currentShuffledOptions: [],
+            isAnswered: false,
+            history: [] // { question, isCorrect }
+        };
+
+        // Referências DOM
+        const els = {
+            headerProgress: document.getElementById('header-progress'),
+            scoreCount: document.getElementById('score-count'),
+            answeredTotal: document.getElementById('answered-total'),
+            shuffleToggle: document.getElementById('shuffle-toggle'),
+            shuffleLabel: document.getElementById('shuffle-label'),
+            openModalBtn: document.getElementById('open-modal-btn'),
+            closeModalBtn: document.getElementById('close-modal-btn'),
+            excelModal: document.getElementById('excel-modal'),
+            controlsBar: document.getElementById('controls-bar'),
+            topicFilters: document.getElementById('topic-filters'),
+            quizView: document.getElementById('quiz-view'),
+            resultsView: document.getElementById('results-view'),
+            questionCounter: document.getElementById('question-counter'),
+            topicTag: document.getElementById('topic-tag'),
+            progressBar: document.getElementById('progress-bar'),
+            difficultyBadge: document.getElementById('difficulty-badge'),
+            questionText: document.getElementById('question-text'),
+            questionExtraBlock: document.getElementById('question-extra-block'),
+            optionsContainer: document.getElementById('options-container'),
+            feedbackBox: document.getElementById('feedback-box'),
+            feedbackIcon: document.getElementById('feedback-icon'),
+            feedbackTitle: document.getElementById('feedback-title'),
+            feedbackExplanation: document.getElementById('feedback-explanation'),
+            feedbackTrap: document.getElementById('feedback-trap'),
+            hintStatus: document.getElementById('hint-status'),
+            nextBtn: document.getElementById('next-btn'),
+            nextBtnText: document.getElementById('next-btn-text'),
+            // Resultados
+            finalPercentage: document.getElementById('final-percentage'),
+            finalFraction: document.getElementById('final-fraction'),
+            resultSubtitle: document.getElementById('result-subtitle'),
+            checklistSummary: document.getElementById('checklist-summary'),
+            retryMissedBtn: document.getElementById('retry-missed-btn'),
+            retryMissedLabel: document.getElementById('retry-missed-label'),
+            restartAllBtn: document.getElementById('restart-all-btn')
+        };
+
+        // --- LÓGICA DO MODAL SIMULADOR & GUIA EXCEL ---
+        function renderSyntaxGuide(fnKey) {
+            const data = SYNTAX_GUIDES[fnKey];
+            const container = document.getElementById('syntax-display');
+            container.innerHTML = `
+                <div class="text-xs font-bold uppercase tracking-wider text-slate-400">${data.title}</div>
+                <div class="p-3 rounded-lg bg-[#111827] border border-[#1f2937] font-mono text-xs sm:text-sm overflow-x-auto leading-relaxed">
+                    ${data.formulaHtml}
+                </div>
+                <div class="space-y-2">
+                    ${data.parts.map(p => `
+                        <div class="flex items-start gap-2.5 text-xs">
+                            <span class="font-mono font-bold ${p.color} shrink-0 mt-0.5">${p.badge}:</span>
+                            <span class="text-slate-300 leading-relaxed">${p.desc}</span>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function validateUserFormula() {
+            const raw = document.getElementById('syntax-test-input').value.trim();
+            const out = document.getElementById('syntax-validation-result');
+
+            if (!raw) {
+                out.className = 'text-xs p-2.5 rounded-lg bg-slate-800 text-slate-300';
+                out.textContent = 'Escreve uma fórmula acima para validar.';
+                return;
+            }
+
+            if (/Vendas\{/i.test(raw)) {
+                out.className = 'text-xs p-2.5 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300';
+                out.innerHTML = '✕ <strong>Erro de chavetas {}:</strong> Referências estruturadas usam chavetas retas <code>Vendas[Total]</code> e não chavetas curvas.';
+            } else if (/Vendas\.[A-Za-z]/i.test(raw)) {
+                out.className = 'text-xs p-2.5 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300';
+                out.innerHTML = '✕ <strong>Erro #NAME? (Ponto):</strong> O Excel não usa ponto entre tabela e coluna. Usa <code>Vendas[Total]</code>.';
+            } else if (/Vendas![A-Za-z]/i.test(raw)) {
+                out.className = 'text-xs p-2.5 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300';
+                out.innerHTML = '✕ <strong>Erro de exclamação (!):</strong> O ponto de exclamação separa Folha de célula (ex: <code>Folha1!A1</code>), nunca Tabela de coluna. Usa <code>Vendas[Total]</code>.';
+            } else if (/NORM\.DIST\([^)]*,\s*FALSE\s*\)/i.test(raw)) {
+                out.className = 'text-xs p-2.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300';
+                out.innerHTML = '⚠️ <strong>Atenção ao 4.º argumento:</strong> <code>FALSE</code> devolve apenas a altura da densidade, não a probabilidade acumulada. Para <code>P(X ≤ x)</code> usa <code>TRUE</code>.';
+            } else if (/ISBLANK\(/i.test(raw)) {
+                out.className = 'text-xs p-2.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300';
+                out.innerHTML = '⚠️ <strong>Lembrete ISBLANK:</strong> Devolve <code>FALSE</code> se a célula tiver <code>=""</code>. Para células visualmente vazias, prefere <code>=A2=""</code>.';
+            } else {
+                out.className = 'text-xs p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300';
+                out.innerHTML = '✓ <strong>Nenhum erro clássico detetado!</strong> Verifica apenas se os intervalos têm o mesmo número de linhas e os argumentos estão na ordem certa.';
+            }
+        }
+
+        function renderPivotSimulator(selectedRegiao = 'Todas') {
+            document.getElementById('pivot-filter-badge').textContent = `Filtro: ${selectedRegiao}`;
+
+            // Renderizar Tabela de Origem (sempre os 6 registos intactos, apenas destacando os ativos)
+            const sourceBody = document.getElementById('source-table-body');
+            sourceBody.innerHTML = PIVOT_SOURCE_DATA.map(row => {
+                const isIncluded = selectedRegiao === 'Todas' || row.regiao === selectedRegiao;
+                return `
+                    <tr class="${isIncluded ? 'bg-[#0b0f19]' : 'opacity-40 bg-[#0b0f19]/40'} transition-opacity">
+                        <td class="py-1.5 px-2.5">${row.regiao}</td>
+                        <td class="py-1.5 px-2.5">${row.categoria}</td>
+                        <td class="py-1.5 px-2.5 text-right">${row.vendas.toLocaleString('pt-PT')} €</td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Agregar dados filtrados para a Tabela Dinâmica
+            const filtered = selectedRegiao === 'Todas'
+                ? PIVOT_SOURCE_DATA
+                : PIVOT_SOURCE_DATA.filter(r => r.regiao === selectedRegiao);
+
+            const grouped = {};
+            let grandTotal = 0;
+            filtered.forEach(r => {
+                grouped[r.categoria] = (grouped[r.categoria] || 0) + r.vendas;
+                grandTotal += r.vendas;
+            });
+
+            const pivotBody = document.getElementById('pivot-table-body');
+            const rowsHtml = Object.entries(grouped).map(([cat, total]) => `
+                <tr>
+                    <td class="py-2 px-3 font-sans font-medium">${cat}</td>
+                    <td class="py-2 px-3 text-right text-indigo-300">${total.toLocaleString('pt-PT')} €</td>
+                </tr>
+            `).join('');
+
+            pivotBody.innerHTML = `
+                ${rowsHtml}
+                <tr class="bg-[#111827] font-bold text-white border-t border-[#1f2937]">
+                    <td class="py-2 px-3 font-sans">Total Geral</td>
+                    <td class="py-2 px-3 text-right text-emerald-400">${grandTotal.toLocaleString('pt-PT')} €</td>
+                </tr>
+            `;
+        }
+
+        // Eventos do Modal
+        els.openModalBtn.addEventListener('click', () => els.excelModal.classList.remove('hidden'));
+        els.closeModalBtn.addEventListener('click', () => els.excelModal.classList.add('hidden'));
+        els.excelModal.addEventListener('click', (e) => {
+            if (e.target === els.excelModal) els.excelModal.classList.add('hidden');
+        });
+
+        document.querySelectorAll('.modal-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.modal-tab').forEach(t => {
+                    t.className = 'modal-tab px-3.5 py-2 rounded-t-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-[#1f2937]/50 transition-all';
+                });
+                tab.className = 'modal-tab active px-3.5 py-2 rounded-t-xl text-xs font-semibold bg-indigo-600 text-white transition-all';
+
+                document.querySelectorAll('.modal-panel').forEach(p => p.classList.add('hidden'));
+                document.getElementById(tab.dataset.tab).classList.remove('hidden');
+            });
+        });
+
+        document.querySelectorAll('.syntax-fn-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.syntax-fn-btn').forEach(b => {
+                    b.className = 'syntax-fn-btn px-3 py-1.5 rounded-lg text-xs font-mono font-medium bg-[#0b0f19] text-slate-300 border border-[#1f2937] hover:border-slate-600';
+                });
+                btn.className = 'syntax-fn-btn active px-3 py-1.5 rounded-lg text-xs font-mono font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+                renderSyntaxGuide(btn.dataset.fn);
+            });
+        });
+
+        document.getElementById('syntax-validate-btn').addEventListener('click', validateUserFormula);
+        document.getElementById('syntax-test-input').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                validateUserFormula();
+            }
+        });
+
+        document.querySelectorAll('.slicer-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.slicer-btn').forEach(b => {
+                    b.className = 'slicer-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#111827] text-slate-300 border border-[#1f2937] hover:border-indigo-500/50 transition-all';
+                });
+                btn.className = 'slicer-btn active px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white transition-all';
+                renderPivotSimulator(btn.dataset.slicer);
+            });
+        });
+
+        // --- MECÂNICA DO QUIZ ---
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function startSession(customQuestions = null) {
+            let pool;
+            if (customQuestions) {
+                pool = [...customQuestions];
+            } else if (state.selectedTopic === 'all') {
+                pool = [...QUESTIONS_DB];
+            } else {
+                pool = QUESTIONS_DB.filter(q => q.topicId === state.selectedTopic);
+            }
+
+            if (state.shuffle) {
+                pool = shuffleArray(pool);
+            }
+
+            state.activeQuestions = pool;
+            state.currentIndex = 0;
+            state.isAnswered = false;
+            state.history = [];
+
+            els.resultsView.classList.add('hidden');
+            els.quizView.classList.remove('hidden');
+            els.controlsBar.classList.remove('hidden');
+
+            updateTopCounters();
+            renderQuestion();
+        }
+
+        function updateTopCounters() {
+            const correctCount = state.history.filter(h => h.isCorrect).length;
+            els.scoreCount.textContent = correctCount;
+            els.answeredTotal.textContent = state.history.length;
+        }
+
+        function renderQuestion() {
+            const q = state.activeQuestions[state.currentIndex];
+            const total = state.activeQuestions.length;
+            state.isAnswered = false;
+
+            state.currentShuffledOptions = shuffleArray(q.options);
+
+            els.headerProgress.textContent = `Pergunta ${state.currentIndex + 1} / ${total}`;
+            els.questionCounter.textContent = `Pergunta ${state.currentIndex + 1} de ${total}`;
+            els.topicTag.textContent = q.label;
+            const pct = ((state.currentIndex + 1) / total) * 100;
+            els.progressBar.style.width = `${pct}%`;
+
+            els.difficultyBadge.textContent = `⚡ ${q.difficulty}`;
+            els.questionText.innerHTML = q.question;
+
+            if (q.extraHtml) {
+                els.questionExtraBlock.innerHTML = q.extraHtml;
+                els.questionExtraBlock.classList.remove('hidden');
+            } else {
+                els.questionExtraBlock.classList.add('hidden');
+            }
+
+            els.feedbackBox.classList.add('hidden');
+            els.hintStatus.textContent = 'Seleciona uma opção para validar.';
+            els.nextBtn.disabled = true;
+            els.nextBtn.className = 'px-5 py-2.5 rounded-xl font-semibold text-sm transition-all flex items-center gap-2 bg-slate-800 text-slate-500 cursor-not-allowed';
+            els.nextBtnText.textContent = (state.currentIndex === total - 1) ? 'Ver relatório final' : 'Próxima pergunta →';
+
+            const letters = ['A', 'B', 'C', 'D'];
+            els.optionsContainer.innerHTML = '';
+
+            state.currentShuffledOptions.forEach((optObj, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.dataset.index = idx;
+                btn.className = 'option-card w-full text-left p-4 rounded-xl border border-[#1f2937] bg-[#0b0f19]/80 hover:bg-slate-900 hover:border-indigo-500/60 transition-all flex items-start gap-3.5 group focus:outline-none focus:ring-2 focus:ring-indigo-500/40';
+                btn.innerHTML = `
+                    <span class="option-letter w-7 h-7 rounded-lg bg-[#111827] border border-[#1f2937] text-slate-300 group-hover:border-indigo-500 group-hover:text-indigo-300 font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 transition-colors">
+                        ${letters[idx]}
+                    </span>
+                    <span class="text-sm sm:text-[15px] text-slate-100 leading-snug flex-1">${optObj.text}</span>
+                `;
+                btn.addEventListener('click', () => handleSelectOption(idx));
+                els.optionsContainer.appendChild(btn);
+            });
+        }
+
+        function handleSelectOption(chosenIdx) {
+            if (state.isAnswered) return;
+            state.isAnswered = true;
+
+            const q = state.activeQuestions[state.currentIndex];
+            const chosenObj = state.currentShuffledOptions[chosenIdx];
+            const isCorrect = chosenObj.isCorrect;
+
+            state.history.push({
+                question: q,
+                isCorrect
+            });
+
+            updateTopCounters();
+
+            // Destacar opção correta e opção escolhida
+            const optionBtns = els.optionsContainer.querySelectorAll('.option-card');
+            optionBtns.forEach((btn, idx) => {
+                btn.disabled = true;
+                btn.classList.remove('hover:bg-slate-900', 'hover:border-indigo-500/60');
+                const opt = state.currentShuffledOptions[idx];
+                const letterSpan = btn.querySelector('.option-letter');
+
+                if (opt.isCorrect) {
+                    btn.classList.remove('border-[#1f2937]', 'bg-[#0b0f19]/80');
+                    btn.classList.add('border-emerald-500/70', 'bg-emerald-500/10');
+                    letterSpan.classList.remove('bg-[#111827]', 'border-[#1f2937]', 'text-slate-300');
+                    letterSpan.classList.add('bg-emerald-500', 'border-emerald-400', 'text-[#0b0f19]');
+                    letterSpan.textContent = '✓';
+                } else if (idx === chosenIdx && !isCorrect) {
+                    btn.classList.remove('border-[#1f2937]', 'bg-[#0b0f19]/80');
+                    btn.classList.add('border-rose-500/70', 'bg-rose-500/10');
+                    letterSpan.classList.remove('bg-[#111827]', 'border-[#1f2937]', 'text-slate-300');
+                    letterSpan.classList.add('bg-rose-500', 'border-rose-400', 'text-white');
+                    letterSpan.textContent = '✕';
+                } else {
+                    btn.classList.add('opacity-45');
+                }
+            });
+
+            // Revelar Feedback e Armadilha
+            els.feedbackBox.classList.remove('hidden', 'border-emerald-500/40', 'bg-emerald-950/25', 'border-rose-500/40', 'bg-rose-950/25');
+            els.feedbackIcon.classList.remove('bg-emerald-500/20', 'text-emerald-400', 'bg-rose-500/20', 'text-rose-400');
+
+            if (isCorrect) {
+                els.feedbackBox.classList.add('border-emerald-500/40', 'bg-emerald-950/25');
+                els.feedbackIcon.classList.add('bg-emerald-500/20', 'text-emerald-400');
+                els.feedbackIcon.textContent = '✓';
+                els.feedbackTitle.textContent = 'Correto!';
+                els.feedbackTitle.className = 'font-bold text-sm sm:text-base text-emerald-400';
+            } else {
+                els.feedbackBox.classList.add('border-rose-500/40', 'bg-rose-950/25');
+                els.feedbackIcon.classList.add('bg-rose-500/20', 'text-rose-400');
+                els.feedbackIcon.textContent = '!';
+                els.feedbackTitle.textContent = 'Incorreto — atenção à armadilha!';
+                els.feedbackTitle.className = 'font-bold text-sm sm:text-base text-rose-400';
+            }
+
+            els.feedbackExplanation.innerHTML = q.explanation;
+            els.feedbackTrap.innerHTML = q.trap;
+
+            els.hintStatus.textContent = 'Lê a explicação e prime Enter para avançar.';
+            els.nextBtn.disabled = false;
+            els.nextBtn.className = 'px-5 py-2.5 rounded-xl font-bold text-sm transition-all flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg cursor-pointer';
+        }
+
+        function handleNext() {
+            if (!state.isAnswered) return;
+            if (state.currentIndex < state.activeQuestions.length - 1) {
+                state.currentIndex += 1;
+                renderQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            els.quizView.classList.add('hidden');
+            els.controlsBar.classList.add('hidden');
+            els.resultsView.classList.remove('hidden');
+
+            const total = state.history.length;
+            const correct = state.history.filter(h => h.isCorrect).length;
+            const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+
+            els.headerProgress.textContent = `Concluído (${correct}/${total})`;
+            els.finalPercentage.textContent = `${pct}%`;
+            els.finalFraction.textContent = `${correct}/${total}`;
+
+            if (pct >= 85) {
+                els.resultSubtitle.textContent = 'Excelente domínio do Excel! Estás pronto para enfrentar qualquer folha de cálculo em exame.';
+            } else if (pct >= 65) {
+                els.resultSubtitle.textContent = 'Bom resultado, mas caíste em algumas rasteiras. Revê os itens assinalados a âmbar abaixo.';
+            } else {
+                els.resultSubtitle.textContent = 'Abre o Simulador & Guia Excel no topo para rever a sintaxe e repete as questões que falhaste.';
+            }
+
+            // Checklist "Já sei fazer?" (8 itens exatos)
+            els.checklistSummary.innerHTML = '';
+            CHECKLIST_ITEMS.forEach(item => {
+                const attempts = state.history.filter(h => h.question.topicId === item.topicId);
+                const topicCorrect = attempts.filter(h => h.isCorrect).length;
+                const topicTotal = attempts.length;
+
+                // Verde se acertou todas as questões avaliadas nesse tópico
+                const isMastered = topicTotal > 0 && topicCorrect === topicTotal;
+
+                let badgeHtml = '';
+                let rowClasses = '';
+
+                if (topicTotal === 0) {
+                    badgeHtml = `<span class="text-xs font-mono px-2.5 py-1 rounded-md bg-slate-900 border border-[#1f2937] text-slate-400">Não testado</span>`;
+                    rowClasses = 'border-[#1f2937] bg-[#0b0f19]/60 text-slate-400';
+                } else if (isMastered) {
+                    badgeHtml = `<span class="text-xs font-mono px-2.5 py-1 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/35 font-semibold">✓ ${topicCorrect}/${topicTotal}</span>`;
+                    rowClasses = 'border-emerald-500/45 bg-emerald-950/20 text-white';
+                } else {
+                    badgeHtml = `<span class="text-xs font-mono px-2.5 py-1 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/35 font-semibold">⚠️ ${topicCorrect}/${topicTotal} · Rever</span>`;
+                    rowClasses = 'border-amber-500/45 bg-amber-950/15 text-slate-100';
+                }
+
+                const label = document.createElement('label');
+                label.className = `p-3.5 sm:p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 cursor-pointer transition-all hover:brightness-110 ${rowClasses}`;
+                label.innerHTML = `
+                    <div class="flex items-start sm:items-center gap-3">
+                        <input type="checkbox" ${isMastered ? 'checked' : ''} class="w-4 h-4 mt-0.5 sm:mt-0 rounded accent-emerald-500 bg-[#0b0f19] border-[#1f2937] cursor-pointer shrink-0">
+                        <span class="text-sm font-medium leading-snug">${item.text}</span>
+                    </div>
+                    <div class="self-end sm:self-auto shrink-0">${badgeHtml}</div>
+                `;
+                els.checklistSummary.appendChild(label);
+            });
+
+            // Botão "Repetir apenas as erradas"
+            const missed = state.history.filter(h => !h.isCorrect).map(h => h.question);
+            if (missed.length > 0) {
+                els.retryMissedBtn.classList.remove('hidden');
+                els.retryMissedLabel.textContent = `Repetir apenas as erradas (${missed.length})`;
+                els.retryMissedBtn.onclick = () => startSession(missed);
+            } else {
+                els.retryMissedBtn.classList.add('hidden');
+            }
+        }
+
+        // Eventos dos Filtros de Tópico
+        els.topicFilters.addEventListener('click', (e) => {
+            const btn = e.target.closest('.topic-btn');
+            if (!btn) return;
+
+            state.selectedTopic = btn.dataset.topic;
+
+            els.topicFilters.querySelectorAll('.topic-btn').forEach(b => {
+                b.className = 'topic-btn px-3 py-1.5 rounded-full text-xs font-medium transition-all bg-[#111827] text-slate-300 border border-[#1f2937] hover:border-indigo-500/50 hover:text-white';
+            });
+            btn.className = 'topic-btn active px-3 py-1.5 rounded-full text-xs font-semibold transition-all bg-indigo-600 text-white shadow-sm';
+
+            startSession();
+        });
+
+        // Botão Baralhar
+        els.shuffleToggle.addEventListener('click', () => {
+            state.shuffle = !state.shuffle;
+            if (state.shuffle) {
+                els.shuffleToggle.classList.add('border-indigo-500', 'text-indigo-300', 'bg-indigo-500/15');
+            } else {
+                els.shuffleToggle.classList.remove('border-indigo-500', 'text-indigo-300', 'bg-indigo-500/15');
+            }
+            startSession();
+        });
+
+        // Navegação e Reinício
+        els.nextBtn.addEventListener('click', handleNext);
+        els.restartAllBtn.addEventListener('click', () => startSession());
+
+        // Atalhos de Teclado (A–D ou 1–4 para responder; Enter para avançar; Esc fecha modal)
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !els.excelModal.classList.contains('hidden')) {
+                els.excelModal.classList.add('hidden');
+                return;
+            }
+            if (!els.excelModal.classList.contains('hidden')) return;
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+            if (els.quizView.classList.contains('hidden')) return;
+
+            const key = e.key.toUpperCase();
+            const map = { 'A': 0, '1': 0, 'B': 1, '2': 1, 'C': 2, '3': 2, 'D': 3, '4': 3 };
+
+            if (key in map && !state.isAnswered) {
+                e.preventDefault();
+                handleSelectOption(map[key]);
+            } else if (e.key === 'Enter' && state.isAnswered) {
+                e.preventDefault();
+                handleNext();
+            }
+        });
+
+        // Inicialização
+        window.addEventListener('DOMContentLoaded', () => {
+            renderSyntaxGuide('index_match');
+            renderPivotSimulator('Todas');
+            startSession();
+        });
+    </script>
+</body>
+</html>```
