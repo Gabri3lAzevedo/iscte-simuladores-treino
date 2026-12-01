@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="pt-PT" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diagnóstico CRISP-DM — Módulo 2</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tipografia Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        canvas: '#0d1117',
+                        surface: '#161b22',
+                        surfaceHover: '#1f242c',
+                        borderCrisp: '#30363d',
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.25s ease-out forwards',
+                        'slide-up': 'slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideUp: {
+                            '0%': { opacity: '0', transform: 'translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-[#0d1117] text-[#e6edf3] min-h-screen flex flex-col antialiased selection:bg-[#6366f1]/30 selection:text-indigo-200">
+
+    <!-- Cabeçalho Fixo -->
+    <header class="border-b border-[#30363d] bg-[#161b22]/90 backdrop-blur-md sticky top-0 z-20">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-[#6366f1]/15 border border-[#6366f1]/40 flex items-center justify-center text-[#6366f1] font-mono font-bold text-sm shadow-inner">
+                    M2
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-tight">
+                        Diagnóstico CRISP-DM — <span class="text-[#6366f1]">Módulo 2</span>
+                    </h1>
+                    <p class="text-xs text-[#8b949e]">Teste Desafiador de Escolha Múltipla • Módulo 2: CRISP-DM</p>
+                </div>
+            </div>
+
+            <!-- Indicadores ao Vivo: Série e Acertos -->
+            <div class="flex items-center gap-2 sm:gap-3 text-xs sm:text-sm">
+                <div id="streak-badge" class="px-2.5 py-1.5 rounded-lg bg-[#0d1117] border border-[#30363d] text-[#8b949e] font-medium flex items-center gap-1.5 transition-all">
+                    <span>🔥</span>
+                    <span>Série: <strong id="streak-count" class="text-white">0</strong></span>
+                </div>
+                <div class="px-3 py-1.5 rounded-lg bg-[#0d1117] border border-[#30363d] text-[#8b949e] font-medium flex items-center gap-1.5">
+                    <span>🎯</span>
+                    <span>Acertos: <strong id="score-count" class="text-[#10b981]">0</strong> <span class="text-[#6e7681]">/</span> <span id="answered-total" class="text-[#e6edf3]">0</span></span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col justify-between">
+
+        <!-- Barra de Filtros por Tópico e Controlo de Baralhar -->
+        <section id="controls-bar" class="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="flex flex-wrap gap-1.5" id="topic-filters" role="group" aria-label="Filtrar questões por tópico">
+                <button type="button" data-topic="all" class="topic-btn active px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-[#6366f1] text-white shadow-sm">
+                    Todas (12)
+                </button>
+                <button type="button" data-topic="fases" class="topic-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-[#161b22] text-[#8b949e] border border-[#30363d] hover:border-[#6366f1]/50 hover:text-white">
+                    1. Seis Fases &amp; Ordem (4)
+                </button>
+                <button type="button" data-topic="preparacao" class="topic-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-[#161b22] text-[#8b949e] border border-[#30363d] hover:border-[#6366f1]/50 hover:text-white">
+                    2. Preparação de Dados (4)
+                </button>
+                <button type="button" data-topic="avaliacao" class="topic-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-[#161b22] text-[#8b949e] border border-[#30363d] hover:border-[#6366f1]/50 hover:text-white">
+                    3. Avaliação &amp; Aprovação (4)
+                </button>
+            </div>
+
+            <div class="flex items-center gap-2 self-start md:self-auto">
+                <button type="button" id="shuffle-toggle" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#161b22] text-[#8b949e] border border-[#30363d] hover:border-[#6366f1]/50 hover:text-white transition-all flex items-center gap-1.5" title="Alternar ordem aleatória das perguntas">
+                    <span>🔀</span>
+                    <span id="shuffle-label">Baralhar: Off</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Vista do Teste Interativo -->
+        <section id="quiz-view" class="animate-fade-in">
+            <!-- Progresso -->
+            <div class="mb-5">
+                <div class="flex items-center justify-between text-xs text-[#8b949e] mb-2">
+                    <span id="question-counter" class="font-semibold text-[#e6edf3]">Pergunta 1 de 12</span>
+                    <span id="topic-tag" class="px-2.5 py-0.5 rounded-md bg-[#6366f1]/15 text-indigo-300 border border-[#6366f1]/30 font-medium">
+                        1. Seis Fases &amp; Ordem
+                    </span>
+                </div>
+                <div class="w-full h-2 bg-[#161b22] rounded-full overflow-hidden border border-[#30363d]">
+                    <div id="progress-bar" class="h-full bg-[#6366f1] rounded-full transition-all duration-300" style="width: 8.33%"></div>
+                </div>
+            </div>
+
+            <!-- Cartão da Pergunta -->
+            <article class="bg-[#161b22] border border-[#30363d] rounded-2xl p-5 sm:p-7 shadow-2xl">
+                <!-- Metadados da Pergunta -->
+                <div class="flex items-center justify-between gap-2 mb-4">
+                    <span id="difficulty-badge" class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-md bg-amber-500/10 text-amber-300 border border-amber-500/25">
+                        ⚡ Rasteira de Exame
+                    </span>
+                    <span class="text-xs text-[#8b949e] hidden sm:inline">
+                        Atalhos: <kbd class="px-1.5 py-0.5 bg-[#0d1117] border border-[#30363d] rounded text-[#e6edf3] font-mono">A</kbd>–<kbd class="px-1.5 py-0.5 bg-[#0d1117] border border-[#30363d] rounded text-[#e6edf3] font-mono">D</kbd> ou <kbd class="px-1.5 py-0.5 bg-[#0d1117] border border-[#30363d] rounded text-[#e6edf3] font-mono">1</kbd>–<kbd class="px-1.5 py-0.5 bg-[#0d1117] border border-[#30363d] rounded text-[#e6edf3] font-mono">4</kbd>
+                    </span>
+                </div>
+
+                <!-- Enunciado -->
+                <div id="question-text" class="text-base sm:text-lg font-semibold text-white leading-relaxed mb-4">
+                    <!-- Injetado via JavaScript -->
+                </div>
+
+                <!-- Bloco Técnico / Cenário Opcional -->
+                <pre id="question-code-block" class="hidden mb-5 p-4 rounded-xl bg-[#0d1117] border border-[#30363d] font-mono text-xs sm:text-sm text-[#e6edf3] whitespace-pre-wrap overflow-x-auto leading-relaxed"></pre>
+
+                <!-- Opções de Escolha Múltipla (A, B, C, D) -->
+                <div id="options-container" class="space-y-3" role="radiogroup" aria-label="Opções de resposta">
+                    <!-- Botões gerados via JavaScript -->
+                </div>
+
+                <!-- Caixa de Explicação & Rasteira de Exame -->
+                <div id="feedback-box" class="hidden mt-6 p-4 sm:p-5 rounded-xl border animate-slide-up">
+                    <div class="flex items-start gap-3.5">
+                        <div id="feedback-icon" class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 font-bold text-sm mt-0.5">
+                            ✓
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex flex-wrap items-center gap-2 mb-1">
+                                <h3 id="feedback-title" class="font-bold text-sm sm:text-base">
+                                    Resposta Correta!
+                                </h3>
+                                <span class="text-[11px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-[#0d1117] border border-[#30363d] text-[#8b949e]">
+                                    Explicação &amp; Rasteira de Exame
+                                </span>
+                            </div>
+                            <p id="feedback-explanation" class="text-xs sm:text-sm leading-relaxed text-[#c9d1d9] mt-1.5">
+                                <!-- Explicação detalhada via JS -->
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Rodapé do Cartão -->
+                <div class="mt-6 pt-4 border-t border-[#30363d] flex items-center justify-between gap-3">
+                    <span id="hint-status" class="text-xs text-[#8b949e]">
+                        Seleciona uma opção para validar a resposta.
+                    </span>
+                    <button type="button" id="next-btn" disabled class="px-5 py-2.5 rounded-xl font-semibold text-sm transition-all flex items-center gap-2 bg-[#21262d] text-[#6e7681] cursor-not-allowed">
+                        <span id="next-btn-text">Próxima Pergunta</span>
+                        <span>→</span>
+                    </button>
+                </div>
+            </article>
+        </section>
+
+        <!-- Vista de Resultados Finais e Checklist "Já sei fazer?" -->
+        <section id="results-view" class="hidden animate-slide-up space-y-6">
+            <div class="bg-[#161b22] border border-[#30363d] rounded-2xl p-6 sm:p-8 shadow-2xl">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#30363d]">
+                    <div>
+                        <span class="text-xs font-mono font-semibold uppercase tracking-wider text-[#6366f1]">Módulo 2 • CRISP-DM</span>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">Diagnóstico Concluído</h2>
+                        <p id="result-subtitle" class="text-sm text-[#8b949e] mt-1">Verifica abaixo o estado automático da tua checklist de estudo.</p>
+                    </div>
+                    <div class="flex items-center gap-4 bg-[#0d1117] px-5 py-3.5 rounded-2xl border border-[#30363d] self-start sm:self-auto">
+                        <div class="text-center">
+                            <div id="final-percentage" class="text-2xl sm:text-3xl font-extrabold text-[#6366f1]">0%</div>
+                            <div class="text-[11px] uppercase tracking-wider text-[#8b949e] font-semibold">Nota Global</div>
+                        </div>
+                        <div class="h-9 w-px bg-[#30363d]"></div>
+                        <div class="text-center">
+                            <div id="final-fraction" class="text-lg sm:text-xl font-bold text-white">0/12</div>
+                            <div class="text-[11px] uppercase tracking-wider text-[#8b949e] font-semibold">Acertos</div>
+                        </div>
+                        <div class="h-9 w-px bg-[#30363d]"></div>
+                        <div class="text-center">
+                            <div id="final-best-streak" class="text-lg sm:text-xl font-bold text-amber-400">0</div>
+                            <div class="text-[11px] uppercase tracking-wider text-[#8b949e] font-semibold">Melhor Série</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Checklist Interativa Espelhada das Notas do Utilizador -->
+                <div class="mt-6">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                            <span>Já sei fazer?</span>
+                        </h3>
+                        <span class="text-xs text-[#8b949e]">Critério de domínio: ≥ 75% por tópico</span>
+                    </div>
+                    <div id="checklist-summary" class="space-y-3">
+                        <!-- Itens da checklist gerados via JS -->
+                    </div>
+                </div>
+
+                <!-- Botões de Ação Pós-Diagnóstico -->
+                <div class="mt-7 pt-5 border-t border-[#30363d] flex flex-wrap items-center gap-3">
+                    <button type="button" id="retry-missed-btn" class="hidden px-4 py-2.5 rounded-xl bg-[#f43f5e]/15 hover:bg-[#f43f5e]/25 text-rose-300 border border-[#f43f5e]/40 font-semibold text-sm transition-all flex items-center gap-2">
+                        <span>🎯</span>
+                        <span id="retry-missed-label">Repetir apenas as erradas (0)</span>
+                    </button>
+                    <button type="button" id="restart-all-btn" class="px-5 py-2.5 rounded-xl bg-[#6366f1] hover:bg-indigo-500 text-white font-semibold text-sm transition-all shadow-lg flex items-center gap-2">
+                        <span>↻</span>
+                        <span>Recomeçar Tudo</span>
+                    </button>
+                    <button type="button" id="toggle-review-btn" class="px-4 py-2.5 rounded-xl bg-[#0d1117] hover:bg-[#1f242c] text-[#e6edf3] border border-[#30363d] font-medium text-sm transition-all ml-auto">
+                        Ver Revisão das Respostas
+                    </button>
+                </div>
+            </div>
+
+            <!-- Lista de Revisão Detalhada (Oculta inicialmente) -->
+            <div id="review-list" class="hidden space-y-3">
+                <!-- Preenchido via JS -->
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="max-w-4xl w-full mx-auto px-4 sm:px-6 py-4 text-center text-xs text-[#6e7681]">
+        Navegação rápida: teclas <span class="text-[#8b949e] font-mono">A, B, C, D</span> ou <span class="text-[#8b949e] font-mono">1–4</span> para responder • <span class="text-[#8b949e] font-mono">Enter</span> ou <span class="text-[#8b949e] font-mono">Espaço</span> para avançar.
+    </footer>
+
+    <script>
+        /**
+         * Banco de 12 Perguntas Desafiadoras (4 por cada item da checklist do Módulo 2: CRISP-DM)
+         * Idioma: Português de Portugal (pt-PT)
+         */
+        const QUESTIONS_DB = [
+            // =========================================================================
+            // TÓPICO 1: "Digo as seis fases por ordem, de memória." (4 questões)
+            // =========================================================================
+            {
+                id: 1,
+                topic: 'fases',
+                topicLabel: '1. Seis Fases & Ordem',
+                difficulty: 'Memória & Sequência Exata',
+                question: 'Qual é a sequência cronológica exata das <strong>seis fases</strong> da metodologia CRISP-DM, desde o arranque do projeto até à entrada em produção?',
+                code: null,
+                options: [
+                    'Compreensão dos Dados → Compreensão do Negócio → Preparação dos Dados → Modelação → Avaliação → Implementação',
+                    'Compreensão do Negócio → Compreensão dos Dados → Preparação dos Dados → Modelação → Avaliação → Implementação',
+                    'Compreensão do Negócio → Preparação dos Dados → Compreensão dos Dados → Avaliação → Modelação → Implementação',
+                    'Compreensão do Negócio → Compreensão dos Dados → Modelação → Preparação dos Dados → Avaliação → Implementação'
+                ],
+                correctIndex: 1,
+                explanation: 'A ordem oficial do CRISP-DM começa sempre pelo problema e não pelos dados: <strong>1. Compreensão do Negócio</strong> (Business Understanding) → <strong>2. Compreensão dos Dados</strong> (Data Understanding) → <strong>3. Preparação dos Dados</strong> (Data Preparation) → <strong>4. Modelação</strong> (Modeling) → <strong>5. Avaliação</strong> (Evaluation) → <strong>6. Implementação</strong> (Deployment).'
+            },
+            {
+                id: 2,
+                topic: 'fases',
+                topicLabel: '1. Seis Fases & Ordem',
+                difficulty: 'Rasteira de Exame',
+                question: 'O CRISP-DM não é um modelo em cascata rígido, possuindo setas bidirecionais e ciclos de retorno entre fases específicas. Quando uma equipa conclui um modelo preditivo e percebe que os KPIs definidos inicialmente não refletem o real impacto financeiro da operação, que transição formal ocorre no diagrama CRISP-DM?',
+                code: null,
+                options: [
+                    'Implementação → Compreensão dos Dados',
+                    'Modelação → Compreensão do Negócio',
+                    'Avaliação → Compreensão do Negócio',
+                    'Preparação dos Dados → Avaliação'
+                ],
+                correctIndex: 2,
+                explanation: 'No ciclo oficial do CRISP-DM, existe uma seta direta de retorno da <strong>5. Avaliação</strong> para a <strong>1. Compreensão do Negócio</strong>. É precisamente na fase de Avaliação que se confrontam os resultados do modelo com os objetivos de negócio; se os critérios de sucesso tiverem sido mal definidos, regressa-se à primeira fase para redefinir o problema antes de voltar a iterar.'
+            },
+            {
+                id: 3,
+                topic: 'fases',
+                topicLabel: '1. Seis Fases & Ordem',
+                difficulty: 'Fronteira entre Fases',
+                question: 'Uma equipa de ciência de dados acaba de extrair um ficheiro histórico de vendas e está a executar estatísticas descritivas, histogramas de distribuição e matrizes de correlação apenas para <strong>descobrir</strong> que 14% dos registos têm valores omissos e existem outliers extremos — sem ainda alterar uma única linha da tabela. Em que fase do CRISP-DM se encontra?',
+                code: null,
+                options: [
+                    'Compreensão do Negócio',
+                    'Compreensão dos Dados',
+                    'Preparação dos Dados',
+                    'Avaliação'
+                ],
+                correctIndex: 1,
+                explanation: '<strong>Compreensão dos Dados (Fase 2):</strong> O objetivo desta fase é recolher os dados iniciais, explorá-los (EDA) e <strong>diagnosticar</strong> problemas de qualidade. A fronteira clássica de exame é simples: <em>descobrir e documentar</em> anomalias pertence à <strong>Compreensão dos Dados</strong>; <em>corrigir, imputar ou remover</em> essas anomalias pertence à <strong>Preparação dos Dados</strong>.'
+            },
+            {
+                id: 4,
+                topic: 'fases',
+                topicLabel: '1. Seis Fases & Ordem',
+                difficulty: 'Rasteira de Exame',
+                question: 'Muitos alunos confundem a validação técnica feita durante a <strong>Modelação (Fase 4)</strong> com a fase de <strong>Avaliação (Fase 5)</strong>. Qual das seguintes atividades distingue exclusivamente a <strong>Fase 5 (Avaliação)</strong>?',
+                code: null,
+                options: [
+                    'Ajustar hiperparâmetros de uma Random Forest usando validação cruzada (k-fold cross-validation).',
+                    'Comparar o RMSE e o F1-Score entre três algoritmos candidatos num conjunto de validação.',
+                    'Rever todo o processo executado, verificar se o modelo cumpre os critérios de sucesso do negócio definidos na Fase 1 e decidir se avança para produção.',
+                    'Dividir o conjunto de dados em 80% para treino e 20% para teste.'
+                ],
+                correctIndex: 2,
+                explanation: 'Na <strong>Modelação (Fase 4)</strong> avalia-se o desempenho <em>técnico</em> do modelo (métricas como RMSE, F1-Score, tuning de hiperparâmetros). Já a <strong>Avaliação (Fase 5)</strong> adota uma perspetiva holística e de <em>negócio</em>: audita se algum fator importante foi ignorado, valida o alinhamento com os objetivos da Compreensão do Negócio e toma a decisão executiva de avançar ou não para a <strong>Implementação</strong>.'
+            },
+
+            // =========================================================================
+            // TÓPICO 2: "Sei em que fase cai limpar dados, criar variáveis e juntar fontes." (4 questões)
+            // =========================================================================
+            {
+                id: 5,
+                topic: 'preparacao',
+                topicLabel: '2. Preparação de Dados',
+                difficulty: 'Conceito Central',
+                question: 'Durante um projeto de risco de crédito, um analista executa sequencialmente as três tarefas abaixo. Em que fase do CRISP-DM recaem <strong>todas</strong> estas tarefas?',
+                code: `1) Eliminar registos duplicados de clientes e imputar medianas nos campos vazios (Limpar dados)\n2) Cruzar (JOIN) a tabela relacional de contratos com os logs JSON da app móvel (Juntar fontes)\n3) Calcular a nova coluna "racio_divida_rendimento" a partir do salário e prestações (Criar variáveis)`,
+                options: [
+                    'Compreensão dos Dados, Preparação dos Dados e Modelação, respetivamente.',
+                    'Todas pertencem à fase de Preparação dos Dados (Data Preparation).',
+                    'Limpar e juntar pertencem à Compreensão dos Dados; criar variáveis pertence à Modelação.',
+                    'Todas pertencem à fase de Modelação, pois alteram a matriz de entrada do algoritmo.'
+                ],
+                correctIndex: 1,
+                explanation: '<strong>Todas pertencem à Preparação dos Dados (Fase 3):</strong> Esta fase engloba cinco subtarefas oficiais no CRISP-DM: selecionar dados, <strong>limpar dados</strong> (<em>Clean Data</em>), <strong>construir/criar variáveis</strong> (<em>Construct Data / Feature Engineering</em>), <strong>integrar/juntar fontes</strong> (<em>Integrate Data</em>) e formatar dados. É tipicamente a fase que consome 60% a 80% do tempo de um projeto.'
+            },
+            {
+                id: 6,
+                topic: 'preparacao',
+                topicLabel: '2. Preparação de Dados',
+                difficulty: 'Rasteira de Exame',
+                question: 'Para preparar o treino de uma Rede Neuronal, a equipa aplica <em>One-Hot Encoding</em> às variáveis categóricas, cria variáveis de atraso temporal (<code>vendas_lag_7d</code>) e normaliza todas as colunas numéricas para o intervalo <code>[0, 1]</code>. Em que fase do CRISP-DM ocorrem estas transformações?',
+                code: null,
+                options: [
+                    'Modelação, porque são exigências matemáticas específicas do algoritmo escolhido.',
+                    'Compreensão dos Dados, porque ajudam a visualizar a escala das variáveis.',
+                    'Preparação dos Dados, nas tarefas de construção e formatação de dados para modelação.',
+                    'Implementação, para garantir que o pipeline funciona em tempo real.'
+                ],
+                correctIndex: 2,
+                explanation: '<strong>Preparação dos Dados:</strong> Criar <em>lag features</em> é <strong>construção de dados</strong> e aplicar <em>One-Hot Encoding</em> ou normalização/escalonamento é <strong>formatação de dados</strong> (<em>Format Data</em>). Mesmo quando uma transformação é motivada pelas restrições de um algoritmo específico, a sua execução pertence à Fase 3.'
+            },
+            {
+                id: 7,
+                topic: 'preparacao',
+                topicLabel: '2. Preparação de Dados',
+                difficulty: 'Atenção ao Detalhe',
+                question: 'Uma cadeia de retalho decide enriquecer a sua tabela interna de faturação diária com dados meteorológicos externos (temperatura e precipitação por distrito) e padronizar todas as datas que vinham misturadas entre <code>DD/MM/YYYY</code> e <code>YYYY-MM-DD</code>. Onde se enquadram estas operações?',
+                code: null,
+                options: [
+                    'Compreensão dos Dados (recolha inicial de dados externos).',
+                    'Preparação dos Dados (integração de múltiplas fontes e formatação sintática).',
+                    'Compreensão do Negócio (definição dos recursos externos necessários).',
+                    'Avaliação (validação da consistência temporal dos resultados).'
+                ],
+                correctIndex: 1,
+                explanation: 'Juntar tabelas internas com fontes externas através de chaves comuns (data + distrito) corresponde à subtarefa <strong>Integrar Dados</strong>, e uniformizar o formato das datas sem alterar o seu significado corresponde a <strong>Formatar Dados</strong> — ambas dentro da <strong>Preparação dos Dados (Fase 3)</strong>.'
+            },
+            {
+                id: 8,
+                topic: 'preparacao',
+                topicLabel: '2. Preparação de Dados',
+                difficulty: 'Dinâmica Iterativa',
+                question: 'No diagrama oficial do CRISP-DM, existe um ciclo bidirecional intenso entre <strong>Preparação dos Dados</strong> e <strong>Modelação</strong>. Qual cenário prático ilustra melhor a necessidade de recuar da Modelação para a Preparação dos Dados?',
+                code: null,
+                options: [
+                    'O cliente decidiu cancelar o projeto porque o orçamento anual foi cortado.',
+                    'Depois de testar uma Árvore de Decisão, a equipa decide experimentar um modelo KNN ou SVM e percebe que precisa de regressar atrás para escalar as variáveis e tratar valores omissos.',
+                    'O modelo já está em produção há 6 meses e sofreu degradação de desempenho (data drift).',
+                    'A equipa ainda não sabe qual é o problema de negócio que a administração pretende resolver.'
+                ],
+                correctIndex: 1,
+                explanation: 'Diferentes famílias de algoritmos exigem diferentes estruturas de entrada: uma Árvore de Decisão lida naturalmente com escalas distintas, mas um <strong>KNN ou SVM</strong> exige que todas as variáveis estejam normalizadas/padronizadas. Assim, ao iterar na <strong>Modelação</strong>, recua-se frequentemente à <strong>Preparação dos Dados</strong> para ajustar o dataset.'
+            },
+
+            // =========================================================================
+            // TÓPICO 3: "Sei explicar porque é que uma boa precisão não chega para aprovar um modelo." (4 questões)
+            // =========================================================================
+            {
+                id: 9,
+                topic: 'avaliacao',
+                topicLabel: '3. Avaliação & Aprovação',
+                difficulty: 'Paradoxo da Exatidão',
+                question: 'Um modelo de deteção de fraude bancária apresenta <strong>99,4% de exatidão (accuracy)</strong> num conjunto de teste com 100.000 transações, onde apenas 600 são fraudulentas (0,6%). Ao inspecionar a matriz de confusão na fase de <strong>Avaliação</strong>, descobre-se que o modelo classifica <em>todas</em> as transações como "legítimas". Porque é que o modelo deve ser reprovado?',
+                code: `Total de transações: 100.000 (99.400 Legítimas | 600 Fraudes)\nPrevisão do modelo:   100.000 Legítimas | 0 Fraudes detetadas\nAccuracy global:       99.400 / 100.000 = 99,4%  |  Recall (Fraude): 0%`,
+                options: [
+                    'Porque 99,4% ainda está abaixo do limiar mínimo de 99,9% exigido pelo CRISP-DM.',
+                    'Porque em classes fortemente desequilibradas, uma exatidão global elevada mascara a incapacidade total (0% de recall) de detetar a classe minoritária que constitui o objetivo de negócio.',
+                    'Porque o modelo sofreu de underfitting na classe maioritária.',
+                    'Porque a accuracy só pode ser calculada na fase de Implementação e nunca na Avaliação.'
+                ],
+                correctIndex: 1,
+                explanation: 'Este é o clássico <strong>Paradoxo da Exatidão (Accuracy Paradox)</strong>: num problema desequilibrado (99,4% vs 0,6%), um modelo trivial que diz sempre "não há fraude" atinge 99,4% de acertos globais, mas falha 100% do objetivo de negócio (travar fraudes). Por isso, uma boa precisão/exatidão isolada nunca basta sem analisar métricas alinhadas ao problema (como <em>Recall</em>, <em>Precision-Recall AUC</em> e custo financeiro).'
+            },
+            {
+                id: 10,
+                topic: 'avaliacao',
+                topicLabel: '3. Avaliação & Aprovação',
+                difficulty: 'Custos Assimétricos & Leakage',
+                question: 'Um modelo de triagem hospitalar alcança 96% de precisão global, mas na fase de <strong>Avaliação</strong> verifica-se que: (1) os 4% de erro correspondem quase todos a Falsos Negativos em doentes críticos e (2) uma das variáveis mais importantes do modelo só é registada no sistema <em>depois</em> da alta médica. Que duas falhas invalidam a aprovação deste modelo?',
+                code: null,
+                options: [
+                    'Overfitting nos dados de treino e falta de normalização Min-Max.',
+                    'Ignorar custos assimétricos dos erros (Falsos Negativos fatais) e presença de Data Leakage (fuga de informação futura indisponível no momento da previsão).',
+                    'Escolha incorreta da linguagem de programação e excesso de colunas na tabela SQL.',
+                    'Falta de documentação na fase de Implementação e ausência de gráficos exploratórios.'
+                ],
+                correctIndex: 1,
+                explanation: 'Na <strong>Avaliação</strong> verifica-se a aplicabilidade real no terreno: primeiro, os erros têm <strong>custos assimétricos</strong> (um falso negativo num doente grave é inaceitável face a um falso positivo); segundo, usar uma variável gerada após o evento configura <strong>Data Leakage</strong>, tornando o modelo inutilizável em produção quando tiver de prever antes da alta.'
+            },
+            {
+                id: 11,
+                topic: 'avaliacao',
+                topicLabel: '3. Avaliação & Aprovação',
+                difficulty: 'Ética, RGPD & Operação',
+                question: 'Uma instituição financeira desenvolveu um modelo de concessão de crédito automático com excelentes métricas preditivas em laboratório. Contudo, na <strong>Avaliação</strong> antes da Implementação, o comité rejeita a sua aprovação. Qual dos seguintes motivos justifica tecnicamente e legalmente essa rejeição?',
+                code: null,
+                options: [
+                    'O modelo utiliza variáveis proxy (como o código postal) que introduzem discriminação indireta, não permite explicabilidade exigida pelo RGPD e demora 3 segundos por pedido face a um SLA de 100 ms.',
+                    'O modelo demorou mais de 2 horas a ser treinado na máquina dos cientistas de dados.',
+                    'O modelo utiliza uma Random Forest em vez de uma Regressão Linear simples.',
+                    'O modelo obteve exatamente a mesma precisão no conjunto de validação e no conjunto de teste.'
+                ],
+                correctIndex: 0,
+                explanation: 'Aprovar um modelo para <strong>Implementação</strong> exige cumprir requisitos <strong>éticos, legais e operacionais</strong>: evitar enviesamento discriminatório, garantir direito à explicação (RGPD / AI Act) e respeitar restrições de latência/infraestrutura em produção. Um modelo "caixa-negra" discriminatório ou demasiado lento é reprovado mesmo com métricas estatísticas excelentes.'
+            },
+            {
+                id: 12,
+                topic: 'avaliacao',
+                topicLabel: '3. Avaliação & Aprovação',
+                difficulty: 'Decisão Executiva',
+                question: 'No final da fase de <strong>Avaliação</strong> do CRISP-DM, após rever os resultados técnicos, os critérios de sucesso do negócio e os riscos éticos/operacionais, quais são as <strong>três decisões formais possíveis</strong> que a equipa e os stakeholders podem tomar?',
+                code: null,
+                options: [
+                    '1) Apagar os dados brutos; 2) Publicar um artigo académico; 3) Comprar novos servidores.',
+                    '1) Avançar para a Implementação; 2) Iterar regressando a fases anteriores (ex: Compreensão do Negócio ou Preparação dos Dados); 3) Cancelar/encerrar o projeto se for inviável.',
+                    '1) Mudar sempre para Deep Learning; 2) Aumentar o tamanho do treino; 3) Ignorar os critérios de negócio.',
+                    '1) Recomeçar pela Preparação dos Dados; 2) Saltar a Implementação; 3) Arquivar o código sem relatório.'
+                ],
+                correctIndex: 1,
+                explanation: 'A etapa final da <strong>Avaliação</strong> (<em>Determine Next Steps</em>) culmina exatamente numa de três decisões executivas: <strong>(1) Aprovar e avançar para a Implementação</strong>; <strong>(2) Iterar novamente</strong> (voltando à Compreensão do Negócio, Compreensão dos Dados ou Preparação dos Dados para corrigir lacunas); ou <strong>(3) Terminar o projeto</strong> caso se conclua que os dados não permitem atingir os objetivos de forma viável.'
+            }
+        ];
+
+        // Os 3 itens exatos da checklist "Já sei fazer?" do Módulo 2
+        const CHECKLIST_ITEMS = [
+            {
+                topic: 'fases',
+                text: 'Digo as seis fases por ordem, de memória.'
+            },
+            {
+                topic: 'preparacao',
+                text: 'Sei em que fase cai limpar dados, criar variáveis e juntar fontes.'
+            },
+            {
+                topic: 'avaliacao',
+                text: 'Sei explicar porque é que uma boa precisão não chega para aprovar um modelo.'
+            }
+        ];
+
+        // Estado da Aplicação
+        const state = {
+            selectedTopic: 'all',
+            shuffle: false,
+            activeQuestions: [],
+            currentIndex: 0,
+            selectedOptionIndex: null,
+            isAnswered: false,
+            streak: 0,
+            bestStreak: 0,
+            history: [] // { question, chosenIndex, isCorrect }
+        };
+
+        // Referências DOM
+        const els = {
+            streakCount: document.getElementById('streak-count'),
+            streakBadge: document.getElementById('streak-badge'),
+            scoreCount: document.getElementById('score-count'),
+            answeredTotal: document.getElementById('answered-total'),
+            topicFilters: document.getElementById('topic-filters'),
+            shuffleToggle: document.getElementById('shuffle-toggle'),
+            shuffleLabel: document.getElementById('shuffle-label'),
+            controlsBar: document.getElementById('controls-bar'),
+            quizView: document.getElementById('quiz-view'),
+            resultsView: document.getElementById('results-view'),
+            questionCounter: document.getElementById('question-counter'),
+            topicTag: document.getElementById('topic-tag'),
+            progressBar: document.getElementById('progress-bar'),
+            difficultyBadge: document.getElementById('difficulty-badge'),
+            questionText: document.getElementById('question-text'),
+            questionCodeBlock: document.getElementById('question-code-block'),
+            optionsContainer: document.getElementById('options-container'),
+            feedbackBox: document.getElementById('feedback-box'),
+            feedbackIcon: document.getElementById('feedback-icon'),
+            feedbackTitle: document.getElementById('feedback-title'),
+            feedbackExplanation: document.getElementById('feedback-explanation'),
+            hintStatus: document.getElementById('hint-status'),
+            nextBtn: document.getElementById('next-btn'),
+            nextBtnText: document.getElementById('next-btn-text'),
+            // Resultados
+            finalPercentage: document.getElementById('final-percentage'),
+            finalFraction: document.getElementById('final-fraction'),
+            finalBestStreak: document.getElementById('final-best-streak'),
+            resultSubtitle: document.getElementById('result-subtitle'),
+            checklistSummary: document.getElementById('checklist-summary'),
+            retryMissedBtn: document.getElementById('retry-missed-btn'),
+            retryMissedLabel: document.getElementById('retry-missed-label'),
+            restartAllBtn: document.getElementById('restart-all-btn'),
+            toggleReviewBtn: document.getElementById('toggle-review-btn'),
+            reviewList: document.getElementById('review-list')
+        };
+
+        // Baralhar array (Fisher-Yates)
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        // Iniciar ou reiniciar sessão
+        function startSession(customQuestions = null) {
+            let pool;
+            if (customQuestions) {
+                pool = customQuestions;
+            } else if (state.selectedTopic === 'all') {
+                pool = [...QUESTIONS_DB];
+            } else {
+                pool = QUESTIONS_DB.filter(q => q.topic === state.selectedTopic);
+            }
+
+            if (state.shuffle) {
+                pool = shuffleArray(pool);
+            }
+
+            state.activeQuestions = pool;
+            state.currentIndex = 0;
+            state.selectedOptionIndex = null;
+            state.isAnswered = false;
+            state.streak = 0;
+            state.bestStreak = 0;
+            state.history = [];
+
+            els.resultsView.classList.add('hidden');
+            els.reviewList.classList.add('hidden');
+            els.toggleReviewBtn.textContent = 'Ver Revisão das Respostas';
+            els.quizView.classList.remove('hidden');
+            els.controlsBar.classList.remove('hidden');
+
+            updateTopCounters();
+            renderQuestion();
+        }
+
+        // Atualizar placar superior
+        function updateTopCounters() {
+            const correctCount = state.history.filter(h => h.isCorrect).length;
+            els.scoreCount.textContent = correctCount;
+            els.answeredTotal.textContent = state.history.length;
+            els.streakCount.textContent = state.streak;
+
+            if (state.streak >= 3) {
+                els.streakBadge.classList.remove('border-[#30363d]', 'text-[#8b949e]');
+                els.streakBadge.classList.add('border-amber-500/50', 'bg-amber-500/10', 'text-amber-300');
+            } else {
+                els.streakBadge.classList.add('border-[#30363d]', 'text-[#8b949e]');
+                els.streakBadge.classList.remove('border-amber-500/50', 'bg-amber-500/10', 'text-amber-300');
+            }
+        }
+
+        // Renderizar pergunta atual
+        function renderQuestion() {
+            const q = state.activeQuestions[state.currentIndex];
+            const total = state.activeQuestions.length;
+            state.selectedOptionIndex = null;
+            state.isAnswered = false;
+
+            els.questionCounter.textContent = `Pergunta ${state.currentIndex + 1} de ${total}`;
+            els.topicTag.textContent = q.topicLabel;
+            const pct = ((state.currentIndex + 1) / total) * 100;
+            els.progressBar.style.width = `${pct}%`;
+
+            els.difficultyBadge.textContent = `⚡ ${q.difficulty}`;
+            els.questionText.innerHTML = q.question;
+
+            if (q.code) {
+                els.questionCodeBlock.textContent = q.code;
+                els.questionCodeBlock.classList.remove('hidden');
+            } else {
+                els.questionCodeBlock.classList.add('hidden');
+            }
+
+            els.feedbackBox.classList.add('hidden');
+            els.hintStatus.textContent = 'Seleciona uma opção para validar a resposta.';
+            els.nextBtn.disabled = true;
+            els.nextBtn.className = 'px-5 py-2.5 rounded-xl font-semibold text-sm transition-all flex items-center gap-2 bg-[#21262d] text-[#6e7681] cursor-not-allowed';
+            els.nextBtnText.textContent = (state.currentIndex === total - 1) ? 'Concluir Diagnóstico' : 'Próxima Pergunta';
+
+            const letters = ['A', 'B', 'C', 'D'];
+            els.optionsContainer.innerHTML = '';
+
+            q.options.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.dataset.index = idx;
+                btn.className = 'option-card w-full text-left p-4 rounded-xl border border-[#30363d] bg-[#0d1117]/80 hover:bg-[#1f242c] hover:border-[#6366f1]/60 transition-all flex items-start gap-3.5 group focus:outline-none focus:ring-2 focus:ring-[#6366f1]/50';
+                btn.innerHTML = `
+                    <span class="option-letter w-7 h-7 rounded-lg bg-[#161b22] border border-[#30363d] text-[#8b949e] group-hover:border-[#6366f1] group-hover:text-white font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 transition-colors">
+                        ${letters[idx]}
+                    </span>
+                    <span class="text-sm sm:text-base text-[#e6edf3] leading-snug flex-1">${optText}</span>
+                `;
+                btn.addEventListener('click', () => handleSelectOption(idx));
+                els.optionsContainer.appendChild(btn);
+            });
+        }
+
+        // Validar resposta selecionada
+        function handleSelectOption(chosenIdx) {
+            if (state.isAnswered) return;
+            state.isAnswered = true;
+            state.selectedOptionIndex = chosenIdx;
+
+            const q = state.activeQuestions[state.currentIndex];
+            const isCorrect = chosenIdx === q.correctIndex;
+
+            if (isCorrect) {
+                state.streak += 1;
+                if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+            } else {
+                state.streak = 0;
+            }
+
+            state.history.push({
+                question: q,
+                chosenIndex: chosenIdx,
+                isCorrect
+            });
+
+            updateTopCounters();
+
+            // Bloquear e colorir cartões de opção
+            const optionBtns = els.optionsContainer.querySelectorAll('.option-card');
+            optionBtns.forEach((btn, idx) => {
+                btn.disabled = true;
+                btn.classList.remove('hover:bg-[#1f242c]', 'hover:border-[#6366f1]/60');
+                const letterSpan = btn.querySelector('.option-letter');
+
+                if (idx === q.correctIndex) {
+                    btn.classList.remove('border-[#30363d]', 'bg-[#0d1117]/80');
+                    btn.classList.add('border-[#10b981]', 'bg-[#10b981]/10');
+                    letterSpan.classList.remove('bg-[#161b22]', 'border-[#30363d]', 'text-[#8b949e]');
+                    letterSpan.classList.add('bg-[#10b981]', 'border-[#10b981]', 'text-[#0d1117]');
+                    letterSpan.textContent = '✓';
+                } else if (idx === chosenIdx && !isCorrect) {
+                    btn.classList.remove('border-[#30363d]', 'bg-[#0d1117]/80');
+                    btn.classList.add('border-[#f43f5e]', 'bg-[#f43f5e]/10');
+                    letterSpan.classList.remove('bg-[#161b22]', 'border-[#30363d]', 'text-[#8b949e]');
+                    letterSpan.classList.add('bg-[#f43f5e]', 'border-[#f43f5e]', 'text-white');
+                    letterSpan.textContent = '✕';
+                } else {
+                    btn.classList.add('opacity-45');
+                }
+            });
+
+            // Mostrar caixa de explicação
+            els.feedbackBox.classList.remove('hidden', 'border-[#10b981]/40', 'bg-[#10b981]/10', 'border-[#f43f5e]/40', 'bg-[#f43f5e]/10');
+            els.feedbackIcon.classList.remove('bg-[#10b981]/20', 'text-[#10b981]', 'bg-[#f43f5e]/20', 'text-[#f43f5e]');
+
+            if (isCorrect) {
+                els.feedbackBox.classList.add('border-[#10b981]/40', 'bg-[#10b981]/10');
+                els.feedbackIcon.classList.add('bg-[#10b981]/20', 'text-[#10b981]');
+                els.feedbackIcon.textContent = '✓';
+                els.feedbackTitle.textContent = 'Correto! Dominaste este ponto.';
+                els.feedbackTitle.className = 'font-bold text-sm sm:text-base text-[#10b981]';
+            } else {
+                els.feedbackBox.classList.add('border-[#f43f5e]/40', 'bg-[#f43f5e]/10');
+                els.feedbackIcon.classList.add('bg-[#f43f5e]/20', 'text-[#f43f5e]');
+                els.feedbackIcon.textContent = '!';
+                els.feedbackTitle.textContent = 'Caíste na rasteira!';
+                els.feedbackTitle.className = 'font-bold text-sm sm:text-base text-[#f43f5e]';
+            }
+
+            els.feedbackExplanation.innerHTML = q.explanation;
+
+            // Ativar botão Seguinte
+            els.hintStatus.textContent = 'Lê a explicação e carrega em Enter ou no botão para continuar.';
+            els.nextBtn.disabled = false;
+            els.nextBtn.className = 'px-5 py-2.5 rounded-xl font-semibold text-sm transition-all flex items-center gap-2 bg-[#6366f1] hover:bg-indigo-500 text-white shadow-lg cursor-pointer';
+        }
+
+        // Avançar para a próxima pergunta ou ecrã final
+        function handleNext() {
+            if (!state.isAnswered) return;
+
+            if (state.currentIndex < state.activeQuestions.length - 1) {
+                state.currentIndex += 1;
+                renderQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        // Ecrã final com auto-checklist "Já sei fazer?"
+        function showResults() {
+            els.quizView.classList.add('hidden');
+            els.controlsBar.classList.add('hidden');
+            els.resultsView.classList.remove('hidden');
+
+            const total = state.history.length;
+            const correct = state.history.filter(h => h.isCorrect).length;
+            const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+
+            els.finalPercentage.textContent = `${pct}%`;
+            els.finalFraction.textContent = `${correct}/${total}`;
+            els.finalBestStreak.textContent = state.bestStreak;
+
+            if (pct >= 85) {
+                els.resultSubtitle.textContent = 'Excelente domínio do CRISP-DM! Podes avançar com segurança para o módulo seguinte.';
+            } else if (pct >= 65) {
+                els.resultSubtitle.textContent = 'Bom desempenho, mas há detalhes finos entre fases que vale a pena afinar.';
+            } else {
+                els.resultSubtitle.textContent = 'Revê os pontos assinalados com ⚠️ na checklist e repete as questões que falhaste.';
+            }
+
+            // Gerar a checklist "Já sei fazer?" com auto-marcação (>= 75% => ✅)
+            els.checklistSummary.innerHTML = '';
+            CHECKLIST_ITEMS.forEach((item, idx) => {
+                const topicAttempts = state.history.filter(h => h.question.topic === item.topic);
+                const topicCorrect = topicAttempts.filter(h => h.isCorrect).length;
+                const topicTotal = topicAttempts.length;
+                const topicPct = topicTotal > 0 ? Math.round((topicCorrect / topicTotal) * 100) : 0;
+
+                let isMastered = topicTotal > 0 && topicPct >= 75;
+                let statusPill = '';
+                let rowStyle = '';
+
+                if (topicTotal === 0) {
+                    statusPill = `<span class="text-xs px-2.5 py-1 rounded-md bg-[#0d1117] border border-[#30363d] text-[#8b949e] font-medium">Não avaliado</span>`;
+                    rowStyle = 'border-[#30363d] bg-[#0d1117]/60 text-[#8b949e]';
+                } else if (isMastered) {
+                    statusPill = `<span class="text-xs px-2.5 py-1 rounded-md bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/30 font-semibold">✅ Dominado (${topicCorrect}/${topicTotal} • ${topicPct}%)</span>`;
+                    rowStyle = 'border-[#10b981]/40 bg-[#10b981]/10 text-white';
+                } else {
+                    statusPill = `<span class="text-xs px-2.5 py-1 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold">⚠️ Rever (${topicCorrect}/${topicTotal} • ${topicPct}%)</span>`;
+                    rowStyle = 'border-amber-500/40 bg-amber-500/10 text-[#e6edf3]';
+                }
+
+                const label = document.createElement('label');
+                label.className = `p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer transition-all hover:brightness-110 ${rowStyle}`;
+                label.innerHTML = `
+                    <div class="flex items-start sm:items-center gap-3">
+                        <input type="checkbox" ${isMastered ? 'checked' : ''} class="w-4 h-4 mt-0.5 sm:mt-0 rounded accent-[#10b981] bg-[#0d1117] border-[#30363d] cursor-pointer shrink-0" aria-label="${item.text}">
+                        <span class="text-sm sm:text-base font-medium leading-snug">${item.text}</span>
+                    </div>
+                    <div class="self-end sm:self-auto shrink-0">${statusPill}</div>
+                `;
+                els.checklistSummary.appendChild(label);
+            });
+
+            // Configurar botão "Repetir apenas as erradas"
+            const missed = state.history.filter(h => !h.isCorrect).map(h => h.question);
+            if (missed.length > 0) {
+                els.retryMissedBtn.classList.remove('hidden');
+                els.retryMissedLabel.textContent = `Repetir apenas as erradas (${missed.length})`;
+                els.retryMissedBtn.onclick = () => startSession(missed);
+            } else {
+                els.retryMissedBtn.classList.add('hidden');
+            }
+
+            // Construir lista de revisão completa
+            const letters = ['A', 'B', 'C', 'D'];
+            els.reviewList.innerHTML = '';
+            state.history.forEach((entry, index) => {
+                const q = entry.question;
+                const card = document.createElement('div');
+                card.className = `p-4 sm:p-5 rounded-xl border ${entry.isCorrect ? 'border-[#30363d] bg-[#161b22]' : 'border-[#f43f5e]/40 bg-[#f43f5e]/5'}`;
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="text-xs font-mono font-semibold text-[#8b949e]">${index + 1}. ${q.topicLabel}</span>
+                        <span class="text-xs font-bold ${entry.isCorrect ? 'text-[#10b981]' : 'text-[#f43f5e]'}">
+                            ${entry.isCorrect ? '✓ Correta' : '✕ Errada'}
+                        </span>
+                    </div>
+                    <p class="text-sm font-semibold text-white mb-2.5">${q.question}</p>
+                    <div class="text-xs space-y-1 text-[#c9d1d9] bg-[#0d1117] p-3 rounded-lg border border-[#30363d]">
+                        <div>Tua escolha: <strong class="${entry.isCorrect ? 'text-[#10b981]' : 'text-[#f43f5e]'}">${letters[entry.chosenIndex]}) ${q.options[entry.chosenIndex]}</strong></div>
+                        ${!entry.isCorrect ? `<div>Resposta certa: <strong class="text-[#10b981]">${letters[q.correctIndex]}) ${q.options[q.correctIndex]}</strong></div>` : ''}
+                    </div>
+                `;
+                els.reviewList.appendChild(card);
+            });
+        }
+
+        // Filtros por Tópico
+        els.topicFilters.addEventListener('click', (e) => {
+            const btn = e.target.closest('.topic-btn');
+            if (!btn) return;
+
+            state.selectedTopic = btn.dataset.topic;
+
+            els.topicFilters.querySelectorAll('.topic-btn').forEach(b => {
+                b.className = 'topic-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-[#161b22] text-[#8b949e] border border-[#30363d] hover:border-[#6366f1]/50 hover:text-white';
+            });
+            btn.className = 'topic-btn active px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-[#6366f1] text-white shadow-sm';
+
+            startSession();
+        });
+
+        // Alternar Baralhar (Shuffle)
+        els.shuffleToggle.addEventListener('click', () => {
+            state.shuffle = !state.shuffle;
+            if (state.shuffle) {
+                els.shuffleLabel.textContent = 'Baralhar: On';
+                els.shuffleToggle.classList.add('border-[#6366f1]', 'text-white', 'bg-[#6366f1]/15');
+            } else {
+                els.shuffleLabel.textContent = 'Baralhar: Off';
+                els.shuffleToggle.classList.remove('border-[#6366f1]', 'text-white', 'bg-[#6366f1]/15');
+            }
+            startSession();
+        });
+
+        // Botões de ação
+        els.nextBtn.addEventListener('click', handleNext);
+        els.restartAllBtn.addEventListener('click', () => startSession());
+        els.toggleReviewBtn.addEventListener('click', () => {
+            const isHidden = els.reviewList.classList.toggle('hidden');
+            els.toggleReviewBtn.textContent = isHidden ? 'Ver Revisão das Respostas' : 'Ocultar Revisão das Respostas';
+        });
+
+        // Atalhos de Teclado (A-D / 1-4 para responder; Enter / Espaço para avançar)
+        document.addEventListener('keydown', (e) => {
+            if (els.quizView.classList.contains('hidden')) return;
+
+            const key = e.key.toUpperCase();
+            const map = { 'A': 0, '1': 0, 'B': 1, '2': 1, 'C': 2, '3': 2, 'D': 3, '4': 3 };
+
+            if (key in map && !state.isAnswered) {
+                e.preventDefault();
+                handleSelectOption(map[key]);
+            } else if ((e.key === 'Enter' || e.key === ' ') && state.isAnswered) {
+                e.preventDefault();
+                handleNext();
+            }
+        });
+
+        // Arrancar ao carregar
+        window.addEventListener('DOMContentLoaded', () => {
+            startSession();
+        });
+    </script>
+</body>
+</html>
