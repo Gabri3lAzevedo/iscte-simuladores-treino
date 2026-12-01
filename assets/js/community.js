@@ -124,11 +124,11 @@
   function resolveProfile(authorName, userId) {
     const ctx = state.ctx || {};
     const current = ctx.currentProfile;
-    if (current && ((userId && ctx.userId && userId === ctx.userId) || normName(current.display_name) === normName(authorName))) {
+    const target = normName(authorName);
+    if (current && ((target && (normName(current.display_name) === target || normName(current.username) === target)) || (!target && userId && ctx.userId && userId === ctx.userId))) {
       return current;
     }
     const list = Array.isArray(ctx.publicProfiles) ? ctx.publicProfiles : [];
-    const target = normName(authorName);
     for (let i = 0; i < list.length; i++) {
       const p = list[i];
       if (normName(p.display_name) === target || normName(p.username) === target) {
@@ -159,7 +159,7 @@
       case 'resumos': return { icon: '📝', label: 'Resumo', badgeCls: 'badge-ext-html' };
       case 'testes': return { icon: '🎯', label: 'Teste', badgeCls: 'badge-tipo-treino' };
       case 'exame': return { icon: '🎓', label: 'Exame', badgeCls: 'badge-tipo-exame' };
-      case 'ideia': return { icon: '💡', label: 'Ideia (+3)', badgeCls: 'badge-tipo-exame' };
+      case 'ideia': return { icon: '💡', label: 'Ideia', badgeCls: 'badge-tipo-exame' };
       case 'aviso': return { icon: '📢', label: 'Aviso', badgeCls: 'badge-mod' };
       default: return { icon: '✨', label: 'Novidade', badgeCls: 'badge-tipo-oficial' };
     }
@@ -227,7 +227,7 @@
            data-chat-ref-id="${escapeHtml(ref.id)}"
            title="Ir para ${escapeHtml(ref.s)} · ${escapeHtml(ref.n)}">
         <div class="chat-ref-top">
-          <span class="badge ${meta.badgeCls}">${meta.icon} ${meta.label}</span>
+          <span class="badge ${meta.badgeCls}">${meta.icon} ${meta.label}${ptsSuffix}</span>
           <span class="comm-course-tag">${escapeHtml(ref.s)}</span>
         </div>
         <div class="chat-ref-bottom">
@@ -792,6 +792,14 @@
         ` : filtered.map(function (it) {
           const meta = getActionMeta(it.action_type);
           const prof = resolveProfile(it.author_name, it.user_id);
+          let ptsSuffix = "";
+          if (it.action_type === "ideia") {
+            const mPts = String(it.summary || "").match(/[+]([0-9]+)[ ]*pts?/i);
+            ptsSuffix = ` (+${mPts ? mPts[1] : 3})`;
+          } else if (["powerpoint", "resumos", "testes", "exame"].includes(it.action_type)) {
+            const cnt = Math.max(1, parseInt(it.item_count, 10) || 1);
+            ptsSuffix = ` (+${cnt})`;
+          }
           const unread = isFeedItemUnread(it);
           const canOpen = Boolean(it.course_id && it.section);
           const canDel = Boolean(isAdmin || (uid && it.user_id && uid === it.user_id));

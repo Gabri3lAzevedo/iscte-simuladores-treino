@@ -2564,7 +2564,7 @@
           state.admin.ideaSaving = false;
           if (window.PortalCommunity) {
             window.PortalCommunity.logActivity({
-              userId: state.user ? state.user.id : null,
+              userId: created.user_id || (state.user ? state.user.id : null),
               authorName: created.author_name,
               actionType: 'ideia',
               summary: `${created.author_name} ganhou +${created.points} pts no Pódio pela ideia "${created.titulo}"`,
