@@ -295,10 +295,13 @@
         }
         els.frame.removeAttribute('sandbox');
 
-        // PDF e PPTX: gerar URL assinado válido por 1 hora
+        const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
+          Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+        // Em mobile (Google Docs Viewer), TTL curto de 5 min (300s); em desktop, 1h (3600s)
+        const signedTtl = (ext === 'pdf' && isMobileDevice) ? 300 : 3600;
         const { data: signed, error: signErr } = await client.storage
           .from('materials')
-          .createSignedUrl(item.storage_path, 3600);
+          .createSignedUrl(item.storage_path, signedTtl);
 
         if (signErr || !signed || !signed.signedUrl) {
           showStatus('Erro ao abrir documento', (signErr && signErr.message) || 'Não foi possível gerar link temporário.');

@@ -3,8 +3,6 @@
 
   const THEME_STORAGE_KEY = 'moodle_sim_dark_mode';
   const FAVORITES_KEY = 'portal_favorites';
-  const MAT_FAVS_KEY = 'portal_mat_favs';
-  const MAT_SEEN_KEY = 'portal_mat_seen';
   const LAST_OPENED_KEY = 'portal_last_opened';
   const SIDEBAR_COLLAPSED_KEY = 'portal_sidebar_collapsed';
   const SESSION_SCREEN_KEY = 'portal_session_screen';
@@ -90,6 +88,7 @@
   };
 
   const els = {
+    offlineBanner: document.getElementById('offline-banner'),
     appSplash: document.getElementById('app-splash'),
 
     // Ecrã 1 · Auth Gate
@@ -392,21 +391,7 @@
     return pct !== null && pct !== undefined ? `${pct}%` : '—';
   }
 
-  function formatDateTimePt(isoStr) {
-    if (!isoStr) return '—';
-    try {
-      const d = new Date(isoStr);
-      return d.toLocaleString('pt-PT', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-    } catch (e) {
-      return '—';
-    }
-  }
+  const formatDateTimePt = U.formatDateTimePt;
 
   function getPerformanceClass(pct) {
     if (pct >= 80) return 'perf-good';
@@ -468,17 +453,9 @@
 
   function toggleTheme() {
     if (window.PortalPrefs) {
-      window.PortalPrefs.toggleDarkLight(function (_prefs, isDark) {
-        if (state.user) {
-          window.PortalSync.syncUserStateToCloud(state.user.id, { dark_mode: isDark });
-        }
+      window.PortalPrefs.toggleDarkLight(function (nextPrefs, isDark) {
+        schedulePrefsCloudSync(nextPrefs, isDark);
       });
-      return;
-    }
-    const isDark = document.documentElement.classList.toggle('dark-mode');
-    safeSet(THEME_STORAGE_KEY, isDark ? 'true' : 'false');
-    if (state.user) {
-      window.PortalSync.syncUserStateToCloud(state.user.id, { dark_mode: isDark });
     }
   }
 
@@ -870,16 +847,46 @@
   async function enterAuthenticatedApp(session, options) {
     const opts = options || {};
     state.user = session.user;
-    state.profile = await window.PortalDB.getMyProfile(session.user.id);
 
-    if (state.profile) {
-      safeSet('portal_cached_profile', JSON.stringify(state.profile));
+    let loadedProfile = null;
+    if (navigator.onLine !== false) {
+      try {
+        loadedProfile = await window.PortalDB.getMyProfile(session.user.id);
+      } catch (e) {
+        console.warn('Falha ao obter perfil online, a usar cache local:', e && e.message ? e.message : e);
+      }
     }
+    if (!loadedProfile) {
+      try {
+        const rawCached = safeGet('portal_cached_profile');
+        const parsedCached = rawCached ? JSON.parse(rawCached) : null;
+        if (parsedCached && parsedCached.id === session.user.id) {
+          loadedProfile = parsedCached;
+        }
+      } catch (e) {}
+    }
+    if (!loadedProfile) {
+      const md = (session.user && session.user.user_metadata) || {};
+      loadedProfile = {
+        id: session.user.id,
+        username: md.username || 'estudante',
+        display_name: md.display_name || md.username || 'Estudante',
+        avatar_bg: md.avatar_bg || '#2563eb',
+        avatar_emoji: md.avatar_emoji || '🎓',
+        avatar_img: null,
+        role: 'student',
+      };
+    }
+    state.profile = loadedProfile;
+    safeSet('portal_cached_profile', JSON.stringify(state.profile));
+
     const flushRes = await window.PortalSync.flushOfflineQueue(session.user.id, state.simulators).catch(function () {
       return { flushed: 0, remaining: 0 };
     });
     const [, matsLoaded, votesLoaded, ideasLoaded, pubProfsLoaded] = await Promise.all([
-      window.PortalSync.hydrateSessionData(session.user.id, state.simulators),
+      window.PortalSync.hydrateSessionData(session.user.id, state.simulators).catch(function (err) {
+        console.warn('Hidratação offline (a usar dados locais):', err && err.message ? err.message : err);
+      }),
       window.PortalMaterials
         ? window.PortalMaterials.fetchAllMaterials().catch(function (err) {
             console.warn('Erro ao carregar materiais:', err.message);
@@ -928,8 +935,9 @@
     }
 
     state.favorites = loadFavorites();
-    state.matFavorites = loadStringSet(MAT_FAVS_KEY, 'matFavorites');
-    state.matSeen = loadStringSet(MAT_SEEN_KEY, 'matSeen');
+    state.matFavorites = loadPrefSet('matFavorites');
+    state.matSeen = loadPrefSet('matSeen');
+    syncOfflineBanner();
     state.admin.loaded = false;
     renderUserIdentity();
 
@@ -996,10 +1004,25 @@
     state.materials = [];
     state.materialVotes = [];
     if (U.safeRemove) {
-      U.safeRemove(MAT_FAVS_KEY);
-      U.safeRemove(MAT_SEEN_KEY);
+      U.safeRemove('portal_mat_favs');
+      U.safeRemove('portal_mat_seen');
       U.safeRemove('portal_cached_profile');
     }
+    // Remover matFavorites/matSeen de portal_prefs para não vazar para a conta seguinte no mesmo browser
+    try {
+      const rawP = safeGet('portal_prefs');
+      if (rawP) {
+        const objP = JSON.parse(rawP);
+        if (objP && typeof objP === 'object') {
+          delete objP.matFavorites;
+          delete objP.matSeen;
+          safeSet('portal_prefs', JSON.stringify(objP));
+          if (window.PortalPrefs && typeof window.PortalPrefs.invalidateCache === 'function') {
+            window.PortalPrefs.invalidateCache();
+          }
+        }
+      }
+    } catch (e) {}
     if (window.PortalCommunity) window.PortalCommunity.disconnect();
     updateNotifBadges(0);
     state.admin.loaded = false;
@@ -1027,6 +1050,9 @@
 
     try {
       await window.PortalDB.deleteProfile(state.user.id);
+      if (window.PortalSync && typeof window.PortalSync.clearOfflineQueueForUser === 'function') {
+        window.PortalSync.clearOfflineQueueForUser(state.user.id);
+      }
       closePrefsModal();
       await handleLogout();
       showToast('Perfil eliminado permanentemente ✓');
@@ -1069,15 +1095,26 @@
     };
   }
 
-  function loadStringSet(storageKey, prefField) {
+  function syncOfflineBanner() {
+    if (!els.offlineBanner) return;
+    const offline = navigator.onLine === false;
+    const pending = (state.user && window.PortalSync && typeof window.PortalSync.getOfflineQueueCount === 'function')
+      ? window.PortalSync.getOfflineQueueCount(state.user.id)
+      : 0;
+    if (!offline && pending <= 0) {
+      els.offlineBanner.classList.add('hidden');
+      return;
+    }
+    els.offlineBanner.textContent = offline
+      ? (pending > 0
+          ? `✈ Modo offline · ${pending} ${pending === 1 ? 'simulador por sincronizar' : 'simuladores por sincronizar'} (simuladores já abertos funcionam normalmente)`
+          : '✈ Sem ligação à internet — simuladores já abertos continuam a funcionar offline')
+      : `⏳ ${pending} ${pending === 1 ? 'simulador offline por sincronizar' : 'simuladores offline por sincronizar'}`;
+    els.offlineBanner.classList.remove('hidden');
+  }
+
+  function loadPrefSet(prefField) {
     const out = new Set();
-    try {
-      const raw = safeGet(storageKey);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) parsed.forEach(function (x) { out.add(String(x)); });
-      }
-    } catch (e) {}
     try {
       const p = getPrefs();
       if (p && Array.isArray(p[prefField])) {
@@ -1090,8 +1127,6 @@
   function persistMaterialUserState() {
     const favArr = Array.from(state.matFavorites);
     const seenArr = Array.from(state.matSeen);
-    safeSet(MAT_FAVS_KEY, JSON.stringify(favArr));
-    safeSet(MAT_SEEN_KEY, JSON.stringify(seenArr));
     if (window.PortalPrefs) {
       const cur = window.PortalPrefs.loadPrefs();
       const next = Object.assign({}, cur, { matFavorites: favArr, matSeen: seenArr });
@@ -3073,7 +3108,11 @@
           k.startsWith('portal_') ||
           k.startsWith('sim_') ||
           k.startsWith('fp_');
-        if (typeof v === 'string' && isAllowed && k !== window.PortalSync.OWNER_UID_KEY) {
+        const isBlockedKey =
+          k === window.PortalSync.OWNER_UID_KEY ||
+          k === 'portal_cached_profile' ||
+          k === 'portal_offline_sync_queue';
+        if (typeof v === 'string' && isAllowed && !isBlockedKey) {
           safeSet(k, v);
         }
       }
@@ -3885,18 +3924,19 @@
     });
     window.addEventListener('drop', function (e) {
       if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) {
-        if (!e.target.closest || !e.target.closest('.dropzone')) {
+        const tgt = e.target && e.target.nodeType === 1 ? e.target : (e.target && e.target.parentElement);
+        if (!tgt || !tgt.closest('.dropzone')) {
           e.preventDefault();
         }
       }
     });
 
     // Paleta rápida Ctrl+K (pesquisa global em cadeiras, PPT, resumos, testes e exames)
+    let cmdkAllEntries = [];
     let cmdkItems = [];
     let cmdkIndex = 0;
 
-    function buildCmdkEntries(query) {
-      const q = String(query || '').trim().toLowerCase();
+    function rebuildCmdkCache() {
       const entries = [];
       for (let i = 0; i < state.courses.length; i++) {
         const c = state.courses[i];
@@ -3914,15 +3954,31 @@
         const m = metaMap[it.t] || metaMap.testes;
         entries.push({ kind: 'ref', badge: m.badge, badgeCls: m.cls, sigla: it.s, title: it.n, ref: it });
       }
-      return entries.filter(function (en) {
+      cmdkAllEntries = entries;
+    }
+
+    function filterCmdkEntries(query) {
+      const q = String(query || '').trim().toLowerCase();
+      return cmdkAllEntries.filter(function (en) {
         if (!q) return true;
         return `${en.title} ${en.sigla} ${en.badge}`.toLowerCase().includes(q);
       }).slice(0, 30);
     }
 
+    function hasAnyOtherModalOpen() {
+      return [
+        els.editProfileModal,
+        els.studentDetailModal,
+        els.prefsModal,
+        els.podiumModal,
+        els.editSimModal,
+        els.editMatModal,
+      ].some(function (m) { return m && !m.classList.contains('hidden'); });
+    }
+
     function renderCmdkList() {
       if (!els.cmdkList) return;
-      cmdkItems = buildCmdkEntries(els.cmdkInput ? els.cmdkInput.value : '');
+      cmdkItems = filterCmdkEntries(els.cmdkInput ? els.cmdkInput.value : '');
       if (cmdkIndex >= cmdkItems.length) cmdkIndex = Math.max(0, cmdkItems.length - 1);
       if (cmdkItems.length === 0) {
         els.cmdkList.innerHTML = '<div class="cmdk-empty">Nenhum resultado encontrado.</div>';
@@ -3940,7 +3996,8 @@
     }
 
     function openCmdkModal() {
-      if (!els.cmdkModal || !state.user) return;
+      if (!els.cmdkModal || !state.user || hasAnyOtherModalOpen()) return;
+      rebuildCmdkCache();
       cmdkIndex = 0;
       if (els.cmdkInput) els.cmdkInput.value = '';
       renderCmdkList();
@@ -3991,17 +4048,41 @@
       });
     }
 
-    // Atalho Ctrl+K / ⌘+K + Fechar modais ou drawer com Escape
+    // Atalhos Ctrl+K / ⌘+K, "/" para pesquisar na lista e Escape
     document.addEventListener('keydown', function (e) {
       if ((e.ctrlKey || e.metaKey) && String(e.key || '').toLowerCase() === 'k') {
         if (state.user) {
           e.preventDefault();
           if (els.cmdkModal && !els.cmdkModal.classList.contains('hidden')) closeCmdkModal();
-          else openCmdkModal();
+          else if (!hasAnyOtherModalOpen()) openCmdkModal();
         }
         return;
       }
+      if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && state.user && state.screen === 'course') {
+        const activeTag = (document.activeElement && document.activeElement.tagName || '').toUpperCase();
+        const isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT' || (document.activeElement && document.activeElement.isContentEditable);
+        if (!isTyping && !hasAnyOtherModalOpen() && (!els.cmdkModal || els.cmdkModal.classList.contains('hidden'))) {
+          const searchEl = (state.activeSection === 'powerpoint' || state.activeSection === 'resumos')
+            ? document.getElementById('mat-search-input')
+            : els.searchInput;
+          if (searchEl) {
+            e.preventDefault();
+            searchEl.focus();
+            searchEl.select();
+          }
+          return;
+        }
+      }
       if (e.key !== 'Escape') return;
+      if (document.activeElement && (document.activeElement === els.searchInput || document.activeElement.id === 'mat-search-input')) {
+        if (document.activeElement.value) {
+          document.activeElement.value = '';
+          document.activeElement.dispatchEvent(new Event('input', { bubbles: true }));
+          return;
+        }
+        document.activeElement.blur();
+        return;
+      }
       if (els.cmdkModal && !els.cmdkModal.classList.contains('hidden')) closeCmdkModal();
       else if (els.editMatModal && !els.editMatModal.classList.contains('hidden')) closeEditMaterialModal();
       else if (els.editSimModal && !els.editSimModal.classList.contains('hidden')) closeEditSimModal();
@@ -4040,10 +4121,12 @@
     });
 
     window.addEventListener('online', async function () {
+      syncOfflineBanner();
       if (!state.user || !window.PortalSync) return;
       const res = await window.PortalSync.flushOfflineQueue(state.user.id, state.simulators).catch(function () {
         return { flushed: 0, remaining: 0 };
       });
+      syncOfflineBanner();
       if (res && res.flushed > 0) {
         showToast(`${res.flushed} ${res.flushed === 1 ? 'simulador offline sincronizado' : 'simuladores offline sincronizados'} na nuvem ✓`);
         renderCurrentScreen();
@@ -4053,6 +4136,7 @@
     });
 
     window.addEventListener('offline', function () {
+      syncOfflineBanner();
       showToast('Sem ligação — simuladores já abertos funcionam offline e sincronizam depois.');
     });
   }
@@ -4093,6 +4177,7 @@
   async function init() {
     applySidebarCollapsed(safeGet(SIDEBAR_COLLAPSED_KEY) === 'true');
     syncDesktopSplitRail();
+    syncOfflineBanner();
     bindEvents();
 
     if (window.location.protocol === 'file:') {

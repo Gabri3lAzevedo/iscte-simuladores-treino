@@ -1,7 +1,7 @@
 /* LTDIA Hub Service Worker (v2.5 · Real Offline Mode + Stale-While-Revalidate Simuladores) */
 'use strict';
 
-const CACHE_NAME = 'ltdia-hub-v2.5';
+const CACHE_NAME = 'ltdia-hub-v2.6';
 const CORE_SHELL = [
   './',
   './index.html',
@@ -23,6 +23,7 @@ const CORE_SHELL = [
   './assets/img/favicon.svg',
   './assets/img/icon-192.png',
   './assets/img/icon-512.png',
+  './assets/img/apple-touch-icon.png',
   './data/courses.json',
 ];
 

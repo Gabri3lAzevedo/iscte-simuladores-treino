@@ -112,11 +112,43 @@
     notify();
   });
 
+  function showUpdateToast() {
+    if (document.getElementById('pwa-update-toast')) return;
+    const btn = document.createElement('button');
+    btn.id = 'pwa-update-toast';
+    btn.type = 'button';
+    btn.className = 'pwa-update-toast';
+    btn.innerHTML = '<span>Nova versão do LTDIA Hub disponível</span><span class="pwa-update-pill">Atualizar</span>';
+    btn.addEventListener('click', function () {
+      window.location.reload();
+    });
+    document.body.appendChild(btn);
+  }
+
   if (window.location.protocol !== 'file:' && 'serviceWorker' in navigator) {
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (hadController) showUpdateToast();
+    });
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function (err) {
-        console.warn('Service Worker indisponível:', err && err.message ? err.message : err);
-      });
+      navigator.serviceWorker.register('./sw.js', { scope: './' })
+        .then(function (reg) {
+          if (reg.waiting && navigator.serviceWorker.controller) {
+            showUpdateToast();
+          }
+          reg.addEventListener('updatefound', function () {
+            const installing = reg.installing;
+            if (!installing) return;
+            installing.addEventListener('statechange', function () {
+              if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+                showUpdateToast();
+              }
+            });
+          });
+        })
+        .catch(function (err) {
+          console.warn('Service Worker indisponível:', err && err.message ? err.message : err);
+        });
     });
   }
 

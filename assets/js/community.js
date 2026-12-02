@@ -55,7 +55,11 @@
   function linkifySafe(rawText) {
     const escaped = escapeHtml(rawText);
     return escaped
-      .replace(/(https?:\/\/[^\s<]+)/gi, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>')
+      .replace(/(https?:\/\/[^\s<]+)/gi, function (match) {
+        const trimmed = match.replace(/[.,;:!?)]+$/, '');
+        const trail = match.slice(trimmed.length);
+        return `<a href="${trimmed}" target="_blank" rel="noopener noreferrer">${trimmed}</a>${trail}`;
+      })
       .replace(/\n/g, '<br>');
   }
 
@@ -264,8 +268,7 @@
   }
 
   function readSeenTs(base) {
-    const k = getSeenKey(base);
-    return safeGet(k) || safeGet(base);
+    return safeGet(getSeenKey(base));
   }
 
   function writeSeenTs(base, iso) {
@@ -746,8 +749,15 @@
       toggleNotifPopover();
     });
 
-    // Fechar Novidades ao clicar fora ou carregar Escape (o Mini-Chat permanece sempre aberto)
+    // Fechar picker de reações e Novidades ao clicar fora (o Mini-Chat permanece aberto)
     document.addEventListener('click', function (e) {
+      if (state.reactPickerMsgId) {
+        const tgt = e.target && e.target.nodeType === 1 ? e.target : (e.target && e.target.parentElement);
+        if (!tgt || (!tgt.closest('.chat-react-picker') && !tgt.closest('[data-chat-react-open]'))) {
+          state.reactPickerMsgId = null;
+          renderChatMessagesOnly(false);
+        }
+      }
       if (!state.notifOpen) return;
       if (typeof e.composedPath === 'function' && e.composedPath().includes(notifPopoverEl)) return;
       if (
@@ -774,7 +784,10 @@
 
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
-        if (state.pickerOpen) {
+        if (state.reactPickerMsgId) {
+          state.reactPickerMsgId = null;
+          renderChatMessagesOnly(false);
+        } else if (state.pickerOpen) {
           state.pickerOpen = false;
           renderChatDock(false);
         } else if (state.notifOpen) {
@@ -1121,7 +1134,7 @@
             return `<button type="button" class="chat-react-opt" data-react-msg="${escapeHtml(m.id)}" data-react-emoji="${em}" aria-label="Reagir com ${em}">${em}</button>`;
           }).join('')}</div>`
         : '';
-      const replyExcerpt = parsed.text || (parsed.refs[0] ? `📎 ${parsed.refs[0].n}` : '');
+      const replyExcerpt = (parsed.text || (parsed.refs[0] ? `📎 ${parsed.refs[0].n}` : '')).replace(/[\r\n]+/g, ' ').trim();
       const replyQuoteHtml = m.reply_to_id
         ? `<button type="button" class="chat-reply-quote" data-jump-msg="${escapeHtml(m.reply_to_id)}"><strong>↩ ${escapeHtml(m.reply_author || 'Mensagem')}</strong><span>${escapeHtml(m.reply_excerpt || '...')}</span></button>`
         : '';
@@ -1616,6 +1629,11 @@
       clearInterval(state.pollTimer);
       state.pollTimer = null;
     }
+    if (state.timeTickTimer) {
+      clearInterval(state.timeTickTimer);
+      state.timeTickTimer = null;
+    }
+    state.realtimeSubscribed = false;
     state.channel = null;
     state.ctx = null;
     state.feed = [];

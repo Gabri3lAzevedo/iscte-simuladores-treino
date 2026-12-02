@@ -4864,3 +4864,78 @@ textarea.chat-win-input {
     justify-content: flex-end;
   }
 }
+/* ==========================================================================
+   V2.6 · BANNER OFFLINE, TOAST DE ATUALIZAÇÃO PWA & MAIS ÚTEIS NOS MATERIAIS
+   ========================================================================== */
+
+/* Banner fino persistente quando o dispositivo está sem rede */
+.offline-banner {
+  position: sticky;
+  top: 0;
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.36rem 0.85rem;
+  background: color-mix(in srgb, var(--warning-fill) 20%, var(--bg-surface));
+  border-bottom: 1px solid color-mix(in srgb, var(--warning-fill) 55%, var(--border-color));
+  color: var(--warning);
+  font-size: 0.78rem;
+  font-weight: 650;
+  text-align: center;
+}
+
+/* Toast clicável de nova versão da PWA */
+.pwa-update-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 1.25rem;
+  transform: translateX(-50%);
+  z-index: 98;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-md);
+  font-size: 0.82rem;
+  font-weight: 650;
+  cursor: pointer;
+  animation: rise 0.24s var(--ease);
+}
+
+.pwa-update-toast:hover {
+  background: color-mix(in srgb, var(--accent-soft) 65%, var(--bg-surface));
+}
+
+.pwa-update-pill {
+  padding: 0.16rem 0.55rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 750;
+}
+
+@media (max-width: 639.98px), (max-width: 899.98px) and (pointer: coarse) {
+  body.screen-course .pwa-update-toast {
+    bottom: calc(4.6rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Destaque no material mais votado da secção */
+.mat-top-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.18rem;
+  padding: 0.04rem 0.42rem;
+  border-radius: 999px;
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: 0.66rem;
+  font-weight: 750;
+}

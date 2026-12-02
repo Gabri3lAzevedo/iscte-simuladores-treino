@@ -360,7 +360,7 @@
 
         // Hidratar progresso do utilizador antes de carregar o iframe (com suporte offline real)
         if (navigator.onLine === false) {
-          setSyncStatus('Offline (guarda local)', 'syncing');
+          setSyncStatus(typeof formatOfflinePill === 'function' ? formatOfflinePill() : 'Offline (guarda local)', 'syncing');
         } else {
           setSyncStatus('A sincronizar...', 'syncing');
           try {
@@ -368,30 +368,37 @@
             await window.PortalSync.hydrateSessionData(userId, simulators);
             setSyncStatus('Sincronizado ✓', 'ok');
           } catch (e) {
-            setSyncStatus('Offline (guarda local)', 'syncing');
+            setSyncStatus(typeof formatOfflinePill === 'function' ? formatOfflinePill() : 'Offline (guarda local)', 'syncing');
           }
         }
 
         let lastSnapshot = localStorage.getItem(sim.storageKey) || '';
         let syncTimer = null;
 
+        function formatOfflinePill() {
+          const n = window.PortalSync.getOfflineQueueCount(userId);
+          return n > 0 ? `Offline · ${n} por enviar ✈` : 'Offline (guarda local)';
+        }
+
         async function runSync() {
           const current = localStorage.getItem(sim.storageKey) || '';
           if (current === lastSnapshot) return;
+          const prevSnapshot = lastSnapshot;
+          const prevHadLocal = Boolean(prevSnapshot && prevSnapshot !== '[]');
           lastSnapshot = current;
           if (navigator.onLine === false) {
-            window.PortalSync.queueOfflineSync(userId, sim, true);
-            setSyncStatus('Guardado offline ✈', 'syncing');
+            window.PortalSync.queueOfflineSync(userId, sim, prevHadLocal, prevHadLocal);
+            setSyncStatus(formatOfflinePill(), 'syncing');
             return;
           }
           setSyncStatus('A guardar...', 'syncing');
           try {
-            await window.PortalSync.pushSimulatorAttempts(userId, sim, true);
+            await window.PortalSync.pushSimulatorAttempts(userId, sim, prevHadLocal, prevHadLocal);
             setSyncStatus('Guardado na nuvem ✓', 'ok');
           } catch (e) {
             console.warn('Sem rede ao sincronizar — colocado na fila offline:', e && e.message ? e.message : e);
-            window.PortalSync.queueOfflineSync(userId, sim, true);
-            setSyncStatus('Guardado offline ✈', 'syncing');
+            window.PortalSync.queueOfflineSync(userId, sim, prevHadLocal, prevHadLocal);
+            setSyncStatus(formatOfflinePill(), 'syncing');
           }
         }
 
@@ -404,11 +411,11 @@
           setSyncStatus('A sincronizar fila...', 'syncing');
           const res = await window.PortalSync.flushOfflineQueue(userId, simulators);
           if (res.remaining === 0) setSyncStatus('Sincronizado na nuvem ✓', 'ok');
-          else setSyncStatus('Guardado offline ✈', 'syncing');
+          else setSyncStatus(formatOfflinePill(), 'syncing');
         });
 
         window.addEventListener('offline', function () {
-          setSyncStatus('Offline (guarda local)', 'syncing');
+          setSyncStatus(typeof formatOfflinePill === 'function' ? formatOfflinePill() : 'Offline (guarda local)', 'syncing');
         });
 
         function scheduleSync() {
@@ -482,14 +489,15 @@
           } catch (e) {}
         });
 
-        // Fallback leve (1.5s) para garantir deteção mesmo após reload interno do iframe
+        // Fallback leve (4s, pausado quando separador oculto) para deteção após reload interno do iframe
         setInterval(function () {
+          if (document.hidden) return;
           checkTheme();
           const current = localStorage.getItem(sim.storageKey) || '';
           if (current !== lastSnapshot) {
             runSync();
           }
-        }, 1500);
+        }, 4000);
 
         window.addEventListener('storage', function (e) {
           if (e.key === sim.storageKey) scheduleSync();

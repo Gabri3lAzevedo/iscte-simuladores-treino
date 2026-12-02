@@ -185,7 +185,7 @@
     return rows;
   }
 
-  async function pushSimulatorAttempts(userId, sim, allowDeletes) {
+  async function pushSimulatorAttempts(userId, sim, allowDeletes, prevHadLocal) {
     if (!window.PortalDB || !userId || !sim || !sim.storageKey) return { synced: 0, deleted: 0 };
     const client = window.PortalDB.client;
     const rawList = readLocalAttempts(sim.storageKey);
@@ -199,7 +199,9 @@
     }
 
     let deleted = 0;
-    if (allowDeletes) {
+    // Só apagar na nuvem quando há tentativas locais ou confirmação de que existiam antes (evita apagar tudo se localStorage foi limpo)
+    const canSafelyDelete = Boolean(allowDeletes) && (rows.length > 0 || prevHadLocal === true);
+    if (canSafelyDelete) {
       const currentFps = new Set(rows.map(function (r) { return r.fingerprint; }));
       const { data: existing, error: fetchErr } = await client
         .from('attempts')
@@ -320,17 +322,45 @@
       byKey.get(r.storage_key).push(r.raw_attempt);
     }
 
-    // Atualizar apenas as chaves de tentativas do catálogo (sem tocar em progresso temporário a meio de testes)
+    const sameOwner = !prevOwner || prevOwner === userId;
+
+    function mergeAttemptsByFingerprint(cloudList, localList) {
+      const merged = [];
+      const seenFps = new Set();
+      for (let i = 0; i < cloudList.length; i++) {
+        const fp = makeFingerprint(cloudList[i], i);
+        if (!seenFps.has(fp)) {
+          seenFps.add(fp);
+          merged.push(cloudList[i]);
+        }
+      }
+      for (let i = 0; i < localList.length; i++) {
+        const fp = makeFingerprint(localList[i], i);
+        if (!seenFps.has(fp)) {
+          seenFps.add(fp);
+          merged.push(localList[i]);
+        }
+      }
+      return merged;
+    }
+
+    // Atualizar chaves de tentativas preservando eventuais tentativas offline ainda não enviadas
     if (Array.isArray(simulators)) {
       for (let i = 0; i < simulators.length; i++) {
         const sk = simulators[i] && simulators[i].storageKey;
         if (!sk) continue;
-        if (byKey.has(sk)) safeSet(sk, JSON.stringify(byKey.get(sk)));
-        else if (prevOwner && prevOwner !== userId) safeRemove(sk);
+        if (byKey.has(sk)) {
+          const cloudList = byKey.get(sk);
+          const finalList = sameOwner ? mergeAttemptsByFingerprint(cloudList, readLocalAttempts(sk)) : cloudList;
+          safeSet(sk, JSON.stringify(finalList));
+        } else if (!sameOwner) {
+          safeRemove(sk);
+        }
       }
     }
-    byKey.forEach(function (list, key) {
-      safeSet(key, JSON.stringify(list));
+    byKey.forEach(function (cloudList, key) {
+      const finalList = sameOwner ? mergeAttemptsByFingerprint(cloudList, readLocalAttempts(key)) : cloudList;
+      safeSet(key, JSON.stringify(finalList));
     });
 
     if (!stateRes.error && stateRes.data) {
@@ -345,7 +375,17 @@
         try {
           const curRaw = safeGet(PREFS_KEY);
           const curObj = curRaw ? JSON.parse(curRaw) : {};
-          safeSet(PREFS_KEY, JSON.stringify(Object.assign({}, curObj, st.prefs)));
+          const mergedPrefs = Object.assign({}, curObj, st.prefs);
+          if (sameOwner) {
+            ['matFavorites', 'matSeen'].forEach(function (field) {
+              const aLocal = Array.isArray(curObj[field]) ? curObj[field].map(String) : [];
+              const aCloud = Array.isArray(st.prefs[field]) ? st.prefs[field].map(String) : [];
+              if (aLocal.length || aCloud.length) {
+                mergedPrefs[field] = Array.from(new Set(aCloud.concat(aLocal)));
+              }
+            });
+          }
+          safeSet(PREFS_KEY, JSON.stringify(mergedPrefs));
         } catch (e) {
           safeSet(PREFS_KEY, JSON.stringify(st.prefs));
         }
@@ -418,9 +458,13 @@
     else safeSet(OFFLINE_QUEUE_KEY, JSON.stringify(arr));
   }
 
-  function queueOfflineSync(userId, sim, allowDeletes) {
+  function queueOfflineSync(userId, sim, allowDeletes, prevHadLocal) {
     if (!userId || !sim || !sim.id || !sim.storageKey) return 0;
-    const q = readOfflineQueue().filter(function (it) {
+    const all = readOfflineQueue();
+    const prev = all.find(function (it) {
+      return it.userId === userId && it.simId === sim.id;
+    });
+    const q = all.filter(function (it) {
       return !(it.userId === userId && it.simId === sim.id);
     });
     q.push({
@@ -430,11 +474,18 @@
       teste: sim.teste || 'Geral',
       storageKey: sim.storageKey,
       numPerguntas: typeof sim.numPerguntas === 'number' ? sim.numPerguntas : 0,
-      allowDeletes: Boolean(allowDeletes),
+      allowDeletes: Boolean(prev && prev.allowDeletes) || Boolean(allowDeletes),
+      prevHadLocal: Boolean(prev && prev.prevHadLocal) || Boolean(prevHadLocal),
       queuedAt: Date.now(),
     });
     writeOfflineQueue(q);
     return q.length;
+  }
+
+  function clearOfflineQueueForUser(userId) {
+    if (!userId) return;
+    const keep = readOfflineQueue().filter(function (it) { return it.userId !== userId; });
+    writeOfflineQueue(keep);
   }
 
   function getOfflineQueueCount(userId) {
@@ -473,7 +524,7 @@
         numPerguntas: item.numPerguntas,
       };
       try {
-        await pushSimulatorAttempts(userId, simObj, item.allowDeletes);
+        await pushSimulatorAttempts(userId, simObj, item.allowDeletes, item.prevHadLocal);
         flushed += 1;
       } catch (e) {
         keep.push(item);
@@ -498,6 +549,7 @@
     queueOfflineSync,
     getOfflineQueueCount,
     flushOfflineQueue,
+    clearOfflineQueueForUser,
     resizeImageToDataUrl,
   };
 })();

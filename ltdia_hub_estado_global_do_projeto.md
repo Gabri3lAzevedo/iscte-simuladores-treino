@@ -1,6 +1,6 @@
 # LTDIA Hub — Estado Global do Projeto & Especificação Técnica
 
-> **Versão Atual:** `v2.5`  
+> **Versão Atual:** `v2.6`  
 > **Última Atualização:** 2 de Dezembro de 2026  
 > **Finalidade deste documento:** Fonte única de verdade sobre a arquitetura, funcionalidades ativas, modelo de base de dados (Supabase), Edge Functions, workflows CI/CD, chaves de persistência e histórico de versões do **LTDIA Hub**.
 
@@ -26,6 +26,11 @@ O **LTDIA Hub** é um portal académico colaborativo para a Licenciatura em Tecn
 - **Indicador Visual:** Chip discreto `.version-chip` fixo nas barras superiores (`index.html`, `simulador.html` e `material.html`), sem tapar conteúdo.
 
 ### Histórico de Versões
+- **`v2.6` (02-Dez-2026) — Estabilidade Offline, Segurança de Sync & Polimento Final:**
+  - **Arranque Offline & Sync Seguro (`app.js`, `sync.js`, `simulador.html`):** `enterAuthenticatedApp` arranca offline via `portal_cached_profile` e `.catch()` em `hydrateSessionData`; `pushSimulatorAttempts` nunca apaga histórico na nuvem a partir de `localStorage` vazio; `hydrateSessionData` faz merge por `fingerprint` (preservando tentativas offline por enviar) e união de arrays em `matFavorites`/`matSeen`; `queueOfflineSync` preserva `allowDeletes` e `prevHadLocal`; pill de `simulador.html` mostra contagem pendente e polling pausa em separadores ocultos (4 s).
+  - **Isolamento de Contas & Prefs (`app.js`):** fonte única para `matFavorites`/`matSeen` em `portal_prefs` (limpos no `handleLogout`), `toggleTheme()` sincroniza tema completo na nuvem e `handleImportFile()` bloqueia chaves internas (`portal_cached_profile`, `portal_offline_sync_queue`).
+  - **Chat & Materiais (`community.js`, `materials.js`, `material.html`):** fix definitivo em `disconnect()` (`realtimeSubscribed = false` + `clearInterval(timeTickTimer)`), fecho do picker de reações ao clicar fora/Escape, `replyExcerpt` sem quebras de linha, `linkifySafe` sem pontuação final, `readSeenTs` estritamente por utilizador; em Materiais: `setTimeout(0)` no clique em Abrir, preservação de acordeões abertos, estado vazio contextual, ordenação `Mais úteis 👍`, badge `🏆 Mais útil` e TTL de 300 s no signedUrl mobile.
+  - **PWA & QoL (`pwa.js`, `sw.js`, `app.js`, `index.html`):** toast clicável de nova versão do Service Worker, banner fino persistente `#offline-banner`, cache de `Ctrl+K` por abertura com bloqueio quando outro modal está aberto, atalho `/` para pesquisar na lista (`Esc` limpa) e `apple-touch-icon.png` no `CORE_SHELL`.
 - **`v2.5` (02-Dez-2026) — Consolidação (`utils.js` + CSS), Modo Offline Real & Extras de Estudo:**
   - **Arquitetura limpa (`utils.js` + `style.css`):** utilitários duplicados em 8 ficheiros centralizados em `window.PortalUtils` (incluindo `countContributions`) e limpeza de regras CSS sobrepostas entre fases históricas.
   - **Modo Offline Real (`sw.js`, `sync.js`, `simulador.html`, `app.js`):** app shell completo pré-cacheados no Service Worker, Stale-While-Revalidate para `simuladores/*.html`, fallback `ignoreSearch` para `simulador.html?id=...`, fila persistente `portal_offline_sync_queue` quando sem rede (`Guardado offline ✈`) e auto-sincronização ao voltar online.
@@ -131,5 +136,5 @@ cd "/home/gabriel/OneDrive/!Iscte Sintra/zExtra e Projetos (uni)/iscte-simulador
 git pull
 python -m http.server 8000
 # Após validar em http://localhost:8000:
-pub-sim "chore(v2.5): mensagem do commit"
+pub-sim "chore(v2.6): mensagem do commit"
 ```

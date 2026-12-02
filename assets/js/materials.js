@@ -294,6 +294,7 @@
       orderDir: defaultDir,
       onlyFavs: false,
       onlyUnseen: false,
+      sortByVotes: false,
       queue: [], // { file, titulo, ext }
       batchGrupo: '',
       uploading: false,
@@ -452,11 +453,25 @@
       }
 
       if (filtered.length === 0) {
+        let emptyHeading = 'Nenhum ficheiro encontrado';
+        let emptyDesc = `Nenhum resultado corresponde a "${escapeHtml(localState.search)}".`;
+        if (!q) {
+          if (localState.onlyFavs && localState.onlyUnseen) {
+            emptyHeading = 'Sem materiais fixados por ver';
+            emptyDesc = 'Não há ficheiros fixados que ainda estejam marcados como por ver.';
+          } else if (localState.onlyFavs) {
+            emptyHeading = 'Sem materiais fixados';
+            emptyDesc = 'Clica na estrela (☆) junto a qualquer ficheiro para o fixar aqui.';
+          } else if (localState.onlyUnseen) {
+            emptyHeading = 'Tudo visto nesta secção ✓';
+            emptyDesc = 'Já marcaste todos os materiais desta secção como vistos.';
+          }
+        }
         listHost.innerHTML = `
           <div class="empty-state">
             <div class="empty-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg></div>
-            <h3>Nenhum ficheiro encontrado</h3>
-            <p>Nenhum resultado corresponde a "${escapeHtml(localState.search)}".</p>
+            <h3>${emptyHeading}</h3>
+            <p>${emptyDesc}</p>
           </div>
         `;
         return;
@@ -477,19 +492,48 @@
         return a[0].localeCompare(b[0], 'pt', { numeric: true, sensitivity: 'base' }) * dir;
       });
 
+      const existingDetails = listHost.querySelectorAll('details.test-accordion[data-group-key]');
+      let preservedOpen = null;
+      if (existingDetails.length > 0) {
+        preservedOpen = new Set();
+        existingDetails.forEach(function (d) {
+          if (d.open) preservedOpen.add(d.getAttribute('data-group-key'));
+        });
+      }
+
+      // Identificar o material mais votado da secção (se tiver >= 1 voto)
+      let topVotedId = null;
+      let maxVotes = 0;
+      for (let i = 0; i < ctx.items.length; i++) {
+        const vc = votesByMat.get(ctx.items[i].id) || 0;
+        if (vc > maxVotes) {
+          maxVotes = vc;
+          topVotedId = ctx.items[i].id;
+        }
+      }
+
       const accMode = (window.PortalPrefs && window.PortalPrefs.loadPrefs().accordionMode) || 'first';
+      const expandAll = Boolean(q || localState.onlyFavs || localState.onlyUnseen);
 
       let html = '<div class="simulators-sections">';
       for (let g = 0; g < groups.length; g++) {
         const groupName = groups[g][0];
         const items = groups[g][1].slice().sort(function (a, b) {
+          if (localState.sortByVotes) {
+            const diff = (votesByMat.get(b.id) || 0) - (votesByMat.get(a.id) || 0);
+            if (diff !== 0) return diff;
+          }
           return a.titulo.localeCompare(b.titulo, 'pt', { numeric: true, sensitivity: 'base' }) * dir;
         });
 
-        const isGroupOpen = Boolean(q) || accMode === 'all' || (accMode === 'first' && g === 0);
+        const isGroupOpen = expandAll
+          ? true
+          : (preservedOpen !== null
+            ? preservedOpen.has(groupName)
+            : (accMode === 'all' || (accMode === 'first' && g === 0)));
 
         html += `
-          <details class="test-accordion" ${isGroupOpen ? 'open' : ''}>
+          <details class="test-accordion" data-group-key="${escapeHtml(groupName)}" ${isGroupOpen ? 'open' : ''}>
             <summary class="test-accordion-summary">
               <div class="test-summary-left">
                 <span class="test-chevron" aria-hidden="true">▶</span>
@@ -523,6 +567,7 @@
                             <span>${escapeHtml(formatBytes(it.size_bytes))}</span>
                             <span>${escapeHtml(formatDatePt(it.created_at))}</span>
                             ${it.author_name ? `<span>por ${escapeHtml(it.author_name)}</span>` : ''}
+                            ${topVotedId && it.id === topVotedId && maxVotes > 0 ? '<span class="mat-top-badge">🏆 Mais útil</span>' : ''}
                             ${isSeen ? '<span class="mat-seen-tag">✓ Visto</span>' : ''}
                           </div>
                         </div>
@@ -638,6 +683,7 @@
                 </button>
                 <button id="mat-favs-toggle" type="button" class="btn btn-toggle ${localState.onlyFavs ? 'active' : ''}" aria-pressed="${localState.onlyFavs ? 'true' : 'false'}">★ Fixados</button>
                 <button id="mat-unseen-toggle" type="button" class="btn btn-toggle ${localState.onlyUnseen ? 'active' : ''}" aria-pressed="${localState.onlyUnseen ? 'true' : 'false'}">Por ver</button>
+                ${supportsVotesTable ? `<button id="mat-votes-sort" type="button" class="btn btn-toggle ${localState.sortByVotes ? 'active' : ''}" aria-pressed="${localState.sortByVotes ? 'true' : 'false'}" title="Ordenar pelos mais votados como Útil">👍 Mais úteis</button>` : ''}
               </div>
             </div>
           ` : ''}
@@ -687,6 +733,16 @@
         });
       }
 
+      const matVotesSortBtn = container.querySelector('#mat-votes-sort');
+      if (matVotesSortBtn) {
+        matVotesSortBtn.addEventListener('click', function () {
+          localState.sortByVotes = !localState.sortByVotes;
+          matVotesSortBtn.classList.toggle('active', localState.sortByVotes);
+          matVotesSortBtn.setAttribute('aria-pressed', localState.sortByVotes ? 'true' : 'false');
+          renderListOnly();
+        });
+      }
+
       const listHost = container.querySelector('#mat-list-host');
       if (listHost) {
         listHost.addEventListener('click', async function (e) {
@@ -696,7 +752,7 @@
             if (id && !seenSet.has(id)) {
               seenSet.add(id);
               if (typeof ctx.onToggleSeen === 'function') ctx.onToggleSeen(id, true);
-              renderListOnly();
+              setTimeout(renderListOnly, 0);
             }
             return;
           }
