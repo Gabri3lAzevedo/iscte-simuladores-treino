@@ -4418,3 +4418,186 @@ button, a, summary, input, select {
     font-size: 1.2rem;
   }
 }
+/* ==========================================================================
+   V2.3 · AFINAÇÃO MOBILE (HUB IGUAL AOS PERFIS, TÍTULOS A LARGURA TOTAL,
+          TEXTAREA CHAT ANTI-AUTOFILL E MENSAGENS MAIS COMPACTAS)
+   ========================================================================== */
+
+/* Textarea do Chat com aspeto de 1 linha (evita barra de autofill/passwords do Chrome Android) */
+textarea.chat-win-input {
+  height: 36px;
+  min-height: 36px;
+  max-height: 36px;
+  padding: 6px 0.85rem;
+  line-height: 22px;
+  resize: none;
+  overflow: hidden;
+  font-family: inherit;
+}
+
+.sim-row-title {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 639.98px), (max-width: 899.98px) and (pointer: coarse) {
+  textarea.chat-win-input {
+    font-size: 16px;
+    padding: 5px 0.85rem;
+    line-height: 24px;
+  }
+
+  /* Mensagens ligeiramente mais compactas no telemóvel para caber mais conversa na tela */
+  .chat-win-header {
+    height: 38px;
+  }
+
+  .chat-win-messages {
+    gap: 0.3rem;
+    padding: 0.45rem 0.5rem;
+  }
+
+  .chat-msg {
+    gap: 0.38rem;
+    max-width: 90%;
+  }
+
+  .chat-bubble {
+    padding: 0.34rem 0.58rem;
+    gap: 0.08rem;
+    border-radius: 12px 12px 12px 4px;
+  }
+
+  .chat-msg.is-me .chat-bubble {
+    border-radius: 12px 12px 4px 12px;
+  }
+
+  .chat-bubble-head {
+    font-size: 0.69rem;
+    gap: 0.32rem;
+    line-height: 1.15;
+  }
+
+  .chat-bubble-body {
+    font-size: 0.81rem;
+    line-height: 1.28;
+  }
+
+  .chat-ref-stack {
+    margin-top: 0.2rem;
+    gap: 0.24rem;
+  }
+
+  .chat-ref-card {
+    padding: 0.34rem 0.48rem;
+    gap: 0.16rem;
+    border-radius: 8px;
+  }
+
+  .chat-ref-title {
+    font-size: 0.75rem;
+    line-height: 1.22;
+  }
+
+  .chat-day-divider {
+    margin: 0.18rem 0;
+  }
+
+  .chat-day-divider span {
+    font-size: 0.64rem;
+    padding: 0.08rem 0.5rem;
+  }
+
+  .chat-win-composer {
+    padding: 0.42rem 0.5rem;
+    gap: 0.38rem;
+  }
+}
+
+@media (max-width: 600px) {
+  /* 1. Hub de Cadeiras exatamente na mesma proporção dos Perfis (3 por linha) */
+  .hub-main {
+    gap: 1.55rem;
+    padding: 1.15rem 1rem calc(5.2rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .hub-main .gate-heading {
+    font-size: clamp(1.65rem, 5vw, 2rem);
+  }
+
+  .courses-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1.25rem 0.9rem;
+  }
+
+  .course-tile {
+    width: min(116px, calc((100vw - 3.2rem) / 3));
+    gap: 0.55rem;
+  }
+
+  .course-tile-box {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    padding: 0.55rem;
+    border-radius: var(--radius-lg);
+    gap: 0.25rem;
+  }
+
+  .course-tile-sigla {
+    font-size: 1.55rem;
+    margin-bottom: 0.65rem;
+  }
+
+  .course-tile-progress {
+    inset: auto 0.45rem 0.55rem;
+    gap: 0.22rem;
+  }
+
+  .course-tile-count {
+    font-size: 0.69rem;
+    line-height: 1.18;
+  }
+
+  .course-tile-tag {
+    bottom: 0.55rem;
+    padding: 0.16rem 0.52rem;
+    font-size: 0.67rem;
+  }
+
+  .course-tile-name {
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1.28;
+  }
+
+  /* 2. Cartões de Simuladores (.sim-row): título estica até à estrela no canto direito (1–2 linhas máx.) */
+  .sim-row {
+    grid-template-columns: minmax(0, 1fr) auto 30px;
+    grid-template-areas:
+      "main main star"
+      "progress actions actions";
+    align-items: center;
+    gap: 0.42rem 0.45rem;
+    padding: 0.68rem 0.78rem;
+  }
+
+  .sim-row .star-btn {
+    justify-self: end;
+    align-self: start;
+    width: 28px;
+    height: 28px;
+    font-size: 1.15rem;
+  }
+
+  .sim-row-actions {
+    justify-self: end;
+  }
+
+  .sim-row-title {
+    font-size: 0.88rem;
+    line-height: 1.3;
+  }
+}

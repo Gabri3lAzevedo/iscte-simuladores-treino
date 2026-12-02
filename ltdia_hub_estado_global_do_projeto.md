@@ -1,6 +1,6 @@
 # LTDIA Hub — Estado Global do Projeto & Especificação Técnica
 
-> **Versão Atual:** `v2.2`  
+> **Versão Atual:** `v2.3`  
 > **Última Atualização:** 2 de Dezembro de 2026  
 > **Finalidade deste documento:** Fonte única de verdade sobre a arquitetura, funcionalidades ativas, modelo de base de dados (Supabase), Edge Functions, workflows CI/CD, chaves de persistência e histórico de versões do **LTDIA Hub**.
 
@@ -26,6 +26,10 @@ O **LTDIA Hub** é um portal académico colaborativo para a Licenciatura em Tecn
 - **Indicador Visual:** Badge permanente no canto inferior direito (`index.html`, `simulador.html` e `material.html`), ajustando automaticamente a posição vertical conforme o estado do Mini-Chat.
 
 ### Histórico de Versões
+- **`v2.3` (02-Dez-2026) — Afinação Mobile (Hub, Títulos Largos & Chat):**
+  - **Hub de Cadeiras na escala dos Perfis:** caixas `min(116px, calc((100vw - 3.2rem) / 3))` quadradas com sigla `1.55rem` e nome `0.85rem`.
+  - **Títulos dos Testes/Exames a largura total:** corrigido o grid `.sim-row` (`minmax(0, 1fr) auto 30px` com `main main star`), eliminando o espaço morto entre o título e a estrela.
+  - **Chat sem teclado automático & anti-autofill:** foco automático desativado em mobile ao abrir o Chat, composer convertido para `<div role="group">` + `<textarea rows="1">` (evitando a barra de passwords/carteira/localização do Chrome) e bolhas ligeiramente mais compactas.
 - **`v2.2` (02-Dez-2026) — Mobile UX Redesign & Adaptador Automático de Simuladores:**
   - **Hub de Cadeiras Compacto:** cartões em 3 colunas centradas (`106px`) igualando o equilíbrio do ecrã de Perfis (todas as 5 cadeiras visíveis sem scroll).
   - **Chat Página Inteira + Navegação Mobile:** botão `Cadeiras` movido para a barra superior (à esquerda do pill da cadeira), tab `Chat` adicionada à barra inferior (`Slides | Resumos | Testes | Exame | Chat`) abrindo o Chat em ecrã inteiro sem botão flutuante sobre os testes.

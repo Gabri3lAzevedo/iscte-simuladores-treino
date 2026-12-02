@@ -597,8 +597,10 @@
       setChatMode(state.lastOpenMode || 'open');
     } else {
       renderChatDock(false);
-      const inp = chatDockEl && chatDockEl.querySelector('#dock-chat-input');
-      if (inp) setTimeout(function () { inp.focus(); }, 20);
+      if (!isMobileViewport()) {
+        const inp = chatDockEl && chatDockEl.querySelector('#dock-chat-input');
+        if (inp) setTimeout(function () { inp.focus(); }, 20);
+      }
     }
   }
 
@@ -1121,11 +1123,11 @@
           </div>
         ` : ''}
 
-        <form id="dock-chat-form" class="chat-win-composer">
+        <div id="dock-chat-form" class="chat-win-composer" role="group" aria-label="Enviar mensagem">
           <button type="button" id="chat-attach-btn" class="chat-attach-btn ${state.pickerOpen ? 'active' : ''}" title="Anexar PowerPoint, Resumo, Teste ou Exame (também podes arrastar)" aria-label="Anexar recurso">📎</button>
-          <input id="dock-chat-input" type="text" class="control-input chat-win-input" maxlength="1000" placeholder="${state.pendingAttachment ? 'Adiciona uma mensagem (opcional)...' : 'Escreve uma mensagem...'}" autocomplete="off">
-          <button id="dock-chat-send" type="submit" class="btn btn-primary btn-sm chat-send-btn" title="Enviar" aria-label="Enviar" ${state.sending ? 'disabled' : ''}>➤</button>
-        </form>
+          <textarea id="dock-chat-input" rows="1" class="control-input chat-win-input" maxlength="1000" placeholder="${state.pendingAttachment ? 'Adiciona uma mensagem (opcional)...' : 'Escreve uma mensagem...'}" autocomplete="off" autocorrect="on" autocapitalize="sentences" enterkeyhint="send" inputmode="text" data-lpignore="true" data-1p-ignore="true" data-form-type="other"></textarea>
+          <button id="dock-chat-send" type="button" class="btn btn-primary btn-sm chat-send-btn" title="Enviar" aria-label="Enviar" ${state.sending ? 'disabled' : ''}>➤</button>
+        </div>
       </div>
     `;
 
@@ -1252,30 +1254,47 @@
       }
     });
 
-    const form = chatDockEl.querySelector('#dock-chat-form');
-    form.addEventListener('submit', async function (e) {
-      e.preventDefault();
+    const sendBtnEl = chatDockEl.querySelector('#dock-chat-send');
+    async function handleChatSend() {
       if (state.sending) return;
       const val = inputEl.value.trim();
       if (!val && !state.pendingAttachment) return;
       state.sending = true;
-      const sendBtn = chatDockEl.querySelector('#dock-chat-send');
-      if (sendBtn) sendBtn.disabled = true;
+      if (sendBtnEl) sendBtnEl.disabled = true;
       try {
         const attachToSend = state.pendingAttachment;
+        const hadExtras = Boolean(attachToSend || state.pickerOpen);
         await sendChatMessage(val, attachToSend);
         inputEl.value = '';
         state.pendingAttachment = null;
         state.pickerOpen = false;
-        renderChatDock(true);
-        const nextInp = chatDockEl.querySelector('#dock-chat-input');
-        if (nextInp) nextInp.focus();
+        if (hadExtras) {
+          renderChatDock(true);
+          if (!isMobileViewport()) {
+            const nextInp = chatDockEl.querySelector('#dock-chat-input');
+            if (nextInp) nextInp.focus();
+          }
+        } else {
+          renderChatMessagesOnly(true);
+          if (!isMobileViewport()) inputEl.focus();
+        }
       } catch (err) {
         if (state.ctx && state.ctx.showToast) state.ctx.showToast(err.message || 'Erro ao enviar mensagem.');
       } finally {
         state.sending = false;
         const nextSend = chatDockEl.querySelector('#dock-chat-send');
         if (nextSend) nextSend.disabled = false;
+      }
+    }
+
+    if (sendBtnEl) {
+      sendBtnEl.addEventListener('click', handleChatSend);
+    }
+
+    inputEl.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleChatSend();
       }
     });
   }
@@ -1294,7 +1313,7 @@
       pollIncremental();
     }
     renderChatDock(true);
-    if (nextMode === 'open' || nextMode === 'expanded') {
+    if ((nextMode === 'open' || nextMode === 'expanded') && !isMobileViewport()) {
       const inp = chatDockEl && chatDockEl.querySelector('#dock-chat-input');
       if (inp) setTimeout(function () { inp.focus(); }, 30);
     }
