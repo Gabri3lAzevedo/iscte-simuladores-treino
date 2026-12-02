@@ -456,8 +456,8 @@
                           <svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg>
                         </button>
                         ${canManage ? `
-                          <button type="button" class="btn btn-outline btn-xs" data-mat-edit="${escapeHtml(it.id)}" title="Editar título ou grupo">Editar</button>
-                          <button type="button" class="btn btn-danger-outline btn-xs" data-mat-delete="${escapeHtml(it.id)}" title="Apagar ficheiro">Apagar</button>
+                          <button type="button" class="btn btn-outline btn-xs btn-row-action" data-mat-edit="${escapeHtml(it.id)}" title="Editar título ou grupo" aria-label="Editar"><svg class="icon" aria-hidden="true"><use href="#i-edit"></use></svg><span class="action-label">Editar</span></button>
+                          <button type="button" class="btn btn-danger-outline btn-xs btn-row-action" data-mat-delete="${escapeHtml(it.id)}" title="Apagar ficheiro" aria-label="Apagar"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg><span class="action-label">Apagar</span></button>
                         ` : ''}
                       </div>
                     </article>

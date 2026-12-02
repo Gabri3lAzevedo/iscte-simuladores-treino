@@ -1,6 +1,6 @@
 # LTDIA Hub — Estado Global do Projeto & Especificação Técnica
 
-> **Versão Atual:** `v2.1`  
+> **Versão Atual:** `v2.2`  
 > **Última Atualização:** 2 de Dezembro de 2026  
 > **Finalidade deste documento:** Fonte única de verdade sobre a arquitetura, funcionalidades ativas, modelo de base de dados (Supabase), Edge Functions, workflows CI/CD, chaves de persistência e histórico de versões do **LTDIA Hub**.
 
@@ -26,6 +26,12 @@ O **LTDIA Hub** é um portal académico colaborativo para a Licenciatura em Tecn
 - **Indicador Visual:** Badge permanente no canto inferior direito (`index.html`, `simulador.html` e `material.html`), ajustando automaticamente a posição vertical conforme o estado do Mini-Chat.
 
 ### Histórico de Versões
+- **`v2.2` (02-Dez-2026) — Mobile UX Redesign & Adaptador Automático de Simuladores:**
+  - **Hub de Cadeiras Compacto:** cartões em 3 colunas centradas (`106px`) igualando o equilíbrio do ecrã de Perfis (todas as 5 cadeiras visíveis sem scroll).
+  - **Chat Página Inteira + Navegação Mobile:** botão `Cadeiras` movido para a barra superior (à esquerda do pill da cadeira), tab `Chat` adicionada à barra inferior (`Slides | Resumos | Testes | Exame | Chat`) abrindo o Chat em ecrã inteiro sem botão flutuante sobre os testes.
+  - **Versão Fixa na Barra (`version.js`):** badge discreto `.version-chip` integrado diretamente nas barras superiores (Auth, Hub, Sidebar, Topbar Mobile, Moderação, `simulador.html` e `material.html`), nunca tapando conteúdo.
+  - **Listas Respiráveis em Mobile:** dropzone de 1 linha, unidades do acordeão truncadas, estrela à direita dando largura total ao título e botões `Editar`/`Apagar` por ícone em ecrãs pequenos.
+  - **Adaptador Mobile Automático em `simulador.html`:** injeção de CSS responsivo no `<iframe>` de mesma origem corrigindo overflow horizontal, grelhas de modos, tabelas e gráfico Bom Condutor nos 21 simuladores existentes sem alterar os `.html` originais.
 - **`v2.1` (02-Dez-2026) — PWA Instalável (Android/iOS/Desktop) & Experiência Mobile Nativa:**
   - **Instalação Nativa PWA:** adicionados `manifest.webmanifest`, `sw.js` (Network-First sem intercetar Supabase), 4 ícones PNG (`192`, `512`, `maskable-512`, `apple-touch-icon`) e `assets/js/pwa.js` com botão `Instalar App` no Hub, Sidebar e Preferências + `<meta name="theme-color">` sincronizado com os 9 temas.
   - **Topbar do Hub Mobile corrigido:** layout em 2 linhas limpas com o nome do perfil visível e todos os ícones (incluindo `MOD`) alinhados no topo.

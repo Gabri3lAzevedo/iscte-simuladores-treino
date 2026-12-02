@@ -154,6 +154,7 @@
     navCountResumos: document.getElementById('nav-count-resumos'),
     navCountTestes: document.getElementById('nav-count-testes'),
     navCountExame: document.getElementById('nav-count-exame'),
+    mobileHubBtn: document.getElementById('mobile-hub-btn'),
     mobileCoursePill: document.getElementById('mobile-course-pill'),
     mobileBottomNav: document.getElementById('mobile-bottom-nav'),
     mobileNavSectionBtns: document.querySelectorAll('#mobile-bottom-nav .mnav-item[data-section]'),
@@ -161,6 +162,7 @@
     mnavCountResumos: document.getElementById('mnav-count-resumos'),
     mnavCountTestes: document.getElementById('mnav-count-testes'),
     mnavCountExame: document.getElementById('mnav-count-exame'),
+    mnavCountChat: document.getElementById('mnav-count-chat'),
     themeToggle: document.getElementById('theme-toggle'),
     sidebarPrefsBtn: document.getElementById('sidebar-prefs-btn'),
     exportBtn: document.getElementById('export-btn'),
@@ -622,6 +624,10 @@
 
   function focusItemByRef(ref) {
     if (!ref || !ref.c) return;
+    const isMobile = window.innerWidth < 640 || (window.innerWidth < 900 && window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    if (isMobile && window.PortalCommunity && typeof window.PortalCommunity.setChatMode === 'function') {
+      window.PortalCommunity.setChatMode('closed');
+    }
     openCourse(ref.c, ref.sec || null);
     if (!ref.id) return;
     setTimeout(function () {
@@ -644,13 +650,18 @@
     }, 60);
   }
 
-  function updateNotifBadges(unreadFeed) {
+  function updateNotifBadges(unreadFeed, unreadChat) {
     const label = unreadFeed > 9 ? '9+' : String(unreadFeed || '');
     [els.hubNotifBadge, els.mobileNotifBadge].forEach(function (el) {
       if (!el) return;
       el.textContent = label;
       el.classList.toggle('hidden', !unreadFeed);
     });
+    if (els.mnavCountChat) {
+      const cLabel = unreadChat > 9 ? '9+' : String(unreadChat || '');
+      els.mnavCountChat.textContent = cLabel;
+      els.mnavCountChat.classList.toggle('hidden', !unreadChat);
+    }
   }
 
   function applySidebarCollapsed(collapsed) {
@@ -1468,8 +1479,8 @@
           <a class="btn btn-primary btn-sm sim-open-link" data-sim-id="${escapeHtml(sim.id)}" href="${escapeHtml(safeHref)}"${getPrefs().openSimNewTab ? ' target="_blank" rel="noopener noreferrer"' : ''}>Abrir</a>
           <button type="button" class="icon-btn row-chat-btn" data-sim-chat-id="${escapeHtml(sim.id)}" title="Enviar no Chat" aria-label="Enviar no Chat"><svg class="icon" aria-hidden="true"><use href="#i-chat"></use></svg></button>
           ${(Boolean(state.profile && state.profile.role === 'admin') || Boolean(sim.authorId && state.user && sim.authorId === state.user.id)) ? `
-            <button type="button" class="btn btn-outline btn-xs" data-sim-edit-id="${escapeHtml(sim.id)}" title="Editar título, autor ou metadados">Editar</button>
-            <button type="button" class="btn btn-danger-outline btn-xs" data-sim-delete-id="${escapeHtml(sim.id)}" data-sim-delete-course="${escapeHtml(sim.courseId)}" title="Apagar simulador">Apagar</button>
+            <button type="button" class="btn btn-outline btn-xs btn-row-action" data-sim-edit-id="${escapeHtml(sim.id)}" title="Editar título, autor ou metadados" aria-label="Editar"><svg class="icon" aria-hidden="true"><use href="#i-edit"></use></svg><span class="action-label">Editar</span></button>
+            <button type="button" class="btn btn-danger-outline btn-xs btn-row-action" data-sim-delete-id="${escapeHtml(sim.id)}" data-sim-delete-course="${escapeHtml(sim.courseId)}" title="Apagar simulador" aria-label="Apagar"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg><span class="action-label">Apagar</span></button>
           ` : ''}
         </div>
       </article>
@@ -3158,15 +3169,33 @@
       });
     }
 
+    if (els.mobileHubBtn) {
+      els.mobileHubBtn.addEventListener('click', function () {
+        const isMobile = window.innerWidth < 640 || (window.innerWidth < 900 && window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+        if (isMobile && window.PortalCommunity && typeof window.PortalCommunity.setChatMode === 'function') {
+          window.PortalCommunity.setChatMode('closed');
+        }
+        openHub();
+      });
+    }
+
     if (els.mobileBottomNav) {
       els.mobileBottomNav.addEventListener('click', function (e) {
-        const hubBtn = e.target.closest('[data-mobile-action="hub"]');
-        if (hubBtn) {
-          openHub();
+        const chatBtn = e.target.closest('[data-mobile-action="chat"]');
+        if (chatBtn) {
+          if (window.PortalCommunity && typeof window.PortalCommunity.setChatMode === 'function') {
+            const isOpen = document.body.classList.contains('chat-dock-open') || document.body.classList.contains('chat-dock-expanded');
+            window.PortalCommunity.setChatMode(isOpen ? 'closed' : 'open');
+          }
           return;
         }
         const secBtn = e.target.closest('.mnav-item[data-section]');
         if (secBtn) {
+          if (window.PortalCommunity && typeof window.PortalCommunity.setChatMode === 'function') {
+            if (document.body.classList.contains('chat-dock-open') || document.body.classList.contains('chat-dock-expanded')) {
+              window.PortalCommunity.setChatMode('closed');
+            }
+          }
           setCourseSection(secBtn.getAttribute('data-section'));
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }

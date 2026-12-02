@@ -238,13 +238,43 @@
     `;
   }
 
+  function isMobileViewport() {
+    return window.innerWidth < 640 || (window.innerWidth < 900 && Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches));
+  }
+
+  function syncMobileChatTab() {
+    const nav = document.getElementById('mobile-bottom-nav');
+    if (!nav) return;
+    const chatBtn = document.getElementById('mnav-chat-btn');
+    const chatActive = isMobileViewport() && (state.chatMode === 'open' || state.chatMode === 'expanded');
+    if (chatBtn) {
+      chatBtn.classList.toggle('active', chatActive);
+      if (chatActive) chatBtn.setAttribute('aria-current', 'page');
+      else chatBtn.removeAttribute('aria-current');
+    }
+    nav.querySelectorAll('.mnav-item[data-section]').forEach(function (btn) {
+      if (chatActive) {
+        if (btn.classList.contains('active')) {
+          btn.setAttribute('data-was-active', '1');
+          btn.classList.remove('active');
+        }
+      } else if (btn.getAttribute('data-was-active') === '1') {
+        btn.classList.add('active');
+        btn.removeAttribute('data-was-active');
+      }
+    });
+  }
+
   function syncBodyClasses() {
     const authed = Boolean(state.ctx && state.ctx.userId);
+    const chatOpen = authed && (state.chatMode === 'open' || state.chatMode === 'expanded');
     document.body.classList.toggle('comm-authed', authed);
     document.body.classList.toggle('chat-dock-open', authed && state.chatMode === 'open');
     document.body.classList.toggle('chat-dock-expanded', authed && state.chatMode === 'expanded');
     document.body.classList.toggle('chat-dock-minimized', authed && state.chatMode === 'minimized');
     document.body.classList.toggle('notif-popover-open', authed && state.notifOpen);
+    if (!chatOpen) document.body.classList.remove('chat-kbd-open');
+    syncMobileChatTab();
   }
 
   function isFeedItemUnread(it) {
@@ -733,16 +763,30 @@
     if (window.visualViewport) {
       const syncViewportHeight = function () {
         if (!chatDockEl) return;
-        const win = chatDockEl.querySelector('.chat-window');
-        const isMobile = window.innerWidth < 640 || (window.innerWidth < 900 && window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-        if (!win || !isMobile || state.chatMode === 'minimized' || state.chatMode === 'closed') {
-          if (win) win.style.maxHeight = '';
+        const isOpen = state.chatMode === 'open' || state.chatMode === 'expanded';
+        if (!isMobileViewport() || !isOpen) {
+          chatDockEl.style.height = '';
+          chatDockEl.style.top = '';
+          document.body.classList.remove('chat-kbd-open');
           return;
         }
-        const vvH = Math.round(window.visualViewport.height || window.innerHeight);
-        win.style.maxHeight = `${Math.max(240, vvH - 16)}px`;
+        const vv = window.visualViewport;
+        const kbdOpen = (window.innerHeight - vv.height) > 120;
+        document.body.classList.toggle('chat-kbd-open', kbdOpen);
+        if (kbdOpen) {
+          const inCourse = document.body.classList.contains('screen-course');
+          const topPx = inCourse ? 50 : 0;
+          chatDockEl.style.top = `${Math.round(vv.offsetTop + topPx)}px`;
+          chatDockEl.style.height = `${Math.max(200, Math.round(vv.height - topPx))}px`;
+          const box = chatDockEl.querySelector('#dock-chat-messages');
+          if (box) box.scrollTop = box.scrollHeight;
+        } else {
+          chatDockEl.style.top = '';
+          chatDockEl.style.height = '';
+        }
       };
       window.visualViewport.addEventListener('resize', syncViewportHeight);
+      window.visualViewport.addEventListener('scroll', syncViewportHeight);
     }
 
     state.mounted = true;
@@ -1093,9 +1137,10 @@
     const inputEl = chatDockEl.querySelector('#dock-chat-input');
     if (inputEl && draft) inputEl.value = draft;
 
-    // Clicar no cabeçalho do chat (fora dos botões de controlo) recolhe para baixo
+    // Clicar no cabeçalho do chat: recolhe em desktop; em mobile não minimiza acidentalmente
     chatDockEl.querySelector('#chat-win-header').addEventListener('click', function (e) {
       if (e.target.closest('.chat-win-controls')) return;
+      if (isMobileViewport()) return;
       setChatMode('minimized');
     });
 
@@ -1284,7 +1329,10 @@
     ensureMounted();
     state.ctx = ctx;
     const savedMode = safeGet(CHAT_STATE_KEY);
-    if (savedMode === 'open' || savedMode === 'minimized' || savedMode === 'expanded' || savedMode === 'closed') {
+    if (isMobileViewport()) {
+      state.chatMode = 'closed';
+      state.lastOpenMode = 'open';
+    } else if (savedMode === 'open' || savedMode === 'minimized' || savedMode === 'expanded' || savedMode === 'closed') {
       state.chatMode = savedMode;
       if (savedMode === 'open' || savedMode === 'expanded') state.lastOpenMode = savedMode;
     } else {

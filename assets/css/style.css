@@ -3978,3 +3978,443 @@ button, a, summary, input, select {
     font-size: 0.88rem;
   }
 }
+/* ==========================================================================
+   V2.2 · MOBILE REDESIGN (CADEIRAS COMPACTAS, CHAT PÁGINA INTEIRA, VERSÃO NA
+          BARRA, LISTAS RESPIRÁVEIS E SIMULADORES ADAPTATIVOS)
+   ========================================================================== */
+
+/* Versão discreta fixa nas barras superiores (nunca tapa conteúdo) */
+.version-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.44rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface-alt);
+  color: var(--text-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.66rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  line-height: 1.35;
+  vertical-align: middle;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.version-chip-subtle {
+  padding: 0.06rem 0.36rem;
+  font-size: 0.64rem;
+}
+
+@media (min-width: 640px) and (hover: hover) and (pointer: fine), (min-width: 900px) {
+  .sidebar-collapsed .version-chip-sidebar {
+    display: none;
+  }
+}
+
+/* Botões de ação com ícone + texto em desktop */
+.btn-row-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.btn-row-action .icon {
+  width: 14px;
+  height: 14px;
+}
+
+/* Badge vermelho de não lidas na tab Chat da barra inferior mobile */
+.mnav-count.mnav-count-alert {
+  background: var(--danger-fill);
+  border-color: var(--danger-fill);
+  color: #ffffff;
+}
+
+/* ==================== MOBILE REDESIGN (TELEMÓVEL & TOUCH) ==================== */
+@media (max-width: 639.98px), (max-width: 899.98px) and (pointer: coarse) {
+  /* 1. Barra superior mobile da Cadeira: [☰] [Logo] [⊞ Cadeiras] [F.A.D] [v2.2] ... [🔔][🏆][⚙️] */
+  .mobile-topbar {
+    gap: 0.38rem;
+    padding-inline: 0.65rem;
+  }
+
+  .mobile-hub-btn {
+    color: var(--text-secondary);
+  }
+
+  .mobile-hub-btn:hover {
+    color: var(--accent-text);
+    border-color: var(--accent);
+  }
+
+  .version-chip-mobile {
+    font-size: 0.62rem;
+    padding: 0.08rem 0.38rem;
+  }
+
+  /* 2. Em página de Cadeira: esconder botão flutuante do Chat (já está na barra inferior) */
+  body.screen-course .chat-dock.is-closed,
+  body.screen-course .chat-dock.is-minimized {
+    display: none !important;
+  }
+
+  /* 3. Chat como PÁGINA INTEIRA no telemóvel */
+  body.screen-course .chat-dock.is-open,
+  body.screen-course .chat-dock.is-expanded {
+    position: fixed;
+    top: calc(50px + env(safe-area-inset-top, 0px));
+    bottom: calc(59px + env(safe-area-inset-bottom, 0px));
+    left: 0;
+    right: 0;
+    z-index: 28;
+  }
+
+  body.screen-course.chat-kbd-open .chat-dock.is-open,
+  body.screen-course.chat-kbd-open .chat-dock.is-expanded {
+    bottom: 0;
+    z-index: 75;
+  }
+
+  body:not(.screen-course) .chat-dock.is-open,
+  body:not(.screen-course) .chat-dock.is-expanded {
+    position: fixed;
+    inset: 0;
+    z-index: 75;
+  }
+
+  .chat-dock.is-open .chat-window,
+  .chat-dock.is-expanded .chat-window {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    animation: fade 0.16s ease;
+  }
+
+  body:not(.screen-course) .chat-dock.is-open .chat-win-header,
+  body:not(.screen-course) .chat-dock.is-expanded .chat-win-header {
+    padding-top: env(safe-area-inset-top, 0px);
+    height: calc(48px + env(safe-area-inset-top, 0px));
+  }
+
+  body.screen-course .chat-dock.is-open .chat-win-composer,
+  body.screen-course .chat-dock.is-expanded .chat-win-composer {
+    padding-bottom: 0.55rem;
+  }
+
+  body:not(.screen-course) .chat-dock.is-open .chat-win-composer,
+  body:not(.screen-course) .chat-dock.is-expanded .chat-win-composer,
+  body.chat-kbd-open .chat-dock.is-open .chat-win-composer,
+  body.chat-kbd-open .chat-dock.is-expanded .chat-win-composer {
+    padding-bottom: calc(0.55rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* No telemóvel, o cabeçalho do Chat em página inteira mostra apenas ✕ (sem minimizar nem expandir) */
+  .chat-dock.is-open #chat-btn-min,
+  .chat-dock.is-expanded #chat-btn-min,
+  .chat-dock.is-open #chat-btn-expand,
+  .chat-dock.is-expanded #chat-btn-expand {
+    display: none;
+  }
+
+  /* Impedir scroll da página por baixo quando o Chat está aberto em ecrã cheio */
+  body.chat-dock-open,
+  body.chat-dock-expanded {
+    overflow: hidden;
+  }
+
+  /* 4. Topo da Cadeira mais leve e compacto (menos overwhelming antes da lista) */
+  .main-content {
+    gap: 0.78rem;
+    padding: 0.85rem 0.78rem calc(5.2rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .workspace-stack,
+  .materials-workspace {
+    gap: 0.78rem;
+  }
+
+  .view-title {
+    font-size: 1.24rem;
+  }
+
+  .view-subtitle {
+    font-size: 0.78rem;
+  }
+
+  .continue-banner {
+    padding: 0.65rem 0.78rem;
+    gap: 0.5rem;
+    border-radius: var(--radius-md);
+  }
+
+  .continue-title {
+    font-size: 0.88rem;
+  }
+
+  .continue-meta {
+    font-size: 0.73rem;
+  }
+
+  .kpi-grid.kpi-grid-3 {
+    gap: 0.45rem;
+  }
+
+  .kpi-grid.kpi-grid-3 .kpi-card {
+    padding: 0.48rem 0.55rem;
+    gap: 0.08rem;
+  }
+
+  .kpi-grid.kpi-grid-3 .kpi-label {
+    font-size: 0.68rem;
+  }
+
+  .kpi-grid.kpi-grid-3 .kpi-value {
+    font-size: 0.94rem;
+    line-height: 1.2;
+  }
+
+  /* Dropzone compacta de 1 linha no telemóvel (poupa ~110px verticais) */
+  .pub-dropzone-compact,
+  .mat-dropzone-compact {
+    flex-direction: row !important;
+    align-items: center;
+    justify-content: flex-start;
+    text-align: left !important;
+    padding: 0.55rem 0.75rem !important;
+    gap: 0.6rem;
+    border-width: 1.5px;
+  }
+
+  .pub-dropzone-compact .dropzone-icon,
+  .mat-dropzone-compact .dropzone-icon {
+    font-size: 1.15rem;
+  }
+
+  .pub-dropzone-compact .dropzone-title,
+  .mat-dropzone-compact .dropzone-title {
+    font-size: 0.79rem;
+    font-weight: 650;
+  }
+
+  .pub-dropzone-compact .dropzone-sub,
+  .mat-dropzone-compact .dropzone-sub {
+    display: none;
+  }
+
+  /* Barra de filtros mais limpa e baixa */
+  .controls-bar {
+    gap: 0.42rem;
+  }
+
+  .controls-bar .control-input,
+  .controls-bar .control-select {
+    height: 36px;
+    font-size: 0.84rem;
+  }
+
+  .controls-right {
+    gap: 0.42rem;
+  }
+
+  .controls-right .btn {
+    min-height: 34px;
+    padding: 0.3rem 0.55rem;
+    font-size: 0.78rem;
+  }
+
+  /* Acordeão com subtítulo de unidades numa única linha (sem 3 linhas de módulos) */
+  .test-accordion-summary {
+    padding: 0.72rem 0.85rem;
+    gap: 0.5rem;
+  }
+
+  .test-summary-left {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.45rem;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .test-summary-title {
+    font-size: 0.92rem;
+    white-space: nowrap;
+  }
+
+  .test-summary-units {
+    font-size: 0.72rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+
+  .test-summary-count {
+    font-size: 0.72rem;
+    white-space: nowrap;
+  }
+}
+
+/* ==================== ECRÃS DE TELEMÓVEL (<= 600px) ==================== */
+@media (max-width: 600px) {
+  /* Hub de Cadeiras com o mesmo tamanho e ritmo limpo dos Perfis (3 por linha!) */
+  .hub-main {
+    gap: 1.35rem;
+    padding: 1.1rem 0.9rem calc(5.2rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .hub-main .gate-heading {
+    font-size: 1.55rem;
+  }
+
+  .courses-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1.15rem 0.85rem;
+  }
+
+  .course-tile {
+    width: 106px;
+    gap: 0.42rem;
+  }
+
+  .course-tile-box {
+    width: 106px;
+    height: 106px;
+    padding: 0.48rem;
+    border-radius: 16px;
+    gap: 0.2rem;
+  }
+
+  .course-tile-sigla {
+    font-size: 1.32rem;
+    margin-bottom: 0.55rem;
+  }
+
+  .course-tile-progress {
+    inset: auto 0.4rem 0.45rem;
+    gap: 0.2rem;
+  }
+
+  .course-tile-count {
+    font-size: 0.61rem;
+    line-height: 1.15;
+  }
+
+  .course-tile-tag {
+    bottom: 0.45rem;
+    padding: 0.12rem 0.45rem;
+    font-size: 0.6rem;
+  }
+
+  .course-tile-name {
+    font-size: 0.75rem;
+    line-height: 1.25;
+  }
+
+  /* Cartões de Simuladores (.sim-row): título largo à esquerda + estrela à direita + ações limpas */
+  .sim-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "main star"
+      "progress actions";
+    align-items: center;
+    gap: 0.45rem 0.5rem;
+    padding: 0.72rem 0.78rem;
+  }
+
+  .star-btn {
+    align-self: start;
+    width: 30px;
+    height: 30px;
+    font-size: 1.15rem;
+  }
+
+  .sim-row-header {
+    gap: 0.4rem;
+  }
+
+  .sim-row-title {
+    font-size: 0.88rem;
+    line-height: 1.32;
+  }
+
+  .sim-meta {
+    gap: 0.1rem 0.55rem;
+    font-size: 0.72rem;
+  }
+
+  .sim-row-progress {
+    gap: 0.22rem;
+  }
+
+  .sim-stats-row {
+    font-size: 0.72rem;
+  }
+
+  .sim-stats-row strong {
+    font-size: 0.75rem;
+  }
+
+  .sim-unstarted {
+    font-size: 0.73rem;
+  }
+
+  /* Cartões de Materiais (.mat-row) mais limpos e compactos */
+  .mat-row {
+    padding: 0.72rem 0.78rem;
+    gap: 0.5rem;
+  }
+
+  /* Botões Editar e Apagar passam a ícones compactos (32x32) no telemóvel para libertar espaço */
+  .sim-row-actions,
+  .mat-row-actions {
+    gap: 0.35rem;
+    flex-wrap: nowrap;
+  }
+
+  .sim-row-actions .btn-primary,
+  .mat-row-actions .btn-primary {
+    min-height: 32px;
+    padding: 0.28rem 0.72rem;
+    font-size: 0.78rem;
+  }
+
+  .btn-row-action {
+    width: 32px;
+    height: 32px;
+    min-height: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .btn-row-action .action-label {
+    display: none;
+  }
+
+  .mat-row-actions .icon-btn,
+  .sim-row-actions .icon-btn {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+@media (max-width: 380px) {
+  .course-tile {
+    width: 98px;
+  }
+  .course-tile-box {
+    width: 98px;
+    height: 98px;
+  }
+  .course-tile-sigla {
+    font-size: 1.2rem;
+  }
+}
