@@ -20,7 +20,9 @@
     unreadFeed: 0,
     unreadChat: 0,
     channel: null,
+    realtimeSubscribed: false,
     pollTimer: null,
+    timeTickTimer: null,
     ctx: null,
     sending: false,
     postingNotice: false,
@@ -143,12 +145,21 @@
     };
   }
 
+  function safeHexColor(val) {
+    return /^#[0-9a-f]{6}$/i.test(String(val || '').trim()) ? String(val).trim() : '#2563eb';
+  }
+
+  function safeAvatarImg(val) {
+    const s = String(val || '').trim();
+    return /^data:image\/(jpeg|jpg|png|webp|gif);base64,[a-z0-9+/=]+$/i.test(s) ? s : null;
+  }
+
   function buildAvatarHtml(profileLike, sizeClass) {
-    const bg = escapeHtml((profileLike && profileLike.avatar_bg) || '#2563eb');
-    const hasImg = Boolean(profileLike && profileLike.avatar_img);
-    const cls = `profile-avatar-box ${sizeClass || 'profile-avatar-sm'}${hasImg ? ' has-photo' : ''}`;
-    if (hasImg) {
-      return `<div class="${cls}" style="--avatar-ring:${bg};background-color:${bg};border-color:${bg};"><img src="${escapeHtml(profileLike.avatar_img)}" alt="${escapeHtml(profileLike.display_name || 'Avatar')}"></div>`;
+    const bg = safeHexColor(profileLike && profileLike.avatar_bg);
+    const imgSrc = safeAvatarImg(profileLike && profileLike.avatar_img);
+    const cls = `profile-avatar-box ${sizeClass || 'profile-avatar-sm'}${imgSrc ? ' has-photo' : ''}`;
+    if (imgSrc) {
+      return `<div class="${cls}" style="--avatar-ring:${bg};background-color:${bg};border-color:${bg};"><img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(profileLike.display_name || 'Avatar')}"></div>`;
     }
     return `<div class="${cls}" style="--avatar-ring:${bg};background-color:${bg};">${escapeHtml((profileLike && profileLike.avatar_emoji) || '🎓')}</div>`;
   }
@@ -277,22 +288,36 @@
     syncMobileChatTab();
   }
 
+  function getSeenKey(base) {
+    const uid = state.ctx && state.ctx.userId;
+    return uid ? `${base}_${uid}` : base;
+  }
+
+  function readSeenTs(base) {
+    const k = getSeenKey(base);
+    return safeGet(k) || safeGet(base);
+  }
+
+  function writeSeenTs(base, iso) {
+    safeSet(getSeenKey(base), iso);
+  }
+
   function isFeedItemUnread(it) {
     const uid = state.ctx && state.ctx.userId;
     if (uid && it.user_id === uid) return false;
-    const seen = safeGet(SEEN_FEED_KEY);
+    const seen = readSeenTs(SEEN_FEED_KEY);
     if (!seen) return false;
     return new Date(it.created_at).getTime() > (new Date(seen).getTime() || 0);
   }
 
   function recomputeUnread() {
     const uid = state.ctx && state.ctx.userId;
-    const seenFeed = safeGet(SEEN_FEED_KEY);
-    const seenChat = safeGet(SEEN_CHAT_KEY);
+    const seenFeed = readSeenTs(SEEN_FEED_KEY);
+    const seenChat = readSeenTs(SEEN_CHAT_KEY);
 
     if (!seenFeed) {
       state.unreadFeed = 0;
-      safeSet(SEEN_FEED_KEY, new Date().toISOString());
+      writeSeenTs(SEEN_FEED_KEY, new Date().toISOString());
     } else {
       const seenMs = new Date(seenFeed).getTime() || 0;
       state.unreadFeed = state.feed.filter(function (it) {
@@ -303,7 +328,7 @@
 
     if (!seenChat) {
       state.unreadChat = 0;
-      safeSet(SEEN_CHAT_KEY, new Date().toISOString());
+      writeSeenTs(SEEN_CHAT_KEY, new Date().toISOString());
     } else {
       const seenMs = new Date(seenChat).getTime() || 0;
       state.unreadChat = state.messages.filter(function (m) {
@@ -332,13 +357,13 @@
   }
 
   function markFeedRead() {
-    safeSet(SEEN_FEED_KEY, new Date().toISOString());
+    writeSeenTs(SEEN_FEED_KEY, new Date().toISOString());
     recomputeUnread();
     if (state.notifOpen) renderNotifPopover();
   }
 
   function markChatRead() {
-    safeSet(SEEN_CHAT_KEY, new Date().toISOString());
+    writeSeenTs(SEEN_CHAT_KEY, new Date().toISOString());
     recomputeUnread();
   }
 
@@ -447,12 +472,21 @@
   }
 
   function ensurePollTimer() {
-    const needPoll = state.notifOpen || state.chatMode === 'open' || state.chatMode === 'expanded';
+    const visible = state.notifOpen || state.chatMode === 'open' || state.chatMode === 'expanded';
+    const needPoll = visible && !state.realtimeSubscribed;
     if (needPoll && !state.pollTimer) {
       state.pollTimer = setInterval(pollIncremental, POLL_MS);
     } else if (!needPoll && state.pollTimer) {
       clearInterval(state.pollTimer);
       state.pollTimer = null;
+    }
+    if (state.notifOpen && !state.timeTickTimer) {
+      state.timeTickTimer = setInterval(function () {
+        if (state.notifOpen && !document.hidden) renderNotifPopover();
+      }, 60000);
+    } else if (!state.notifOpen && state.timeTickTimer) {
+      clearInterval(state.timeTickTimer);
+      state.timeTickTimer = null;
     }
   }
 
@@ -582,7 +616,10 @@
           recomputeUnread();
           if (state.notifOpen) renderNotifPopover();
         })
-        .subscribe();
+        .subscribe(function (status) {
+          state.realtimeSubscribed = (status === 'SUBSCRIBED');
+          ensurePollTimer();
+        });
     } catch (e) {
       console.warn('Realtime indisponível:', e.message);
     }
@@ -647,6 +684,17 @@
         return;
       }
       closeNotifPopover();
+    });
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden || !state.ctx || !state.ctx.userId) return;
+      fetchAll().then(function () {
+        if (state.chatMode === 'open' || state.chatMode === 'expanded') {
+          markChatRead();
+          renderChatMessagesOnly(true);
+        }
+        if (state.notifOpen) renderNotifPopover();
+      }).catch(function () {});
     });
 
     document.addEventListener('keydown', function (e) {
@@ -1266,6 +1314,7 @@
         const hadExtras = Boolean(attachToSend || state.pickerOpen);
         await sendChatMessage(val, attachToSend);
         inputEl.value = '';
+        inputEl.style.height = '36px';
         state.pendingAttachment = null;
         state.pickerOpen = false;
         if (hadExtras) {
@@ -1291,8 +1340,15 @@
       sendBtnEl.addEventListener('click', handleChatSend);
     }
 
+    function autoGrowInput() {
+      inputEl.style.height = 'auto';
+      inputEl.style.height = Math.min(96, Math.max(36, inputEl.scrollHeight)) + 'px';
+    }
+    inputEl.addEventListener('input', autoGrowInput);
+    autoGrowInput();
+
     inputEl.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' && !e.shiftKey) {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
         e.preventDefault();
         handleChatSend();
       }
@@ -1363,6 +1419,9 @@
 
     try {
       await fetchAll();
+      if (state.chatMode === 'open' || state.chatMode === 'expanded') {
+        markChatRead();
+      }
       subscribeRealtime();
       renderChatDock(true);
       if (state.notifOpen) renderNotifPopover();

@@ -725,12 +725,22 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    const allowedPubTipos = new Set(["Banco Oficial", "Treino", "Prática", "Exame"]);
+    const pubTitulo = String(meta.titulo || stem).trim().slice(0, 180);
+    const pubTeste = (String(meta.teste || testeFolder).trim() || "Geral").slice(0, 60);
+    const pubUnidades = String(meta.unidades || "").trim().slice(0, 120);
+    const rawPubTipo = String(meta.tipo || "Treino").trim();
+    const pubTipo = allowedPubTipos.has(rawPubTipo) ? rawPubTipo : "Treino";
+    if (pubTitulo.length < 2) {
+      return jsonResponse({ error: "O título do simulador deve ter pelo menos 2 caracteres." }, 400);
+    }
+
     const newEntry = {
       id: finalId,
-      titulo: String(meta.titulo || stem).trim(),
-      teste: String(meta.teste || testeFolder).trim(),
-      unidades: String(meta.unidades || "").trim(),
-      tipo: String(meta.tipo || "Treino").trim(),
+      titulo: pubTitulo,
+      teste: pubTeste,
+      unidades: pubUnidades,
+      tipo: pubTipo,
       autor: finalAuthorName,
       authorId: finalAuthorId,
       numPerguntas: Number.isFinite(Number(meta.numPerguntas)) ? Math.max(0, Math.round(Number(meta.numPerguntas))) : 0,

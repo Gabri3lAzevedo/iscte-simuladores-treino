@@ -40,13 +40,22 @@
     }
   }
 
+  function safeHexColor(val) {
+    return /^#[0-9a-f]{6}$/i.test(String(val || '').trim()) ? String(val).trim() : '#2563eb';
+  }
+
+  function safeAvatarImg(val) {
+    const s = String(val || '').trim();
+    return /^data:image\/(jpeg|jpg|png|webp|gif);base64,[a-z0-9+/=]+$/i.test(s) ? s : null;
+  }
+
   function buildAvatarHtml(profileLike, sizeClass) {
-    const bg = escapeHtml((profileLike && profileLike.avatar_bg) || '#2563eb');
-    const hasImg = Boolean(profileLike && profileLike.avatar_img);
+    const bg = safeHexColor(profileLike && profileLike.avatar_bg);
+    const imgSrc = safeAvatarImg(profileLike && profileLike.avatar_img);
     const baseCls = sizeClass ? `profile-avatar-box ${sizeClass}` : 'profile-avatar-box';
-    const cls = hasImg ? `${baseCls} has-photo` : baseCls;
-    if (hasImg) {
-      return `<div class="${cls}" style="--avatar-ring:${bg};background-color:${bg};border-color:${bg};"><img src="${escapeHtml(profileLike.avatar_img)}" alt="${escapeHtml(profileLike.display_name || 'Avatar')}"></div>`;
+    const cls = imgSrc ? `${baseCls} has-photo` : baseCls;
+    if (imgSrc) {
+      return `<div class="${cls}" style="--avatar-ring:${bg};background-color:${bg};border-color:${bg};"><img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(profileLike.display_name || 'Avatar')}"></div>`;
     }
     return `<div class="${cls}" style="--avatar-ring:${bg};background-color:${bg};">${escapeHtml((profileLike && profileLike.avatar_emoji) || '🎓')}</div>`;
   }

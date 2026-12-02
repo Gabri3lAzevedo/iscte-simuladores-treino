@@ -5,6 +5,8 @@
   const THEME_STORAGE_KEY = 'moodle_sim_dark_mode';
   const FAVORITES_KEY = 'portal_favorites';
   const LAST_OPENED_KEY = 'portal_last_opened';
+  const PREFS_KEY = 'portal_prefs';
+  let supportsPrefsColumn = true;
 
   function safeGet(key) {
     try {
@@ -139,6 +141,31 @@
     safeRemove(OWNER_UID_KEY);
   }
 
+  function parseCompletedAt(raw) {
+    if (raw && typeof raw.id === 'number' && raw.id > 1500000000000) {
+      try { return new Date(raw.id).toISOString(); } catch (e) {}
+    }
+    const term = raw && typeof raw.terminada === 'string' ? raw.terminada.trim() : '';
+    if (term) {
+      // Formato PT-PT: "01/12/2026, 19:21:05" ou "01/12/2026 19:21"
+      const m = term.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[,\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+      if (m) {
+        const d = new Date(
+          parseInt(m[3], 10),
+          parseInt(m[2], 10) - 1,
+          parseInt(m[1], 10),
+          m[4] ? parseInt(m[4], 10) : 12,
+          m[5] ? parseInt(m[5], 10) : 0,
+          m[6] ? parseInt(m[6], 10) : 0
+        );
+        if (!isNaN(d.getTime())) return d.toISOString();
+      }
+      const parsed = Date.parse(term);
+      if (!isNaN(parsed)) return new Date(parsed).toISOString();
+    }
+    return new Date().toISOString();
+  }
+
   function buildAttemptRows(userId, sim, rawList) {
     const fallbackTotal = typeof sim.numPerguntas === 'number' ? sim.numPerguntas : 0;
     const rows = [];
@@ -152,12 +179,7 @@
       if (seen.has(fp)) continue;
       seen.add(fp);
 
-      let completedAt = new Date().toISOString();
-      if (typeof raw.id === 'number' && raw.id > 1500000000000) {
-        try {
-          completedAt = new Date(raw.id).toISOString();
-        } catch (e) {}
-      }
+      let completedAt = parseCompletedAt(raw);
 
       rows.push({
         user_id: userId,
@@ -186,7 +208,7 @@
     if (rows.length > 0) {
       const { error } = await client
         .from('attempts')
-        .upsert(rows, { onConflict: 'user_id,simulator_id,fingerprint' });
+        .upsert(rows, { onConflict: 'user_id,simulator_id,fingerprint', ignoreDuplicates: true });
       if (error) throw error;
     }
 
@@ -233,7 +255,7 @@
 
     const { error } = await window.PortalDB.client
       .from('attempts')
-      .upsert(allRows, { onConflict: 'user_id,simulator_id,fingerprint' });
+      .upsert(allRows, { onConflict: 'user_id,simulator_id,fingerprint', ignoreDuplicates: true });
     if (error) throw error;
     return allRows.length;
   }
@@ -241,9 +263,20 @@
   async function syncUserStateToCloud(userId, partial) {
     if (!window.PortalDB || !userId) return;
     const payload = Object.assign({ user_id: userId, updated_at: new Date().toISOString() }, partial);
-    const { error } = await window.PortalDB.client
+    if (!supportsPrefsColumn && 'prefs' in payload) {
+      delete payload.prefs;
+    }
+    let { error } = await window.PortalDB.client
       .from('user_state')
       .upsert(payload, { onConflict: 'user_id' });
+    if (error && 'prefs' in payload && /prefs|column|schema cache/i.test(error.message || '')) {
+      supportsPrefsColumn = false;
+      delete payload.prefs;
+      const retry = await window.PortalDB.client
+        .from('user_state')
+        .upsert(payload, { onConflict: 'user_id' });
+      error = retry.error;
+    }
     if (error) {
       console.warn('Falha ao sincronizar user_state:', error.message);
     }
@@ -263,9 +296,23 @@
       }
     }
 
-    // Limpar chaves de simuladores locais antes de hidratar com a verdade da nuvem
-    clearUserLocalData(simulators);
+    // Só limpar localStorage quando muda de utilizador (evita apagar progresso a meio de um teste do mesmo dono)
+    if (prevOwner && prevOwner !== userId) {
+      clearUserLocalData(simulators);
+    }
     safeSet(OWNER_UID_KEY, userId);
+
+    const fetchStatePromise = (async function () {
+      const sel = supportsPrefsColumn
+        ? 'favorites, last_opened, dark_mode, prefs'
+        : 'favorites, last_opened, dark_mode';
+      const r1 = await client.from('user_state').select(sel).eq('user_id', userId).maybeSingle();
+      if (r1.error && supportsPrefsColumn && /prefs|column|schema cache/i.test(r1.error.message || '')) {
+        supportsPrefsColumn = false;
+        return client.from('user_state').select('favorites, last_opened, dark_mode').eq('user_id', userId).maybeSingle();
+      }
+      return r1;
+    })();
 
     const [attemptsRes, stateRes] = await Promise.all([
       client
@@ -273,11 +320,7 @@
         .select('storage_key, raw_attempt, completed_at')
         .eq('user_id', userId)
         .order('completed_at', { ascending: true }),
-      client
-        .from('user_state')
-        .select('favorites, last_opened, dark_mode, view_mode')
-        .eq('user_id', userId)
-        .maybeSingle(),
+      fetchStatePromise,
     ]);
 
     if (attemptsRes.error) throw attemptsRes.error;
@@ -291,6 +334,15 @@
       byKey.get(r.storage_key).push(r.raw_attempt);
     }
 
+    // Atualizar apenas as chaves de tentativas do catálogo (sem tocar em progresso temporário a meio de testes)
+    if (Array.isArray(simulators)) {
+      for (let i = 0; i < simulators.length; i++) {
+        const sk = simulators[i] && simulators[i].storageKey;
+        if (!sk) continue;
+        if (byKey.has(sk)) safeSet(sk, JSON.stringify(byKey.get(sk)));
+        else if (prevOwner && prevOwner !== userId) safeRemove(sk);
+      }
+    }
     byKey.forEach(function (list, key) {
       safeSet(key, JSON.stringify(list));
     });
@@ -302,6 +354,18 @@
       }
       if (st.last_opened && typeof st.last_opened === 'object') {
         safeSet(LAST_OPENED_KEY, JSON.stringify(st.last_opened));
+      }
+      if (st.prefs && typeof st.prefs === 'object' && !Array.isArray(st.prefs)) {
+        try {
+          const curRaw = safeGet(PREFS_KEY);
+          const curObj = curRaw ? JSON.parse(curRaw) : {};
+          safeSet(PREFS_KEY, JSON.stringify(Object.assign({}, curObj, st.prefs)));
+        } catch (e) {
+          safeSet(PREFS_KEY, JSON.stringify(st.prefs));
+        }
+        if (window.PortalPrefs && typeof window.PortalPrefs.invalidateCache === 'function') {
+          window.PortalPrefs.invalidateCache();
+        }
       }
       if (typeof st.dark_mode === 'boolean') {
         safeSet(THEME_STORAGE_KEY, st.dark_mode ? 'true' : 'false');

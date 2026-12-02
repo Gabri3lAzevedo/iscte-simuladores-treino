@@ -43,6 +43,8 @@
     activeCourseId: null,
     activeSection: 'testes',
     inlinePublisherKey: '',
+    accordionContextKey: '',
+    openAccordions: null,
     editingSimulator: null,
     editingMaterial: null,
     manualSidebarOverride: false,
@@ -58,7 +60,7 @@
     admin: {
       loaded: false,
       loading: false,
-      tab: 'students', // 'students' | 'simulators' | 'activity' | 'publish'
+      tab: 'students', // 'students' | 'materials' | 'simulators' | 'activity' | 'courses' | 'ideas' | 'publish'
       search: '',
       profiles: [],
       attempts: [],
@@ -276,6 +278,10 @@
     editMatError: document.getElementById('edit-mat-error'),
     editMatSave: document.getElementById('edit-mat-save'),
 
+    cmdkModal: document.getElementById('cmdk-modal'),
+    cmdkInput: document.getElementById('cmdk-input'),
+    cmdkList: document.getElementById('cmdk-list'),
+    cmdkClose: document.getElementById('cmdk-close'),
     toast: document.getElementById('toast'),
   };
 
@@ -439,9 +445,19 @@
     return `simulador.html?id=${encodeURIComponent(sim.id)}`;
   }
 
+  function safeHexColor(val) {
+    return /^#[0-9a-f]{6}$/i.test(String(val || '').trim()) ? String(val).trim() : '#2563eb';
+  }
+
+  function safeAvatarImg(val) {
+    const s = String(val || '').trim();
+    return /^data:image\/(jpeg|jpg|png|webp|gif);base64,[a-z0-9+/=]+$/i.test(s) ? s : null;
+  }
+
   function renderAvatarInto(container, profileLike) {
-    const bg = (profileLike && profileLike.avatar_bg) || '#2563eb';
-    const hasImg = Boolean(profileLike && profileLike.avatar_img);
+    const bg = safeHexColor(profileLike && profileLike.avatar_bg);
+    const imgSrc = safeAvatarImg(profileLike && profileLike.avatar_img);
+    const hasImg = Boolean(imgSrc);
     container.innerHTML = '';
     container.style.backgroundColor = bg;
     container.style.setProperty('--avatar-ring', bg);
@@ -449,8 +465,8 @@
     container.classList.toggle('has-photo', hasImg);
     if (hasImg) {
       const img = document.createElement('img');
-      img.src = profileLike.avatar_img;
-      img.alt = profileLike.display_name || 'Avatar';
+      img.src = imgSrc;
+      img.alt = (profileLike && profileLike.display_name) || 'Avatar';
       container.appendChild(img);
     } else {
       container.textContent = (profileLike && profileLike.avatar_emoji) || '🎓';
@@ -458,12 +474,12 @@
   }
 
   function buildAvatarHtml(profileLike, sizeClass) {
-    const bg = escapeHtml((profileLike && profileLike.avatar_bg) || '#2563eb');
-    const hasImg = Boolean(profileLike && profileLike.avatar_img);
+    const bg = safeHexColor(profileLike && profileLike.avatar_bg);
+    const imgSrc = safeAvatarImg(profileLike && profileLike.avatar_img);
     const baseCls = sizeClass ? `profile-avatar-box ${sizeClass}` : 'profile-avatar-box';
-    const cls = hasImg ? `${baseCls} has-photo` : baseCls;
-    if (hasImg) {
-      return `<div class="${cls}" style="--avatar-ring:${bg};background-color:${bg};border-color:${bg};"><img src="${escapeHtml(profileLike.avatar_img)}" alt="${escapeHtml(profileLike.display_name || 'Avatar')}"></div>`;
+    const cls = imgSrc ? `${baseCls} has-photo` : baseCls;
+    if (imgSrc) {
+      return `<div class="${cls}" style="--avatar-ring:${bg};background-color:${bg};border-color:${bg};"><img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(profileLike.display_name || 'Avatar')}"></div>`;
     }
     return `<div class="${cls}" style="--avatar-ring:${bg};background-color:${bg};">${escapeHtml((profileLike && profileLike.avatar_emoji) || '🎓')}</div>`;
   }
@@ -517,6 +533,21 @@
     els.orderDirToggle.setAttribute('aria-pressed', isAsc ? 'true' : 'false');
   }
 
+  let prefsSyncTimer = null;
+  let favSyncTimer = null;
+
+  function schedulePrefsCloudSync(nextPrefs, isDark) {
+    if (!state.user) return;
+    if (prefsSyncTimer) clearTimeout(prefsSyncTimer);
+    prefsSyncTimer = setTimeout(function () {
+      if (!state.user) return;
+      window.PortalSync.syncUserStateToCloud(state.user.id, {
+        dark_mode: Boolean(isDark),
+        prefs: nextPrefs,
+      });
+    }, 400);
+  }
+
   function openPrefsModal() {
     if (!window.PortalPrefs || !els.prefsModal) return;
     window.PortalPrefs.renderPrefsModal(
@@ -524,9 +555,7 @@
       function (nextPrefs, isDark) {
         state.filters.orderDir = nextPrefs.defaultOrder === 'asc' ? 'asc' : 'desc';
         updateOrderDirButton();
-        if (state.user) {
-          window.PortalSync.syncUserStateToCloud(state.user.id, { dark_mode: isDark });
-        }
+        schedulePrefsCloudSync(nextPrefs, isDark);
         renderCurrentScreen();
       },
       {
@@ -887,24 +916,25 @@
     state.user = session.user;
     state.profile = await window.PortalDB.getMyProfile(session.user.id);
 
-    await window.PortalSync.hydrateSessionData(session.user.id, state.simulators);
-    if (window.PortalMaterials) {
-      try {
-        state.materials = await window.PortalMaterials.fetchAllMaterials();
-      } catch (err) {
-        console.warn('Erro ao carregar materiais:', err.message);
-        state.materials = [];
-      }
-    }
-    if (window.PortalPodium) {
-      try {
-        state.featureIdeas = await window.PortalPodium.fetchFeatureIdeas();
-      } catch (err) {
-        state.featureIdeas = [];
-      }
-    }
-    if (!state.publicProfiles || state.publicProfiles.length === 0) {
-      try { state.publicProfiles = await window.PortalDB.getPublicProfiles(); } catch (e) {}
+    const [, matsLoaded, ideasLoaded, pubProfsLoaded] = await Promise.all([
+      window.PortalSync.hydrateSessionData(session.user.id, state.simulators),
+      window.PortalMaterials
+        ? window.PortalMaterials.fetchAllMaterials().catch(function (err) {
+            console.warn('Erro ao carregar materiais:', err.message);
+            return [];
+          })
+        : Promise.resolve([]),
+      window.PortalPodium
+        ? window.PortalPodium.fetchFeatureIdeas().catch(function () { return []; })
+        : Promise.resolve([]),
+      (!state.publicProfiles || state.publicProfiles.length === 0)
+        ? window.PortalDB.getPublicProfiles().catch(function () { return []; })
+        : Promise.resolve(state.publicProfiles),
+    ]);
+    state.materials = Array.isArray(matsLoaded) ? matsLoaded : [];
+    state.featureIdeas = Array.isArray(ideasLoaded) ? ideasLoaded : [];
+    if (Array.isArray(pubProfsLoaded) && pubProfsLoaded.length > 0) {
+      state.publicProfiles = pubProfsLoaded;
     }
     if (window.PortalCommunity) {
       window.PortalCommunity.initSession({
@@ -1075,7 +1105,10 @@
     const arr = Array.from(state.favorites);
     safeSet(FAVORITES_KEY, JSON.stringify(arr));
     if (state.user) {
-      window.PortalSync.syncUserStateToCloud(state.user.id, { favorites: arr, view_mode: 'list' });
+      if (favSyncTimer) clearTimeout(favSyncTimer);
+      favSyncTimer = setTimeout(function () {
+        if (state.user) window.PortalSync.syncUserStateToCloud(state.user.id, { favorites: arr });
+      }, 400);
     }
   }
 
@@ -1092,7 +1125,7 @@
     safeSet(LAST_OPENED_KEY, JSON.stringify(payload));
     state.continueDismissed = false;
     if (state.user) {
-      window.PortalSync.syncUserStateToCloud(state.user.id, { last_opened: payload, view_mode: 'list' });
+      window.PortalSync.syncUserStateToCloud(state.user.id, { last_opened: payload });
     }
   }
 
@@ -1228,7 +1261,10 @@
     sessionSet(SESSION_SECTION_KEY, state.activeSection);
 
     if (!state._fromPopstate) {
-      try { window.history.pushState({ ltdiaScreen: 'course', courseId: state.activeCourseId }, '', window.location.pathname); } catch (e) {}
+      try {
+        const method = state.screen === 'course' ? 'replaceState' : 'pushState';
+        window.history[method]({ ltdiaScreen: 'course', courseId: state.activeCourseId }, '', window.location.pathname);
+      } catch (e) {}
     }
     setScreen('course');
     renderCourseView();
@@ -1333,7 +1369,6 @@
   }
 
   function renderKpis(sectionSims) {
-    const total = sectionSims.length;
     let completed = 0;
     let attempts = 0;
     let bestPctSum = 0;
@@ -1521,6 +1556,20 @@
     }
 
     els.emptyState.classList.add('hidden');
+    const ctxKey = `${state.activeCourseId || ''}:${state.activeSection || ''}`;
+    let preservedOpen = null;
+    if (state.accordionContextKey === ctxKey) {
+      const existingDetails = els.simulatorsContainer.querySelectorAll('details.test-accordion[data-group-key]');
+      if (existingDetails.length > 0) {
+        preservedOpen = new Set();
+        existingDetails.forEach(function (d) {
+          if (d.open) preservedOpen.add(d.getAttribute('data-group-key'));
+        });
+      }
+    } else {
+      state.accordionContextKey = ctxKey;
+    }
+
     const groups = groupByTeste(filteredSims);
     const expandAll = hasActiveFilters();
     let html = '';
@@ -1535,7 +1584,11 @@
       }
       const unitsText = unitsSet.size > 0 ? Array.from(unitsSet).join(' · ') : '';
       const accMode = getPrefs().accordionMode || 'first';
-      const isOpen = expandAll || accMode === 'all' || (accMode === 'first' && g === 0);
+      const isOpen = expandAll
+        ? true
+        : (preservedOpen !== null
+          ? preservedOpen.has(group.key)
+          : (accMode === 'all' || (accMode === 'first' && g === 0)));
 
       let rowsHtml = '<div class="simulators-list">';
       for (let i = 0; i < sorted.length; i++) {
@@ -1544,7 +1597,7 @@
       rowsHtml += '</div>';
 
       html += `
-        <details class="test-accordion" ${isOpen ? 'open' : ''}>
+        <details class="test-accordion" data-group-key="${escapeHtml(group.key)}" ${isOpen ? 'open' : ''}>
           <summary class="test-accordion-summary">
             <div class="test-summary-left">
               <span class="test-chevron" aria-hidden="true">▶</span>
@@ -2984,18 +3037,39 @@
 
       if (!window.confirm('Isto vai importar e sincronizar este progresso com a tua conta na nuvem. Continuar?')) return;
 
+      const allowedCatalogKeys = new Set();
+      for (let i = 0; i < state.simulators.length; i++) {
+        const sk = state.simulators[i].storageKey;
+        if (sk) {
+          allowedCatalogKeys.add(sk);
+          allowedCatalogKeys.add(`${sk}_stats`);
+        }
+      }
       const entries = Object.entries(parsed.data);
       for (let i = 0; i < entries.length; i++) {
         const k = entries[i][0];
         const v = entries[i][1];
-        if (typeof v === 'string' && k !== window.PortalSync.OWNER_UID_KEY) {
+        const isAllowed =
+          allowedCatalogKeys.has(k) ||
+          k.startsWith('moodle_') ||
+          k.startsWith('portal_') ||
+          k.startsWith('sim_') ||
+          k.startsWith('fp_');
+        if (typeof v === 'string' && isAllowed && k !== window.PortalSync.OWNER_UID_KEY) {
           safeSet(k, v);
         }
       }
 
-      const themeVal = safeGet(THEME_STORAGE_KEY);
-      if (themeVal !== null) {
-        document.documentElement.classList.toggle('dark-mode', themeVal === 'true');
+      if (window.PortalPrefs) {
+        if (typeof window.PortalPrefs.invalidateCache === 'function') window.PortalPrefs.invalidateCache();
+        const loaded = window.PortalPrefs.applyPrefs();
+        state.filters.orderDir = loaded.defaultOrder === 'asc' ? 'asc' : 'desc';
+        updateOrderDirButton();
+      } else {
+        const themeVal = safeGet(THEME_STORAGE_KEY);
+        if (themeVal !== null) {
+          document.documentElement.classList.toggle('dark-mode', themeVal === 'true');
+        }
       }
       state.favorites = loadFavorites();
 
@@ -3005,7 +3079,6 @@
           await window.PortalSync.syncUserStateToCloud(state.user.id, {
             favorites: Array.from(state.favorites),
             dark_mode: document.documentElement.classList.contains('dark-mode'),
-            view_mode: 'list',
           });
           showToast('Progresso importado e sincronizado na nuvem ✓');
         } catch (err) {
@@ -3288,7 +3361,7 @@
         const label = sim ? cleanTitle(sim.titulo) : simId;
         if (!window.confirm(`Tens a certeza de que queres apagar "${label}" do LTDIA Hub?`)) return;
         delBtn.disabled = true;
-        delBtn.textContent = 'A apagar...';
+        delBtn.setAttribute('aria-busy', 'true');
         window.PortalDB.deleteSimulator(courseId, simId)
           .then(function () {
             state.simulators = state.simulators.filter(function (s) { return s.id !== simId; });
@@ -3299,7 +3372,7 @@
           .catch(function (err) {
             showToast(err.message || 'Erro ao apagar simulador.');
             delBtn.disabled = false;
-            delBtn.textContent = 'Apagar';
+            delBtn.removeAttribute('aria-busy');
           });
         return;
       }
@@ -3345,6 +3418,14 @@
 
     els.adminSearchInput.addEventListener('input', function (e) {
       state.admin.search = e.target.value;
+      if (state.admin.tab === 'courses' || state.admin.tab === 'ideas') {
+        const q = state.admin.search.trim().toLowerCase();
+        els.adminContent.querySelectorAll('table.admin-table tbody tr').forEach(function (tr) {
+          if (tr.querySelector('td[colspan]')) return;
+          tr.style.display = (!q || tr.textContent.toLowerCase().includes(q)) ? '' : 'none';
+        });
+        return;
+      }
       renderAdminPanel();
     });
 
@@ -3777,10 +3858,133 @@
       }
     });
 
-    // Fechar modais ou drawer com Escape
+    // Impedir que largar um ficheiro ligeiramente fora da dropzone navegue para fora da app
+    window.addEventListener('dragover', function (e) {
+      if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) {
+        e.preventDefault();
+      }
+    });
+    window.addEventListener('drop', function (e) {
+      if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) {
+        if (!e.target.closest || !e.target.closest('.dropzone')) {
+          e.preventDefault();
+        }
+      }
+    });
+
+    // Paleta rápida Ctrl+K (pesquisa global em cadeiras, PPT, resumos, testes e exames)
+    let cmdkItems = [];
+    let cmdkIndex = 0;
+
+    function buildCmdkEntries(query) {
+      const q = String(query || '').trim().toLowerCase();
+      const entries = [];
+      for (let i = 0; i < state.courses.length; i++) {
+        const c = state.courses[i];
+        entries.push({ kind: 'course', badge: '📚 Cadeira', badgeCls: 'badge-tipo-oficial', sigla: c.sigla, title: c.nome, c: c.id });
+      }
+      const cat = getCatalogItemsForChat();
+      const metaMap = {
+        powerpoint: { badge: '📊 PPT', cls: 'badge-ext-ppt' },
+        resumos: { badge: '📝 Resumo', cls: 'badge-ext-html' },
+        testes: { badge: '🎯 Teste', cls: 'badge-tipo-treino' },
+        exame: { badge: '🎓 Exame', cls: 'badge-tipo-exame' },
+      };
+      for (let i = 0; i < cat.length; i++) {
+        const it = cat[i];
+        const m = metaMap[it.t] || metaMap.testes;
+        entries.push({ kind: 'ref', badge: m.badge, badgeCls: m.cls, sigla: it.s, title: it.n, ref: it });
+      }
+      return entries.filter(function (en) {
+        if (!q) return true;
+        return `${en.title} ${en.sigla} ${en.badge}`.toLowerCase().includes(q);
+      }).slice(0, 30);
+    }
+
+    function renderCmdkList() {
+      if (!els.cmdkList) return;
+      cmdkItems = buildCmdkEntries(els.cmdkInput ? els.cmdkInput.value : '');
+      if (cmdkIndex >= cmdkItems.length) cmdkIndex = Math.max(0, cmdkItems.length - 1);
+      if (cmdkItems.length === 0) {
+        els.cmdkList.innerHTML = '<div class="cmdk-empty">Nenhum resultado encontrado.</div>';
+        return;
+      }
+      els.cmdkList.innerHTML = cmdkItems.map(function (it, idx) {
+        return `
+          <button type="button" class="cmdk-item ${idx === cmdkIndex ? 'is-selected' : ''}" data-cmdk-idx="${idx}">
+            <span class="badge ${it.badgeCls}">${it.badge}</span>
+            <span class="comm-course-tag">${escapeHtml(it.sigla)}</span>
+            <span class="cmdk-item-title">${escapeHtml(it.title)}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function openCmdkModal() {
+      if (!els.cmdkModal || !state.user) return;
+      cmdkIndex = 0;
+      if (els.cmdkInput) els.cmdkInput.value = '';
+      renderCmdkList();
+      els.cmdkModal.classList.remove('hidden');
+      setTimeout(function () { if (els.cmdkInput) els.cmdkInput.focus(); }, 20);
+    }
+
+    function closeCmdkModal() {
+      if (els.cmdkModal) els.cmdkModal.classList.add('hidden');
+    }
+
+    function selectCmdkItem(idx) {
+      const it = cmdkItems[idx];
+      if (!it) return;
+      closeCmdkModal();
+      if (it.kind === 'course') openCourse(it.c, null);
+      else if (it.ref) focusItemByRef(it.ref);
+    }
+
+    if (els.cmdkClose) els.cmdkClose.addEventListener('click', closeCmdkModal);
+    if (els.cmdkModal) {
+      els.cmdkModal.addEventListener('click', function (e) {
+        if (e.target === els.cmdkModal) closeCmdkModal();
+      });
+    }
+    if (els.cmdkInput) {
+      els.cmdkInput.addEventListener('input', function () {
+        cmdkIndex = 0;
+        renderCmdkList();
+      });
+      els.cmdkInput.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (cmdkItems.length) { cmdkIndex = (cmdkIndex + 1) % cmdkItems.length; renderCmdkList(); }
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (cmdkItems.length) { cmdkIndex = (cmdkIndex - 1 + cmdkItems.length) % cmdkItems.length; renderCmdkList(); }
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          selectCmdkItem(cmdkIndex);
+        }
+      });
+    }
+    if (els.cmdkList) {
+      els.cmdkList.addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-cmdk-idx]');
+        if (btn) selectCmdkItem(parseInt(btn.getAttribute('data-cmdk-idx'), 10));
+      });
+    }
+
+    // Atalho Ctrl+K / ⌘+K + Fechar modais ou drawer com Escape
     document.addEventListener('keydown', function (e) {
+      if ((e.ctrlKey || e.metaKey) && String(e.key || '').toLowerCase() === 'k') {
+        if (state.user) {
+          e.preventDefault();
+          if (els.cmdkModal && !els.cmdkModal.classList.contains('hidden')) closeCmdkModal();
+          else openCmdkModal();
+        }
+        return;
+      }
       if (e.key !== 'Escape') return;
-      if (els.editMatModal && !els.editMatModal.classList.contains('hidden')) closeEditMaterialModal();
+      if (els.cmdkModal && !els.cmdkModal.classList.contains('hidden')) closeCmdkModal();
+      else if (els.editMatModal && !els.editMatModal.classList.contains('hidden')) closeEditMaterialModal();
       else if (els.editSimModal && !els.editSimModal.classList.contains('hidden')) closeEditSimModal();
       else if (els.podiumModal && !els.podiumModal.classList.contains('hidden')) closePodiumModal();
       else if (els.prefsModal && !els.prefsModal.classList.contains('hidden')) closePrefsModal();

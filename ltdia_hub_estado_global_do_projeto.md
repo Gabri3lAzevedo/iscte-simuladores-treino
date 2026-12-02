@@ -1,6 +1,6 @@
 # LTDIA Hub — Estado Global do Projeto & Especificação Técnica
 
-> **Versão Atual:** `v2.3`  
+> **Versão Atual:** `v2.4`  
 > **Última Atualização:** 2 de Dezembro de 2026  
 > **Finalidade deste documento:** Fonte única de verdade sobre a arquitetura, funcionalidades ativas, modelo de base de dados (Supabase), Edge Functions, workflows CI/CD, chaves de persistência e histórico de versões do **LTDIA Hub**.
 
@@ -23,9 +23,13 @@ O **LTDIA Hub** é um portal académico colaborativo para a Licenciatura em Tecn
 ## 2. Esquema de Versionamento & Histórico
 
 - **Formato:** `vMAJOR.MINOR` (fonte única de verdade em `assets/js/version.js` → `window.PORTAL_VERSION`).
-- **Indicador Visual:** Badge permanente no canto inferior direito (`index.html`, `simulador.html` e `material.html`), ajustando automaticamente a posição vertical conforme o estado do Mini-Chat.
+- **Indicador Visual:** Chip discreto `.version-chip` fixo nas barras superiores (`index.html`, `simulador.html` e `material.html`), sem tapar conteúdo.
 
 ### Histórico de Versões
+- **`v2.4` (02-Dez-2026) — Segurança, Bugs Reais (Grupo 1) & Performance/QoL (Grupo 2):**
+  - **Segurança (`fase5_seguranca_prefs_v24.sql`, `material.html`, cliente, Edge Function):** triggers `BEFORE INSERT` em `chat_messages` e `activity_feed` (autoria real e restrição de avisos/ideias ao MOD), sincronização automática de `author_name` ao editar perfil, validação hex/data-URI de avatares na BD e cliente, isolamento `sandbox="allow-scripts"` + `srcdoc` em Resumos HTML, whitelist de chaves no `handleImportFile()` e validação de metadados no `publish`.
+  - **Correção de Bugs Reais (`sync.js`, `app.js`, `materials.js`, `community.js`, `index.html`, `publisher.js`):** `ignoreDuplicates: true` + `parseCompletedAt()` preservando `completed_at` real, `hydrateSessionData` sem apagar progresso local do mesmo dono, acordeões preservados ao fixar estrela/Alt+Tab, botões Apagar com `aria-busy` sem destruir ícones SVG, fila de upload sincronizada em tempo real, recovery do Chat no `visibilitychange` (PWA), chaves `SEEN_*` por utilizador, `textarea` auto-grow com `e.isComposing`, pesquisa da Moderação sem apagar formulários de Cadeiras/Ideias e watchdog 8s + `<noscript>` na splash.
+  - **Performance & QoL:** Preferências sincronizadas na nuvem (`user_state.prefs`), cache em memória em `prefs.js`, `Promise.all` no arranque, debounce em favoritos/preferências, polling do Chat apenas quando Realtime não está `SUBSCRIBED`, downloads via signed URL direta, deteção de duplicados no upload, paginação >1000 tentativas na Moderação, paleta global `Ctrl+K`, drop global seguro, fix `popstate` e limpeza de `.version-badge` morto.
 - **`v2.3` (02-Dez-2026) — Afinação Mobile (Hub, Títulos Largos & Chat):**
   - **Hub de Cadeiras na escala dos Perfis:** caixas `min(116px, calc((100vw - 3.2rem) / 3))` quadradas com sigla `1.55rem` e nome `0.85rem`.
   - **Títulos dos Testes/Exames a largura total:** corrigido o grid `.sim-row` (`minmax(0, 1fr) auto 30px` com `main main star`), eliminando o espaço morto entre o título e a estrela.
@@ -68,6 +72,7 @@ O **LTDIA Hub** é um portal académico colaborativo para a Licenciatura em Tecn
 | **`simulador.html`** | Wrapper `<iframe>` que hidrata `localStorage`, oculta botões `"Voltar"` internos, mantém `data-theme` sincronizado e grava novas tentativas automaticamente em `public.attempts`. |
 | **`material.html`** | Visualizador autenticado para o bucket privado `materials` (PDF via URL assinado de 1h, PPTX via Office Embed + download, Resumos HTML via `Blob text/html`). |
 | **`assets/css/style.css`** | Tokens claro/escuro, 9 temas, cor livre, preferências avançadas, Pódio, Novidades Popover, Mini-Chat estilo Gmail, split-screen desktop e barra inferior mobile. |
+| **`manifest.webmanifest` / `sw.js` / `assets/js/pwa.js`** | Manifest PWA instalável, Service Worker Network-First, ícones PNG e botão `Instalar App` + `theme-color` dinâmico. |
 | **`assets/js/version.js`** | Fonte única de verdade da versão (`window.PORTAL_VERSION`) e badge fixo no canto inferior direito. |
 | **`assets/js/prefs.js`** | Preferências (`portal_prefs`), temas, cor livre, densidade, acordeões, export/import, reposição e eliminação de conta própria. |
 | **`assets/js/supabase-client.js`** | Cliente Supabase, normalização `@username`, Auth sem email visível, perfis e invocação da Edge Function `publish-simulator`. |
@@ -121,5 +126,5 @@ cd "/home/gabriel/OneDrive/!Iscte Sintra/zExtra e Projetos (uni)/iscte-simulador
 git pull
 python -m http.server 8000
 # Após validar em http://localhost:8000:
-pub-sim "chore(v2.0): mensagem do commit"
+pub-sim "chore(v2.4): mensagem do commit"
 ```

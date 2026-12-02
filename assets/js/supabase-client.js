@@ -147,24 +147,39 @@
     if (error) throw error;
   }
 
+  async function fetchAllAttemptsPaged() {
+    const pageSize = 1000;
+    const all = [];
+    for (let page = 0; page < 20; page++) {
+      const from = page * pageSize;
+      const to = from + pageSize - 1;
+      const { data, error } = await client
+        .from('attempts')
+        .select('id, user_id, simulator_id, course_id, teste, storage_key, certas, total, pct, tempo_seg, raw_attempt, completed_at')
+        .order('completed_at', { ascending: false })
+        .range(from, to);
+      if (error) throw error;
+      if (!Array.isArray(data) || data.length === 0) break;
+      all.push.apply(all, data);
+      if (data.length < pageSize) break;
+    }
+    return all;
+  }
+
   async function fetchAdminOverview() {
-    const [profilesRes, attemptsRes] = await Promise.all([
+    const [profilesRes, attempts] = await Promise.all([
       client
         .from('profiles')
         .select('id, username, display_name, avatar_bg, avatar_emoji, avatar_img, role, created_at')
         .order('created_at', { ascending: true }),
-      client
-        .from('attempts')
-        .select('id, user_id, simulator_id, course_id, teste, storage_key, certas, total, pct, tempo_seg, raw_attempt, completed_at')
-        .order('completed_at', { ascending: false }),
+      fetchAllAttemptsPaged(),
     ]);
 
     if (profilesRes.error) throw profilesRes.error;
-    if (attemptsRes.error) throw attemptsRes.error;
 
     return {
       profiles: profilesRes.data || [],
-      attempts: attemptsRes.data || [],
+      attempts: attempts || [],
     };
   }
 

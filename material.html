@@ -278,7 +278,7 @@
           }
         });
 
-        // HTML: carregar via Blob text/html para preservar CSS, JS e dark mode (contorna sandbox text/plain do Storage)
+        // HTML: isolar em sandbox (origem opaca sem acesso a localStorage/sessão do portal)
         if (ext === 'html' || ext === 'htm') {
           const { data: blob, error: dlErr } = await client.storage.from('materials').download(item.storage_path);
           if (dlErr || !blob) {
@@ -286,14 +286,13 @@
             return;
           }
           const htmlText = await blob.text();
-          const htmlBlob = new Blob([htmlText], { type: 'text/html;charset=utf-8' });
-          const blobUrl = URL.createObjectURL(htmlBlob);
-          els.openRawBtn.href = blobUrl;
-          els.openRawBtn.classList.remove('hidden');
-          els.frame.src = blobUrl;
+          els.openRawBtn.classList.add('hidden');
+          els.frame.setAttribute('sandbox', 'allow-scripts');
+          els.frame.srcdoc = htmlText;
           els.statusBox.classList.add('hidden');
           return;
         }
+        els.frame.removeAttribute('sandbox');
 
         // PDF e PPTX: gerar URL assinado válido por 1 hora
         const { data: signed, error: signErr } = await client.storage

@@ -51,7 +51,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="assets/css/style.css?v=20">
+  <link rel="stylesheet" href="assets/css/style.css?v=21">
 </head>
 <body>
   <!-- Ícones SVG reutilizáveis -->
@@ -70,7 +70,6 @@
     <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
-    <symbol id="i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></symbol>
     <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
     <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></symbol>
     <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
@@ -88,7 +87,19 @@
     <p class="app-splash-title">LTDIA Hub</p>
     <p class="app-splash-sub">ISCTE-Sintra</p>
     <div class="app-splash-bar" aria-hidden="true"><span></span></div>
+    <div id="splash-fallback" class="splash-fallback hidden">
+      <span>O carregamento está a demorar mais do que o esperado.</span>
+      <button type="button" class="btn btn-outline btn-xs" onclick="location.reload()">Tentar novamente</button>
+    </div>
+    <noscript><p class="form-error">Ativa o JavaScript no navegador para usar o LTDIA Hub.</p></noscript>
   </div>
+  <script>
+    setTimeout(function () {
+      var sp = document.getElementById('app-splash');
+      var fb = document.getElementById('splash-fallback');
+      if (sp && !sp.classList.contains('hidden') && fb) fb.classList.remove('hidden');
+    }, 8000);
+  </script>
 
   <!-- ============ ECRÃ 1 · PERFIS (AUTH GATE) ============ -->
   <section id="auth-gate" class="auth-gate hidden" aria-label="Seleção de perfil">
@@ -683,6 +694,22 @@
           <button id="edit-mat-save" type="submit" class="btn btn-primary btn-sm">Guardar alterações</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- ============ MODAL · PESQUISA RÁPIDA (CTRL+K) ============ -->
+  <div id="cmdk-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Pesquisa rápida">
+    <div class="modal-card cmdk-card">
+      <div class="cmdk-search-row">
+        <input id="cmdk-input" type="search" class="control-input" placeholder="Ir para cadeira, PowerPoint, resumo, teste ou exame..." autocomplete="off">
+        <span class="cmdk-kbd">Esc</span>
+        <button id="cmdk-close" type="button" class="icon-btn icon-btn-subtle" aria-label="Fechar"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+      </div>
+      <div id="cmdk-list" class="cmdk-list"></div>
+      <div class="cmdk-foot">
+        <span>↑↓ navegar · Enter abrir</span>
+        <span>Atalho: Ctrl + K</span>
+      </div>
     </div>
   </div>
 

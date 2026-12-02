@@ -59,9 +59,9 @@
   function inferTesteFromText(filename, titulo) {
     const src = `${titulo} ${filename}`;
     const m = src.match(/teste\s*[_\-\s]*(\d+)/i);
-    if (m) return { folder: `teste${m[1]}`, label: `Teste ${m[1]}` };
-    if (/exame/i.test(src)) return { folder: 'exame', label: 'Exame' };
-    return { folder: 'teste1', label: 'Teste 1' };
+    if (m) return { folder: `teste${m[1]}`, label: `Teste ${m[1]}`, detected: true };
+    if (/exame/i.test(src)) return { folder: 'exame', label: 'Exame', detected: true };
+    return { folder: 'teste1', label: 'Teste 1', detected: false };
   }
 
   function decodeHtmlEntities(str) {
@@ -127,6 +127,7 @@
       titulo,
       testeFolder: testeInfo.folder,
       testeLabel: testeInfo.label,
+      testeDetected: Boolean(testeInfo.detected),
       unidades: extractUnidades(cleanFilename, titulo),
       tipo: inferTipo(cleanFilename, titulo),
       numPerguntas,
@@ -174,6 +175,7 @@
       newUcSemestre: '1.º Semestre',
       newUcCor: '#16a34a',
       teste: lockedSection === 'exame' ? 'Exame' : 'Teste 1',
+      testeAutoGuessed: false,
       filename: '',
       titulo: '',
       tipo: lockedSection === 'exame' ? 'Exame' : 'Treino',
@@ -245,6 +247,7 @@
         pubState.numPerguntas = parsed.numPerguntas;
         pubState.storageKey = parsed.storageKey;
         pubState.suportaDarkMode = parsed.suportaDarkMode;
+        pubState.testeAutoGuessed = !parsed.testeDetected && lockedSection !== 'exame';
         pubState.overwrite = false;
         pubState.error = '';
         pubState.success = null;
@@ -343,6 +346,7 @@
               <div class="form-field">
                 <label for="pub-teste">Teste / Avaliação</label>
                 <input id="pub-teste" type="text" class="control-input" value="${escapeHtml(pubState.teste)}" placeholder="${lockedSection === 'exame' ? 'Ex.: Exame, Exame Recurso' : 'Ex.: Teste 1, Teste 3'}" required>
+                ${pubState.testeAutoGuessed ? '<small class="field-hint">Não detetado no nome do ficheiro — confirma se pertence a "Teste 1".</small>' : ''}
               </div>
 
               ${!lockedUc && isAdmin && pubState.isNewUc ? `

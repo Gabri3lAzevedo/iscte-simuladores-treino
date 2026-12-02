@@ -342,13 +342,15 @@
         els.simName.textContent = `${sim.courseSigla} · ${title}`;
 
         if (profile) {
+          const safeBg = /^#[0-9a-f]{6}$/i.test(String(profile.avatar_bg || '').trim()) ? String(profile.avatar_bg).trim() : '#2563eb';
+          const safeImg = /^data:image\/(jpeg|jpg|png|webp|gif);base64,[a-z0-9+/=]+$/i.test(String(profile.avatar_img || '').trim()) ? String(profile.avatar_img).trim() : null;
           els.userChip.classList.remove('hidden');
           els.userName.textContent = profile.display_name;
-          els.userAvatar.style.backgroundColor = profile.avatar_bg || '#2563eb';
-          if (profile.avatar_img) {
-            els.userAvatar.style.border = '2px solid ' + (profile.avatar_bg || '#2563eb');
+          els.userAvatar.style.backgroundColor = safeBg;
+          if (safeImg) {
+            els.userAvatar.style.border = '2px solid ' + safeBg;
             const img = document.createElement('img');
-            img.src = profile.avatar_img;
+            img.src = safeImg;
             img.alt = profile.display_name;
             els.userAvatar.appendChild(img);
           } else {

@@ -206,7 +206,9 @@
     const client = window.PortalDB.client;
     if (item.storage_path) {
       const { error: stErr } = await client.storage.from(BUCKET).remove([item.storage_path]);
-      if (stErr) console.warn('Aviso ao remover do Storage:', stErr.message);
+      if (stErr && !/not found|no such/i.test(stErr.message || '')) {
+        throw new Error('Não foi possível apagar o ficheiro no Storage: ' + stErr.message);
+      }
     }
     const { error: dbErr } = await client
       .from('materials')
@@ -217,16 +219,29 @@
 
   async function downloadMaterialFile(item, showToast) {
     try {
-      if (showToast) showToast(`A preparar "${item.filename}"...`);
+      const fname = item.filename || `${item.titulo}.${item.file_ext}`;
+      if (showToast) showToast(`A preparar "${fname}"...`);
+      const { data: signed, error: signErr } = await window.PortalDB.client.storage
+        .from(BUCKET)
+        .createSignedUrl(item.storage_path, 60, { download: fname });
+      if (!signErr && signed && signed.signedUrl) {
+        const a = document.createElement('a');
+        a.href = signed.signedUrl;
+        a.download = fname;
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        return;
+      }
       const { data: blob, error } = await window.PortalDB.client.storage
         .from(BUCKET)
         .download(item.storage_path);
-      if (error || !blob) throw error || new Error('Ficheiro indisponível.');
-
+      if (error || !blob) throw error || signErr || new Error('Ficheiro indisponível.');
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = item.filename || `${item.titulo}.${item.file_ext}`;
+      a.download = fname;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -289,10 +304,23 @@
         return a.file.name.localeCompare(b.file.name, 'pt', { numeric: true, sensitivity: 'base' });
       });
 
+      const dupes = [];
+      for (let i = 0; i < accepted.length; i++) {
+        const f = accepted[i].file;
+        const alreadyInCourse = ctx.items.some(function (m) {
+          return String(m.filename || '').toLowerCase() === f.name.toLowerCase() && Number(m.size_bytes) === Number(f.size);
+        });
+        if (alreadyInCourse) dupes.push(f.name);
+      }
       localState.queue = localState.queue.concat(accepted);
-      localState.error = rejected.length
-        ? `Ignorados (apenas ${formatHint}, máx. 50 MB): ${rejected.slice(0, 4).join(', ')}${rejected.length > 4 ? '...' : ''}`
-        : '';
+      const notes = [];
+      if (rejected.length) {
+        notes.push(`Ignorados (apenas ${formatHint}, máx. 50 MB): ${rejected.slice(0, 4).join(', ')}${rejected.length > 4 ? '...' : ''}`);
+      }
+      if (dupes.length) {
+        notes.push(`Aviso: já existe ficheiro igual nesta secção (${dupes.slice(0, 3).join(', ')}). Confirma antes de carregar.`);
+      }
+      localState.error = notes.join(' · ');
       render();
     }
 
@@ -645,7 +673,7 @@
             if (!found) return;
             if (!window.confirm(`Apagar permanentemente "${found.titulo}"?`)) return;
             delBtn.disabled = true;
-            delBtn.textContent = 'A apagar...';
+            delBtn.setAttribute('aria-busy', 'true');
             try {
               await deleteMaterial(found);
               ctx.showToast('Ficheiro apagado ✓');
@@ -653,7 +681,7 @@
             } catch (err) {
               ctx.showToast(err.message || 'Erro ao apagar ficheiro.');
               delBtn.disabled = false;
-              delBtn.textContent = 'Apagar';
+              delBtn.removeAttribute('aria-busy');
             }
           }
         });
@@ -688,6 +716,22 @@
           fileInput.value = '';
         });
       }
+
+      const batchGrupoInput = container.querySelector('#mat-batch-grupo');
+      if (batchGrupoInput) {
+        batchGrupoInput.addEventListener('input', function (e) {
+          localState.batchGrupo = e.target.value;
+        });
+      }
+
+      container.querySelectorAll('.mat-queue-title').forEach(function (inp) {
+        inp.addEventListener('input', function (e) {
+          const idx = parseInt(inp.getAttribute('data-qidx'), 10);
+          if (!isNaN(idx) && localState.queue[idx]) {
+            localState.queue[idx].titulo = e.target.value;
+          }
+        });
+      });
 
       const clearBtn = container.querySelector('#mat-queue-clear');
       if (clearBtn) {

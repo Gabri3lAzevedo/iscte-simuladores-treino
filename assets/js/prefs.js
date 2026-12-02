@@ -110,7 +110,19 @@
     root.style.removeProperty('--accent-soft');
   }
 
+  let _cachedPrefs = null;
+  let _cachedDarkFlag = null;
+
+  function invalidateCache() {
+    _cachedPrefs = null;
+    _cachedDarkFlag = null;
+  }
+
   function loadPrefs() {
+    const darkFlag = safeGet(DARK_KEY);
+    if (_cachedPrefs && _cachedDarkFlag === darkFlag) {
+      return _cachedPrefs;
+    }
     let saved = {};
     try {
       const raw = safeGet(PREFS_KEY);
@@ -121,18 +133,21 @@
     const prefs = Object.assign({}, DEFAULT_PREFS, saved);
 
     // Sincronizar com moodle_sim_dark_mode se tiver mudado dentro de um simulador
-    const darkFlag = safeGet(DARK_KEY);
     const meta = getThemeMeta(prefs.theme);
     if (darkFlag === 'false' && meta.isDark) {
       prefs.theme = getThemeMeta(prefs.lastLightTheme).isDark ? 'light' : prefs.lastLightTheme;
     } else if (darkFlag === 'true' && !meta.isDark) {
       prefs.theme = getThemeMeta(prefs.lastDarkTheme).isDark ? prefs.lastDarkTheme : 'dark';
     }
+    _cachedPrefs = prefs;
+    _cachedDarkFlag = darkFlag;
     return prefs;
   }
 
   function savePrefs(prefs) {
     safeSet(PREFS_KEY, JSON.stringify(prefs));
+    _cachedPrefs = Object.assign({}, DEFAULT_PREFS, prefs);
+    _cachedDarkFlag = safeGet(DARK_KEY);
   }
 
   function applyPrefs(prefs) {
@@ -502,6 +517,10 @@
     }
   }
 
+  window.addEventListener('storage', function (e) {
+    if (e.key === PREFS_KEY || e.key === DARK_KEY) invalidateCache();
+  });
+
   applyPrefs(loadPrefs());
 
   window.PortalPrefs = {
@@ -509,6 +528,7 @@
     ACCENTS,
     DEFAULT_PREFS,
     loadPrefs,
+    invalidateCache,
     applyPrefs,
     updatePrefs,
     resetPrefs,

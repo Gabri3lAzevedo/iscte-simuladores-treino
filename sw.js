@@ -1,7 +1,7 @@
 /* LTDIA Hub Service Worker (v2.1 · Network-First PWA Shell) */
 'use strict';
 
-const CACHE_NAME = 'ltdia-hub-v2.1';
+const CACHE_NAME = 'ltdia-hub-v2.4';
 const CORE_SHELL = [
   './',
   './index.html',
