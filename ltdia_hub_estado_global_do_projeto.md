@@ -1,6 +1,6 @@
 # LTDIA Hub — Estado Global do Projeto & Especificação Técnica
 
-> **Versão Atual:** `v2.4`  
+> **Versão Atual:** `v2.5`  
 > **Última Atualização:** 2 de Dezembro de 2026  
 > **Finalidade deste documento:** Fonte única de verdade sobre a arquitetura, funcionalidades ativas, modelo de base de dados (Supabase), Edge Functions, workflows CI/CD, chaves de persistência e histórico de versões do **LTDIA Hub**.
 
@@ -26,6 +26,10 @@ O **LTDIA Hub** é um portal académico colaborativo para a Licenciatura em Tecn
 - **Indicador Visual:** Chip discreto `.version-chip` fixo nas barras superiores (`index.html`, `simulador.html` e `material.html`), sem tapar conteúdo.
 
 ### Histórico de Versões
+- **`v2.5` (02-Dez-2026) — Consolidação (`utils.js` + CSS), Modo Offline Real & Extras de Estudo:**
+  - **Arquitetura limpa (`utils.js` + `style.css`):** utilitários duplicados em 8 ficheiros centralizados em `window.PortalUtils` (incluindo `countContributions`) e limpeza de regras CSS sobrepostas entre fases históricas.
+  - **Modo Offline Real (`sw.js`, `sync.js`, `simulador.html`, `app.js`):** app shell completo pré-cacheados no Service Worker, Stale-While-Revalidate para `simuladores/*.html`, fallback `ignoreSearch` para `simulador.html?id=...`, fila persistente `portal_offline_sync_queue` quando sem rede (`Guardado offline ✈`) e auto-sincronização ao voltar online.
+  - **Extras de Estudo (`fase6_extras_v25.sql`, `materials.js`, `community.js`, `app.js`):** Favoritos (`★`), Visto (`✓`) com filtros rápidos e sincronização em `user_state.prefs`, botão `Útil 👍` em Materiais (`material_votes`), e Respostas com citação clicável (`↩`) + Reações com 6 emojis (`👍 🔥 😂 ❤️ 👏 🤯`, Realtime) no Chat.
 - **`v2.4` (02-Dez-2026) — Segurança, Bugs Reais (Grupo 1) & Performance/QoL (Grupo 2):**
   - **Segurança (`fase5_seguranca_prefs_v24.sql`, `material.html`, cliente, Edge Function):** triggers `BEFORE INSERT` em `chat_messages` e `activity_feed` (autoria real e restrição de avisos/ideias ao MOD), sincronização automática de `author_name` ao editar perfil, validação hex/data-URI de avatares na BD e cliente, isolamento `sandbox="allow-scripts"` + `srcdoc` em Resumos HTML, whitelist de chaves no `handleImportFile()` e validação de metadados no `publish`.
   - **Correção de Bugs Reais (`sync.js`, `app.js`, `materials.js`, `community.js`, `index.html`, `publisher.js`):** `ignoreDuplicates: true` + `parseCompletedAt()` preservando `completed_at` real, `hydrateSessionData` sem apagar progresso local do mesmo dono, acordeões preservados ao fixar estrela/Alt+Tab, botões Apagar com `aria-busy` sem destruir ícones SVG, fila de upload sincronizada em tempo real, recovery do Chat no `visibilitychange` (PWA), chaves `SEEN_*` por utilizador, `textarea` auto-grow com `e.isComposing`, pesquisa da Moderação sem apagar formulários de Cadeiras/Ideias e watchdog 8s + `<noscript>` na splash.
@@ -74,6 +78,7 @@ O **LTDIA Hub** é um portal académico colaborativo para a Licenciatura em Tecn
 | **`assets/css/style.css`** | Tokens claro/escuro, 9 temas, cor livre, preferências avançadas, Pódio, Novidades Popover, Mini-Chat estilo Gmail, split-screen desktop e barra inferior mobile. |
 | **`manifest.webmanifest` / `sw.js` / `assets/js/pwa.js`** | Manifest PWA instalável, Service Worker Network-First, ícones PNG e botão `Instalar App` + `theme-color` dinâmico. |
 | **`assets/js/version.js`** | Fonte única de verdade da versão (`window.PORTAL_VERSION`) e badge fixo no canto inferior direito. |
+| **`assets/js/utils.js`** | Utilitários partilhados (`PortalUtils`): `escapeHtml`, `safeGet/Set/Remove`, `normName`, validação e renderização de avatares, `isMobileViewport` e `countContributions`. |
 | **`assets/js/prefs.js`** | Preferências (`portal_prefs`), temas, cor livre, densidade, acordeões, export/import, reposição e eliminação de conta própria. |
 | **`assets/js/supabase-client.js`** | Cliente Supabase, normalização `@username`, Auth sem email visível, perfis e invocação da Edge Function `publish-simulator`. |
 | **`assets/js/sync.js`** | Sincronização bidirecional `localStorage` ↔ Supabase (`attempts`, `user_state`), deduplicação por `fingerprint`, limpeza por utilizador (`moodle_*`, `sim_*`, `fp_*`) e recorte de avatares em canvas (128×128px). |
@@ -126,5 +131,5 @@ cd "/home/gabriel/OneDrive/!Iscte Sintra/zExtra e Projetos (uni)/iscte-simulador
 git pull
 python -m http.server 8000
 # Após validar em http://localhost:8000:
-pub-sim "chore(v2.4): mensagem do commit"
+pub-sim "chore(v2.5): mensagem do commit"
 ```

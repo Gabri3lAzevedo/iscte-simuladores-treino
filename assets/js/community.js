@@ -7,6 +7,11 @@
   const POLL_MS = 5000;
   const REF_MIME = 'application/x-ltdia-ref';
   const REF_REGEX = /\[\[REF:(\{[^\n\]]+\})\]\]/g;
+  const REACTION_EMOJIS = ['👍', '🔥', '😂', '❤️', '👏', '🤯'];
+  const CHAT_SELECT_EXT = 'id, user_id, author_name, body, reply_to_id, reply_author, reply_excerpt, created_at';
+  const CHAT_SELECT_BASE = 'id, user_id, author_name, body, created_at';
+  let supportsReplyCols = true;
+  let supportsReactionsTable = true;
 
   const state = {
     notifOpen: false,
@@ -15,6 +20,9 @@
     feedFilter: 'all',
     feed: [],
     messages: [],
+    reactions: [], // { message_id, user_id, emoji }
+    replyingTo: null, // { id, author, excerpt }
+    reactPickerMsgId: null,
     lastFeedId: 0,
     lastMsgId: 0,
     unreadFeed: 0,
@@ -39,23 +47,10 @@
   let floatingNotifBtn = null;
   let floatingNotifBadge = null;
 
-  function safeGet(k) {
-    try { return localStorage.getItem(k); } catch (e) { return null; }
-  }
-
-  function safeSet(k, v) {
-    try { localStorage.setItem(k, v); } catch (e) {}
-  }
-
-  function escapeHtml(value) {
-    if (value === null || value === undefined) return '';
-    return String(value)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
+  const U = window.PortalUtils || {};
+  const safeGet = U.safeGet || function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const safeSet = U.safeSet || function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
+  const escapeHtml = U.escapeHtml || function (v) { return String(v == null ? '' : v); };
 
   function linkifySafe(rawText) {
     const escaped = escapeHtml(rawText);
@@ -64,13 +59,7 @@
       .replace(/\n/g, '<br>');
   }
 
-  function normName(raw) {
-    return String(raw || '')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .trim();
-  }
+  const normName = U.normName;
 
   function formatRelativeTime(isoStr) {
     if (!isoStr) return '';
@@ -145,24 +134,7 @@
     };
   }
 
-  function safeHexColor(val) {
-    return /^#[0-9a-f]{6}$/i.test(String(val || '').trim()) ? String(val).trim() : '#2563eb';
-  }
-
-  function safeAvatarImg(val) {
-    const s = String(val || '').trim();
-    return /^data:image\/(jpeg|jpg|png|webp|gif);base64,[a-z0-9+/=]+$/i.test(s) ? s : null;
-  }
-
-  function buildAvatarHtml(profileLike, sizeClass) {
-    const bg = safeHexColor(profileLike && profileLike.avatar_bg);
-    const imgSrc = safeAvatarImg(profileLike && profileLike.avatar_img);
-    const cls = `profile-avatar-box ${sizeClass || 'profile-avatar-sm'}${imgSrc ? ' has-photo' : ''}`;
-    if (imgSrc) {
-      return `<div class="${cls}" style="--avatar-ring:${bg};background-color:${bg};border-color:${bg};"><img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(profileLike.display_name || 'Avatar')}"></div>`;
-    }
-    return `<div class="${cls}" style="--avatar-ring:${bg};background-color:${bg};">${escapeHtml((profileLike && profileLike.avatar_emoji) || '🎓')}</div>`;
-  }
+  const buildAvatarHtml = U.buildAvatarHtml;
 
   function getActionMeta(actionType) {
     switch (actionType) {
@@ -249,9 +221,7 @@
     `;
   }
 
-  function isMobileViewport() {
-    return window.innerWidth < 640 || (window.innerWidth < 900 && Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches));
-  }
+  const isMobileViewport = U.isMobileViewport || function () { return window.innerWidth < 640; };
 
   function syncMobileChatTab() {
     const nav = document.getElementById('mobile-bottom-nav');
@@ -386,17 +356,38 @@
   async function fetchAll() {
     if (!window.PortalDB) return;
     const client = window.PortalDB.client;
-    const [feedRes, chatRes] = await Promise.all([
+
+    const chatPromise = (async function () {
+      const r1 = await client
+        .from('chat_messages')
+        .select(supportsReplyCols ? CHAT_SELECT_EXT : CHAT_SELECT_BASE)
+        .order('created_at', { ascending: false })
+        .limit(100);
+      if (r1.error && supportsReplyCols && /reply_|column|schema cache/i.test(r1.error.message || '')) {
+        supportsReplyCols = false;
+        return client.from('chat_messages').select(CHAT_SELECT_BASE).order('created_at', { ascending: false }).limit(100);
+      }
+      return r1;
+    })();
+
+    const reactPromise = supportsReactionsTable
+      ? client.from('chat_reactions').select('message_id, user_id, emoji').then(function (r) {
+          if (r.error && /chat_reactions|does not exist|schema cache/i.test(r.error.message || '')) {
+            supportsReactionsTable = false;
+            return { data: [] };
+          }
+          return r;
+        })
+      : Promise.resolve({ data: [] });
+
+    const [feedRes, chatRes, reactRes] = await Promise.all([
       client
         .from('activity_feed')
         .select('id, user_id, author_name, action_type, course_id, course_sigla, section, context_label, summary, item_count, created_at')
         .order('created_at', { ascending: false })
         .limit(80),
-      client
-        .from('chat_messages')
-        .select('id, user_id, author_name, body, created_at')
-        .order('created_at', { ascending: false })
-        .limit(100),
+      chatPromise,
+      reactPromise,
     ]);
 
     if (!feedRes.error && Array.isArray(feedRes.data)) {
@@ -404,6 +395,9 @@
     }
     if (!chatRes.error && Array.isArray(chatRes.data)) {
       state.messages = chatRes.data.slice().reverse();
+    }
+    if (reactRes && !reactRes.error && Array.isArray(reactRes.data)) {
+      state.reactions = reactRes.data;
     }
     updateMaxIds();
     recomputeUnread();
@@ -418,7 +412,7 @@
       try {
         let query = client
           .from('chat_messages')
-          .select('id, user_id, author_name, body, created_at')
+          .select(supportsReplyCols ? CHAT_SELECT_EXT : CHAT_SELECT_BASE)
           .order('id', { ascending: true })
           .limit(30);
         if (state.lastMsgId > 0) query = query.gt('id', state.lastMsgId);
@@ -527,20 +521,40 @@
     }
   }
 
-  async function sendChatMessage(bodyText, attachmentRef) {
+  async function sendChatMessage(bodyText, attachmentRef, replyObj) {
     const encoded = encodeChatBody(bodyText, attachmentRef);
     if (!encoded || !state.ctx || !state.ctx.userId || !window.PortalDB) return;
-    const { data, error } = await window.PortalDB.client
+    const payload = {
+      user_id: state.ctx.userId,
+      author_name: (state.ctx.currentProfile && state.ctx.currentProfile.display_name) || 'Estudante',
+      body: encoded,
+    };
+    if (supportsReplyCols && replyObj && replyObj.id) {
+      payload.reply_to_id = replyObj.id;
+      payload.reply_author = String(replyObj.author || 'Colega').slice(0, 60);
+      payload.reply_excerpt = String(replyObj.excerpt || '').slice(0, 120);
+    }
+
+    let res = await window.PortalDB.client
       .from('chat_messages')
-      .insert({
-        user_id: state.ctx.userId,
-        author_name: (state.ctx.currentProfile && state.ctx.currentProfile.display_name) || 'Estudante',
-        body: encoded,
-      })
-      .select('id, user_id, author_name, body, created_at')
+      .insert(payload)
+      .select(supportsReplyCols ? CHAT_SELECT_EXT : CHAT_SELECT_BASE)
       .single();
 
-    if (error) throw error;
+    if (res.error && supportsReplyCols && /reply_|column|schema cache/i.test(res.error.message || '')) {
+      supportsReplyCols = false;
+      delete payload.reply_to_id;
+      delete payload.reply_author;
+      delete payload.reply_excerpt;
+      res = await window.PortalDB.client
+        .from('chat_messages')
+        .insert(payload)
+        .select(CHAT_SELECT_BASE)
+        .single();
+    }
+
+    if (res.error) throw res.error;
+    const data = res.data;
     if (data && !state.messages.some(function (m) { return m.id === data.id; })) {
       state.messages.push(data);
       if (state.messages.length > 120) state.messages.shift();
@@ -548,6 +562,48 @@
     }
     markChatRead();
     return data;
+  }
+
+  async function toggleChatReaction(messageId, emoji) {
+    if (!window.PortalDB || !state.ctx || !state.ctx.userId) return;
+    if (!supportsReactionsTable) {
+      if (state.ctx.showToast) state.ctx.showToast('Executa "fase6_extras_v25.sql" no Supabase para ativar reações.');
+      return;
+    }
+    const uid = state.ctx.userId;
+    const mid = Number(messageId);
+    const exists = state.reactions.some(function (r) {
+      return Number(r.message_id) === mid && r.user_id === uid && r.emoji === emoji;
+    });
+    const client = window.PortalDB.client;
+    if (exists) {
+      state.reactions = state.reactions.filter(function (r) {
+        return !(Number(r.message_id) === mid && r.user_id === uid && r.emoji === emoji);
+      });
+      renderChatMessagesOnly(false);
+      const { error } = await client
+        .from('chat_reactions')
+        .delete()
+        .eq('message_id', mid)
+        .eq('user_id', uid)
+        .eq('emoji', emoji);
+      if (error) console.warn('Erro ao remover reação:', error.message);
+    } else {
+      state.reactions.push({ message_id: mid, user_id: uid, emoji });
+      renderChatMessagesOnly(false);
+      const { error } = await client
+        .from('chat_reactions')
+        .upsert({ message_id: mid, user_id: uid, emoji }, { onConflict: 'message_id,user_id,emoji', ignoreDuplicates: true });
+      if (error) {
+        if (/chat_reactions|does not exist|schema cache/i.test(error.message || '')) {
+          supportsReactionsTable = false;
+        }
+        state.reactions = state.reactions.filter(function (r) {
+          return !(Number(r.message_id) === mid && r.user_id === uid && r.emoji === emoji);
+        });
+        renderChatMessagesOnly(false);
+      }
+    }
   }
 
   async function deleteChatMessage(id) {
@@ -615,6 +671,25 @@
           state.feed = state.feed.filter(function (x) { return x.id !== oldId; });
           recomputeUnread();
           if (state.notifOpen) renderNotifPopover();
+        })
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_reactions' }, function (payload) {
+          const row = payload && payload.new;
+          if (!row) return;
+          const dup = state.reactions.some(function (r) {
+            return Number(r.message_id) === Number(row.message_id) && r.user_id === row.user_id && r.emoji === row.emoji;
+          });
+          if (!dup) {
+            state.reactions.push(row);
+            if (state.chatMode === 'open' || state.chatMode === 'expanded') renderChatMessagesOnly(false);
+          }
+        })
+        .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'chat_reactions' }, function (payload) {
+          const oldR = payload && payload.old;
+          if (!oldR) return;
+          state.reactions = state.reactions.filter(function (r) {
+            return !(Number(r.message_id) === Number(oldR.message_id) && r.user_id === oldR.user_id && r.emoji === oldR.emoji);
+          });
+          if (state.chatMode === 'open' || state.chatMode === 'expanded') renderChatMessagesOnly(false);
         })
         .subscribe(function (status) {
           state.realtimeSubscribed = (status === 'SUBSCRIBED');
@@ -1026,17 +1101,49 @@
       const prof = resolveProfile(m.author_name, m.user_id);
       const parsed = parseChatBody(m.body);
 
+      const msgReacts = state.reactions.filter(function (r) { return Number(r.message_id) === Number(m.id); });
+      const reactCounts = new Map();
+      for (let ri = 0; ri < msgReacts.length; ri++) {
+        const em = msgReacts[ri].emoji;
+        if (!reactCounts.has(em)) reactCounts.set(em, { count: 0, mine: false });
+        const entry = reactCounts.get(em);
+        entry.count += 1;
+        if (uid && msgReacts[ri].user_id === uid) entry.mine = true;
+      }
+      const reactPillsHtml = reactCounts.size > 0
+        ? `<div class="chat-reactions-row">${Array.from(reactCounts.entries()).map(function (kv) {
+            return `<button type="button" class="chat-react-pill ${kv[1].mine ? 'is-mine' : ''}" data-react-msg="${escapeHtml(m.id)}" data-react-emoji="${escapeHtml(kv[0])}">${escapeHtml(kv[0])} <span>${kv[1].count}</span></button>`;
+          }).join('')}</div>`
+        : '';
+      const pickerOpenHere = String(state.reactPickerMsgId || '') === String(m.id);
+      const reactPickerHtml = pickerOpenHere
+        ? `<div class="chat-react-picker">${REACTION_EMOJIS.map(function (em) {
+            return `<button type="button" class="chat-react-opt" data-react-msg="${escapeHtml(m.id)}" data-react-emoji="${em}" aria-label="Reagir com ${em}">${em}</button>`;
+          }).join('')}</div>`
+        : '';
+      const replyExcerpt = parsed.text || (parsed.refs[0] ? `📎 ${parsed.refs[0].n}` : '');
+      const replyQuoteHtml = m.reply_to_id
+        ? `<button type="button" class="chat-reply-quote" data-jump-msg="${escapeHtml(m.reply_to_id)}"><strong>↩ ${escapeHtml(m.reply_author || 'Mensagem')}</strong><span>${escapeHtml(m.reply_excerpt || '...')}</span></button>`
+        : '';
+
       html += `
-        <div class="chat-msg ${isMe ? 'is-me' : ''}">
+        <div class="chat-msg ${isMe ? 'is-me' : ''}" data-msg-id="${escapeHtml(m.id)}">
           ${!isMe ? buildAvatarHtml(prof, 'profile-avatar-xs') : ''}
           <div class="chat-bubble">
             <div class="chat-bubble-head">
               <strong>${escapeHtml(m.author_name)}</strong>
               <span class="comm-time">${escapeHtml(formatTimeHm(m.created_at))}</span>
-              ${canDel ? `<button type="button" class="chat-del-btn" data-chat-del="${escapeHtml(m.id)}" title="Apagar mensagem" aria-label="Apagar mensagem">✕</button>` : ''}
+              <span class="chat-bubble-actions">
+                <button type="button" class="chat-action-btn" data-chat-reply="${escapeHtml(m.id)}" data-reply-author="${escapeHtml(m.author_name)}" data-reply-excerpt="${escapeHtml(replyExcerpt.slice(0, 100))}" title="Responder" aria-label="Responder">↩</button>
+                ${supportsReactionsTable ? `<button type="button" class="chat-action-btn" data-chat-react-open="${escapeHtml(m.id)}" title="Reagir" aria-label="Reagir">☺</button>` : ''}
+                ${canDel ? `<button type="button" class="chat-action-btn is-danger" data-chat-del="${escapeHtml(m.id)}" title="Apagar mensagem" aria-label="Apagar mensagem">✕</button>` : ''}
+              </span>
             </div>
+            ${replyQuoteHtml}
             ${parsed.text ? `<div class="chat-bubble-body">${linkifySafe(parsed.text)}</div>` : ''}
             ${parsed.refs.length ? `<div class="chat-ref-stack">${parsed.refs.map(buildRefCardHtml).join('')}</div>` : ''}
+            ${reactPillsHtml}
+            ${reactPickerHtml}
           </div>
           ${isMe ? buildAvatarHtml(prof, 'profile-avatar-xs') : ''}
         </div>
@@ -1162,6 +1269,16 @@
           </div>
         ` : ''}
 
+        ${state.replyingTo ? `
+          <div class="chat-replying-bar">
+            <div class="chat-replying-copy">
+              <strong>↩ A responder a ${escapeHtml(state.replyingTo.author)}</strong>
+              <span>${escapeHtml(state.replyingTo.excerpt || '...')}</span>
+            </div>
+            <button type="button" id="chat-reply-clear" class="chat-ctrl-btn" title="Cancelar resposta" aria-label="Cancelar resposta">✕</button>
+          </div>
+        ` : ''}
+
         ${state.pendingAttachment ? `
           <div class="chat-pending-ref">
             <span class="badge ${pendingMeta.badgeCls}">${pendingMeta.icon} ${pendingMeta.label}</span>
@@ -1213,6 +1330,14 @@
         if (ps) ps.focus();
       }
     });
+
+    const clearReplyBtn = chatDockEl.querySelector('#chat-reply-clear');
+    if (clearReplyBtn) {
+      clearReplyBtn.addEventListener('click', function () {
+        state.replyingTo = null;
+        renderChatDock(false);
+      });
+    }
 
     const clearPendingBtn = chatDockEl.querySelector('#chat-pending-clear');
     if (clearPendingBtn) {
@@ -1276,6 +1401,51 @@
         return;
       }
 
+      const jumpBtn = e.target.closest('[data-jump-msg]');
+      if (jumpBtn) {
+        const targetId = jumpBtn.getAttribute('data-jump-msg');
+        const targetEl = msgBox.querySelector(`.chat-msg[data-msg-id="${CSS.escape ? CSS.escape(targetId) : targetId}"]`);
+        if (targetEl) {
+          targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          targetEl.classList.remove('is-jump-highlight');
+          void targetEl.offsetWidth;
+          targetEl.classList.add('is-jump-highlight');
+          setTimeout(function () { targetEl.classList.remove('is-jump-highlight'); }, 2100);
+        }
+        return;
+      }
+
+      const replyBtn = e.target.closest('[data-chat-reply]');
+      if (replyBtn) {
+        state.replyingTo = {
+          id: Number(replyBtn.getAttribute('data-chat-reply')),
+          author: replyBtn.getAttribute('data-reply-author') || 'Colega',
+          excerpt: replyBtn.getAttribute('data-reply-excerpt') || '',
+        };
+        state.reactPickerMsgId = null;
+        renderChatDock(false);
+        const inp = chatDockEl && chatDockEl.querySelector('#dock-chat-input');
+        if (inp) inp.focus();
+        return;
+      }
+
+      const openReactBtn = e.target.closest('[data-chat-react-open]');
+      if (openReactBtn) {
+        const mid = openReactBtn.getAttribute('data-chat-react-open');
+        state.reactPickerMsgId = String(state.reactPickerMsgId || '') === String(mid) ? null : mid;
+        renderChatMessagesOnly(false);
+        return;
+      }
+
+      const reactBtn = e.target.closest('[data-react-msg][data-react-emoji]');
+      if (reactBtn) {
+        const mid = reactBtn.getAttribute('data-react-msg');
+        const em = reactBtn.getAttribute('data-react-emoji');
+        state.reactPickerMsgId = null;
+        await toggleChatReaction(mid, em);
+        return;
+      }
+
       const delBtn = e.target.closest('[data-chat-del]');
       if (!delBtn) return;
       const id = delBtn.getAttribute('data-chat-del');
@@ -1311,11 +1481,13 @@
       if (sendBtnEl) sendBtnEl.disabled = true;
       try {
         const attachToSend = state.pendingAttachment;
-        const hadExtras = Boolean(attachToSend || state.pickerOpen);
-        await sendChatMessage(val, attachToSend);
+        const replyToSend = state.replyingTo;
+        const hadExtras = Boolean(attachToSend || replyToSend || state.pickerOpen);
+        await sendChatMessage(val, attachToSend, replyToSend);
         inputEl.value = '';
         inputEl.style.height = '36px';
         state.pendingAttachment = null;
+        state.replyingTo = null;
         state.pickerOpen = false;
         if (hadExtras) {
           renderChatDock(true);
@@ -1448,6 +1620,9 @@
     state.ctx = null;
     state.feed = [];
     state.messages = [];
+    state.reactions = [];
+    state.replyingTo = null;
+    state.reactPickerMsgId = null;
     state.lastFeedId = 0;
     state.lastMsgId = 0;
     state.unreadFeed = 0;

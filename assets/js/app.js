@@ -3,6 +3,8 @@
 
   const THEME_STORAGE_KEY = 'moodle_sim_dark_mode';
   const FAVORITES_KEY = 'portal_favorites';
+  const MAT_FAVS_KEY = 'portal_mat_favs';
+  const MAT_SEEN_KEY = 'portal_mat_seen';
   const LAST_OPENED_KEY = 'portal_last_opened';
   const SIDEBAR_COLLAPSED_KEY = 'portal_sidebar_collapsed';
   const SESSION_SCREEN_KEY = 'portal_session_screen';
@@ -39,6 +41,9 @@
     courses: [],
     simulators: [],
     materials: [],
+    materialVotes: [],
+    matFavorites: new Set(),
+    matSeen: new Set(),
     featureIdeas: [],
     activeCourseId: null,
     activeSection: 'testes',
@@ -289,23 +294,10 @@
 
   /* ==================== UTILITÁRIOS ==================== */
 
-  function escapeHtml(value) {
-    if (value === null || value === undefined) return '';
-    return String(value)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
-
-  function safeGet(key) {
-    try { return localStorage.getItem(key); } catch (e) { return null; }
-  }
-
-  function safeSet(key, val) {
-    try { localStorage.setItem(key, val); } catch (e) {}
-  }
+  const U = window.PortalUtils || {};
+  const escapeHtml = U.escapeHtml || function (v) { return String(v == null ? '' : v); };
+  const safeGet = U.safeGet || function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const safeSet = U.safeSet || function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
 
   function getPrefs() {
     if (window.PortalPrefs && typeof window.PortalPrefs.loadPrefs === 'function') {
@@ -445,44 +437,8 @@
     return `simulador.html?id=${encodeURIComponent(sim.id)}`;
   }
 
-  function safeHexColor(val) {
-    return /^#[0-9a-f]{6}$/i.test(String(val || '').trim()) ? String(val).trim() : '#2563eb';
-  }
-
-  function safeAvatarImg(val) {
-    const s = String(val || '').trim();
-    return /^data:image\/(jpeg|jpg|png|webp|gif);base64,[a-z0-9+/=]+$/i.test(s) ? s : null;
-  }
-
-  function renderAvatarInto(container, profileLike) {
-    const bg = safeHexColor(profileLike && profileLike.avatar_bg);
-    const imgSrc = safeAvatarImg(profileLike && profileLike.avatar_img);
-    const hasImg = Boolean(imgSrc);
-    container.innerHTML = '';
-    container.style.backgroundColor = bg;
-    container.style.setProperty('--avatar-ring', bg);
-    container.style.borderColor = hasImg ? bg : '';
-    container.classList.toggle('has-photo', hasImg);
-    if (hasImg) {
-      const img = document.createElement('img');
-      img.src = imgSrc;
-      img.alt = (profileLike && profileLike.display_name) || 'Avatar';
-      container.appendChild(img);
-    } else {
-      container.textContent = (profileLike && profileLike.avatar_emoji) || '🎓';
-    }
-  }
-
-  function buildAvatarHtml(profileLike, sizeClass) {
-    const bg = safeHexColor(profileLike && profileLike.avatar_bg);
-    const imgSrc = safeAvatarImg(profileLike && profileLike.avatar_img);
-    const baseCls = sizeClass ? `profile-avatar-box ${sizeClass}` : 'profile-avatar-box';
-    const cls = imgSrc ? `${baseCls} has-photo` : baseCls;
-    if (imgSrc) {
-      return `<div class="${cls}" style="--avatar-ring:${bg};background-color:${bg};border-color:${bg};"><img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(profileLike.display_name || 'Avatar')}"></div>`;
-    }
-    return `<div class="${cls}" style="--avatar-ring:${bg};background-color:${bg};">${escapeHtml((profileLike && profileLike.avatar_emoji) || '🎓')}</div>`;
-  }
+  const renderAvatarInto = U.renderAvatarInto;
+  const buildAvatarHtml = U.buildAvatarHtml;
 
   function showErrorBanner(messageHtml) {
     els.errorBanner.innerHTML = messageHtml;
@@ -916,13 +872,22 @@
     state.user = session.user;
     state.profile = await window.PortalDB.getMyProfile(session.user.id);
 
-    const [, matsLoaded, ideasLoaded, pubProfsLoaded] = await Promise.all([
+    if (state.profile) {
+      safeSet('portal_cached_profile', JSON.stringify(state.profile));
+    }
+    const flushRes = await window.PortalSync.flushOfflineQueue(session.user.id, state.simulators).catch(function () {
+      return { flushed: 0, remaining: 0 };
+    });
+    const [, matsLoaded, votesLoaded, ideasLoaded, pubProfsLoaded] = await Promise.all([
       window.PortalSync.hydrateSessionData(session.user.id, state.simulators),
       window.PortalMaterials
         ? window.PortalMaterials.fetchAllMaterials().catch(function (err) {
             console.warn('Erro ao carregar materiais:', err.message);
             return [];
           })
+        : Promise.resolve([]),
+      window.PortalMaterials && typeof window.PortalMaterials.fetchMaterialVotes === 'function'
+        ? window.PortalMaterials.fetchMaterialVotes().catch(function () { return []; })
         : Promise.resolve([]),
       window.PortalPodium
         ? window.PortalPodium.fetchFeatureIdeas().catch(function () { return []; })
@@ -932,7 +897,11 @@
         : Promise.resolve(state.publicProfiles),
     ]);
     state.materials = Array.isArray(matsLoaded) ? matsLoaded : [];
+    state.materialVotes = Array.isArray(votesLoaded) ? votesLoaded : [];
     state.featureIdeas = Array.isArray(ideasLoaded) ? ideasLoaded : [];
+    if (flushRes && flushRes.flushed > 0) {
+      showToast(`${flushRes.flushed} ${flushRes.flushed === 1 ? 'simulador offline sincronizado' : 'simuladores offline sincronizados'} na nuvem ✓`);
+    }
     if (Array.isArray(pubProfsLoaded) && pubProfsLoaded.length > 0) {
       state.publicProfiles = pubProfsLoaded;
     }
@@ -959,6 +928,8 @@
     }
 
     state.favorites = loadFavorites();
+    state.matFavorites = loadStringSet(MAT_FAVS_KEY, 'matFavorites');
+    state.matSeen = loadStringSet(MAT_SEEN_KEY, 'matSeen');
     state.admin.loaded = false;
     renderUserIdentity();
 
@@ -1020,7 +991,15 @@
     state.profile = null;
     state.activeCourseId = null;
     state.favorites = new Set();
+    state.matFavorites = new Set();
+    state.matSeen = new Set();
     state.materials = [];
+    state.materialVotes = [];
+    if (U.safeRemove) {
+      U.safeRemove(MAT_FAVS_KEY);
+      U.safeRemove(MAT_SEEN_KEY);
+      U.safeRemove('portal_cached_profile');
+    }
     if (window.PortalCommunity) window.PortalCommunity.disconnect();
     updateNotifBadges(0);
     state.admin.loaded = false;
@@ -1088,6 +1067,38 @@
       lastPct: valid[valid.length - 1].pct,
       avgPct: Math.round(sumPct / valid.length),
     };
+  }
+
+  function loadStringSet(storageKey, prefField) {
+    const out = new Set();
+    try {
+      const raw = safeGet(storageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) parsed.forEach(function (x) { out.add(String(x)); });
+      }
+    } catch (e) {}
+    try {
+      const p = getPrefs();
+      if (p && Array.isArray(p[prefField])) {
+        p[prefField].forEach(function (x) { out.add(String(x)); });
+      }
+    } catch (e) {}
+    return out;
+  }
+
+  function persistMaterialUserState() {
+    const favArr = Array.from(state.matFavorites);
+    const seenArr = Array.from(state.matSeen);
+    safeSet(MAT_FAVS_KEY, JSON.stringify(favArr));
+    safeSet(MAT_SEEN_KEY, JSON.stringify(seenArr));
+    if (window.PortalPrefs) {
+      const cur = window.PortalPrefs.loadPrefs();
+      const next = Object.assign({}, cur, { matFavorites: favArr, matSeen: seenArr });
+      safeSet('portal_prefs', JSON.stringify(next));
+      if (typeof window.PortalPrefs.invalidateCache === 'function') window.PortalPrefs.invalidateCache();
+      schedulePrefsCloudSync(next, document.documentElement.classList.contains('dark-mode'));
+    }
   }
 
   function loadFavorites() {
@@ -1652,6 +1663,27 @@
           isAdmin: Boolean(state.profile && state.profile.role === 'admin'),
           userId: state.user ? state.user.id : null,
           authorName: state.profile ? state.profile.display_name : '',
+          matFavorites: state.matFavorites,
+          matSeen: state.matSeen,
+          materialVotes: state.materialVotes,
+          onToggleFav: function (id, on) {
+            if (on) state.matFavorites.add(String(id));
+            else state.matFavorites.delete(String(id));
+            persistMaterialUserState();
+          },
+          onToggleSeen: function (id, on) {
+            if (on) state.matSeen.add(String(id));
+            else state.matSeen.delete(String(id));
+            persistMaterialUserState();
+          },
+          onVoteChange: function (matId, nowVoted) {
+            const uid = state.user ? state.user.id : null;
+            if (!uid) return;
+            state.materialVotes = state.materialVotes.filter(function (v) {
+              return !(v.material_id === matId && v.user_id === uid);
+            });
+            if (nowVoted) state.materialVotes.push({ material_id: matId, user_id: uid });
+          },
           showToast,
           onEditRequest: function (item) { openEditMaterialModal(item); },
           onChange: function (evt) {
@@ -1943,22 +1975,15 @@
         .map(function (p) {
           const userAtts = attempts.filter(function (a) { return a.user_id === p.id; });
           const uniqueSims = new Set(userAtts.map(function (a) { return a.simulator_id; })).size;
-          const pKey = norm(p.display_name);
-
-          const pPpts = state.materials.filter(function (m) {
-            return m.section === 'powerpoint' && (m.uploaded_by === p.id || norm(m.author_name) === pKey);
+          const cStats = U.countContributions(p, {
+            materials: state.materials,
+            simulators: state.simulators,
+            ideas: state.featureIdeas,
           });
-          const pRes = state.materials.filter(function (m) {
-            return m.section === 'resumos' && (m.uploaded_by === p.id || norm(m.author_name) === pKey);
-          });
-          const pSims = state.simulators.filter(function (s) {
-            return s.authorId === p.id || norm(s.autor) === pKey;
-          });
-          const pIdeas = (state.featureIdeas || []).filter(function (it) {
-            return it.user_id === p.id || norm(it.author_name) === pKey;
-          });
-          const ideaPts = pIdeas.reduce(function (acc, it) { return acc + (Number(it.points) || 3); }, 0);
-          const contribPts = pPpts.length + pRes.length + pSims.length + ideaPts;
+          const pPpts = cStats.ppts;
+          const pRes = cStats.resumos;
+          const pSims = cStats.sims;
+          const contribPts = cStats.totalPts;
 
           const timestamps = [];
           if (userAtts.length && userAtts[0].completed_at) timestamps.push(userAtts[0].completed_at);
@@ -2655,24 +2680,17 @@
     const createdTxt = p.created_at ? `Conta criada em ${formatDateOnlyPt(p.created_at)}` : '';
     els.studentDetailSub.textContent = [`@${p.username}`, createdTxt, `${userAtts.length} ${userAtts.length === 1 ? 'tentativa registada' : 'tentativas registadas'}`].filter(Boolean).join(' · ');
 
-    const norm = function (v) {
-      return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-    };
-    const pKey = norm(p.display_name);
-    const pPpts = state.materials.filter(function (m) {
-      return m.section === 'powerpoint' && (m.uploaded_by === p.id || norm(m.author_name) === pKey);
-    }).length;
-    const pRes = state.materials.filter(function (m) {
-      return m.section === 'resumos' && (m.uploaded_by === p.id || norm(m.author_name) === pKey);
-    }).length;
-    const pSims = state.simulators.filter(function (s) {
-      return s.authorId === p.id || norm(s.autor) === pKey;
-    }).length;
-    const pIdeas = (state.featureIdeas || []).filter(function (it) {
-      return it.user_id === p.id || norm(it.author_name) === pKey;
+    const cStats = U.countContributions(p, {
+      materials: state.materials,
+      simulators: state.simulators,
+      ideas: state.featureIdeas,
     });
-    const pIdeaPts = pIdeas.reduce(function (acc, it) { return acc + (Number(it.points) || 3); }, 0);
-    const pTotalPts = pPpts + pRes + pSims + pIdeaPts;
+    const pPpts = cStats.pptsCount;
+    const pRes = cStats.resumosCount;
+    const pSims = cStats.simsCount;
+    const pIdeas = cStats.ideas;
+    const pIdeaPts = cStats.ideaPts;
+    const pTotalPts = cStats.totalPts;
 
     const contribHtml = `
       <div class="student-contrib-bar">
@@ -3630,6 +3648,7 @@
           avatar_img: state.editAvatar.img,
         });
         state.profile = updated;
+        safeSet('portal_cached_profile', JSON.stringify(updated));
         if (Array.isArray(state.featureIdeas) && state.user) {
           state.featureIdeas = state.featureIdeas.map(function (it) {
             return it.user_id === state.user.id ? Object.assign({}, it, { author_name: updated.display_name }) : it;
@@ -4018,6 +4037,23 @@
 
     window.addEventListener('focus', function () {
       refreshIfSafeScreen();
+    });
+
+    window.addEventListener('online', async function () {
+      if (!state.user || !window.PortalSync) return;
+      const res = await window.PortalSync.flushOfflineQueue(state.user.id, state.simulators).catch(function () {
+        return { flushed: 0, remaining: 0 };
+      });
+      if (res && res.flushed > 0) {
+        showToast(`${res.flushed} ${res.flushed === 1 ? 'simulador offline sincronizado' : 'simuladores offline sincronizados'} na nuvem ✓`);
+        renderCurrentScreen();
+      } else {
+        showToast('Ligação restabelecida ✓');
+      }
+    });
+
+    window.addEventListener('offline', function () {
+      showToast('Sem ligação — simuladores já abertos funcionam offline e sincronizam depois.');
     });
   }
 

@@ -145,9 +145,6 @@ html:not(.dark-mode) .when-dark { display: none; }
 .btn-danger-outline { border-color: var(--danger); color: var(--danger); }
 .btn-danger-outline:hover:not(:disabled) { background: var(--danger-fill); border-color: var(--danger-fill); color: #fff; }
 
-.btn-mod { border-color: color-mix(in srgb, var(--warning-fill) 55%, transparent); color: var(--warning); }
-.btn-mod:hover:not(:disabled) { background: var(--warning-soft); border-color: var(--warning-fill); }
-
 .btn-toggle { border-color: var(--border-color); background: var(--bg-surface); color: var(--text-secondary); }
 .btn-toggle:hover { border-color: var(--border-strong); color: var(--text-primary); }
 .btn-toggle.active,
@@ -213,7 +210,6 @@ input[type="file"].control-input { height: auto; padding: 0.5rem 0.8rem; }
 .badge-tipo-treino { background: var(--success-soft); color: var(--success); }
 .badge-tipo-pratica { background: var(--purple-soft); color: var(--purple); }
 .badge-tipo-exame { background: var(--warning-soft); color: var(--warning); }
-.badge-mod { background: var(--warning-soft); color: var(--warning); font-size: 0.62rem; padding: 0.05rem 0.4rem; }
 
 .progress-track { width: 100%; height: 6px; border-radius: 999px; background: var(--bg-hover); overflow: hidden; }
 .progress-track-xs { height: 4px; }
@@ -1075,16 +1071,16 @@ html[data-density="compact"] .kpi-card {
 
 .theme-cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
-  gap: 0.6rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
 }
 
 .theme-card {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.2rem;
-  padding: 0.7rem 0.75rem;
+  gap: 0.14rem;
+  padding: 0.52rem 0.62rem;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   background: var(--bg-page);
@@ -1105,25 +1101,34 @@ html[data-density="compact"] .kpi-card {
 }
 
 .theme-card strong {
-  font-size: 0.86rem;
+  font-size: 0.8rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .theme-card small {
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   color: var(--text-muted);
-  line-height: 1.3;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .theme-swatches {
   display: inline-flex;
-  gap: 0.25rem;
-  margin-bottom: 0.25rem;
+  gap: 0.2rem;
+  margin-bottom: 0.15rem;
 }
 
 .theme-swatches span {
-  width: 16px;
-  height: 16px;
-  border-radius: 5px;
+  width: 13px;
+  height: 13px;
+  border-radius: 4px;
   border: 1px solid rgba(128, 128, 128, 0.35);
 }
 
@@ -1595,46 +1600,6 @@ html[data-theme="mint"] .control-select {
   background-color: #f5fbf8;
 }
 
-/* Grelha 3x3 compacta para os 9 temas no Modal de Preferências */
-.theme-cards-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.45rem;
-}
-
-.theme-card {
-  padding: 0.52rem 0.62rem;
-  gap: 0.14rem;
-}
-
-.theme-card strong {
-  font-size: 0.8rem;
-  line-height: 1.2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-}
-
-.theme-card small {
-  font-size: 0.68rem;
-  line-height: 1.2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-}
-
-.theme-swatches {
-  gap: 0.2rem;
-  margin-bottom: 0.15rem;
-}
-
-.theme-swatches span {
-  width: 13px;
-  height: 13px;
-  border-radius: 4px;
-}
-
 /* Publicador inline de simuladores (Testes e Exame Final) */
 .inline-sim-publisher:empty {
   display: none;
@@ -1752,17 +1717,6 @@ html[data-theme="mint"] .control-select {
 /* ==========================================================================
    PASSO 6 · PÓDIO DE CONTRIBUIDORES E IDEIAS (+3 PTS)
    ========================================================================== */
-
-.btn-podium {
-  border-color: color-mix(in srgb, var(--accent-text) 45%, var(--border-color));
-  color: var(--accent-text);
-  background: color-mix(in srgb, var(--accent-soft) 65%, var(--bg-surface));
-}
-
-.btn-podium:hover:not(:disabled) {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-}
 
 .podium-stack {
   display: flex;
@@ -2309,6 +2263,8 @@ html.dark-mode .btn-podium:hover:not(:disabled) {
 .badge-mod {
   background: rgba(124, 58, 237, 0.14);
   color: #6d28d9;
+  font-size: 0.62rem;
+  padding: 0.05rem 0.4rem;
 }
 
 html.dark-mode .btn-mod {
@@ -4344,17 +4300,6 @@ button, a, summary, input, select {
           TEXTAREA CHAT ANTI-AUTOFILL E MENSAGENS MAIS COMPACTAS)
    ========================================================================== */
 
-/* Textarea do Chat com aspeto de 1 linha (evita barra de autofill/passwords do Chrome Android) */
-textarea.chat-win-input {
-  height: 36px;
-  min-height: 36px;
-  max-height: 36px;
-  padding: 6px 0.85rem;
-  line-height: 22px;
-  resize: none;
-  overflow: hidden;
-  font-family: inherit;
-}
 
 .sim-row-title {
   flex: 1;
@@ -4547,8 +4492,12 @@ textarea.chat-win-input {
   height: auto;
   min-height: 36px;
   max-height: 96px;
+  padding: 6px 0.85rem;
+  line-height: 22px;
+  resize: none;
   overflow-y: auto;
   border-radius: 18px;
+  font-family: inherit;
 }
 
 /* Evitar sobreposição entre o sino flutuante (top:1rem; right:1.25rem) e "Atualizar" na Moderação */
@@ -4652,4 +4601,266 @@ textarea.chat-win-input {
   gap: 0.5rem;
   font-size: 0.72rem;
   color: var(--text-muted);
+}
+/* ==========================================================================
+   V2.5 · EXTRAS DE ESTUDO (MATERIAIS ★/✓/👍 + CHAT RESPOSTAS & REAÇÕES)
+   ========================================================================== */
+
+/* Materiais: estrela de favorito, botão Visto e botão Útil 👍 */
+.mat-row {
+  position: relative;
+}
+
+.mat-row.is-seen .sim-row-title {
+  color: var(--text-secondary);
+}
+
+.mat-row-lead {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.mat-seen-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.mat-seen-btn:hover {
+  border-color: var(--success-fill);
+  color: var(--success);
+}
+
+.mat-seen-btn.is-seen {
+  background: var(--success-soft);
+  border-color: color-mix(in srgb, var(--success-fill) 55%, transparent);
+  color: var(--success);
+}
+
+.mat-vote-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 32px;
+  padding: 0 0.52rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.mat-vote-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.mat-vote-btn.is-voted {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  color: var(--accent-text);
+}
+
+.mat-seen-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.04rem 0.42rem;
+  border-radius: 999px;
+  background: var(--success-soft);
+  color: var(--success);
+  font-size: 0.67rem;
+  font-weight: 700;
+}
+
+/* Chat: botões discretos de Responder (↩) e Reagir (☺) no cabeçalho da bolha */
+.chat-bubble-actions {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.12rem;
+}
+
+.chat-action-btn {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  padding: 0.08rem 0.24rem;
+  border-radius: 5px;
+  cursor: pointer;
+  opacity: 0.65;
+  line-height: 1.1;
+  transition: opacity 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+}
+
+.chat-action-btn:hover {
+  opacity: 1;
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+
+.chat-action-btn.is-danger:hover {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+/* Bloco de citação (Reply) dentro da bolha do Chat */
+.chat-reply-quote {
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+  padding: 0.3rem 0.5rem;
+  margin-bottom: 0.12rem;
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bg-surface-alt) 85%, transparent);
+  font-size: 0.72rem;
+  line-height: 1.3;
+  cursor: pointer;
+  text-align: left;
+}
+
+.chat-reply-quote:hover {
+  background: var(--bg-hover);
+}
+
+.chat-reply-quote strong {
+  color: var(--accent-text);
+  font-size: 0.7rem;
+}
+
+.chat-reply-quote span {
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* Barra "A responder a..." acima do composer */
+.chat-replying-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.38rem 0.65rem;
+  border-top: 1px solid var(--border-color);
+  border-left: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 45%, var(--bg-surface));
+  font-size: 0.74rem;
+  flex-shrink: 0;
+}
+
+.chat-replying-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.chat-replying-copy strong {
+  color: var(--accent-text);
+  font-size: 0.71rem;
+}
+
+.chat-replying-copy span {
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Reações (emojis) sob a bolha + barra inline de seleção */
+.chat-reactions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.24rem;
+}
+
+.chat-react-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  padding: 0.08rem 0.42rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--bg-page);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 650;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 0.14s ease, background-color 0.14s ease, transform 0.12s ease;
+}
+
+.chat-react-pill:hover {
+  border-color: var(--border-strong);
+  transform: scale(1.04);
+}
+
+.chat-react-pill.is-mine {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.chat-react-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.18rem;
+  margin-top: 0.22rem;
+  padding: 0.16rem 0.3rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--bg-surface-alt);
+  box-shadow: var(--shadow-sm);
+  width: fit-content;
+}
+
+.chat-react-opt {
+  border: 0;
+  background: transparent;
+  font-size: 0.92rem;
+  line-height: 1;
+  padding: 0.2rem 0.26rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.12s ease;
+}
+
+.chat-react-opt:hover {
+  transform: scale(1.2);
+  background: var(--bg-hover);
+}
+
+.chat-msg.is-jump-highlight .chat-bubble {
+  animation: row-jump-glow 2s ease-out;
+}
+
+@media (max-width: 600px) {
+  .mat-row-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
 }

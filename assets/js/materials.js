@@ -13,16 +13,12 @@
   const SELECT_LEGACY = 'id, course_id, section, grupo, titulo, filename, file_ext, mime_type, size_bytes, storage_path, uploaded_by, created_at';
 
   let supportsAuthorColumn = true;
+  let supportsVotesTable = true;
 
-  function escapeHtml(value) {
-    if (value === null || value === undefined) return '';
-    return String(value)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
+  const U = window.PortalUtils || {};
+  const escapeHtml = U.escapeHtml || function (v) { return String(v == null ? '' : v); };
+  const safeGet = U.safeGet || function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const safeSet = U.safeSet || function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
 
   function getExt(filename) {
     const m = String(filename || '').toLowerCase().match(/\.([a-z0-9]+)$/);
@@ -59,18 +55,7 @@
     return `${(bytes / (1024 * 1024)).toFixed(2).replace('.', ',')} MB`;
   }
 
-  function formatDatePt(isoStr) {
-    if (!isoStr) return '';
-    try {
-      return new Date(isoStr).toLocaleDateString('pt-PT', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-      });
-    } catch (e) {
-      return '';
-    }
-  }
+  const formatDatePt = U.formatDatePt;
 
   function getExtBadgeInfo(ext) {
     const e = String(ext || '').toLowerCase();
@@ -87,6 +72,50 @@
     if (ext === 'ppt') return 'application/vnd.ms-powerpoint';
     if (ext === 'html' || ext === 'htm') return 'text/html';
     return 'application/octet-stream';
+  }
+
+  async function fetchMaterialVotes() {
+    if (!window.PortalDB || !supportsVotesTable) return [];
+    const { data, error } = await window.PortalDB.client
+      .from('material_votes')
+      .select('material_id, user_id');
+    if (error) {
+      if (/material_votes|does not exist|schema cache/i.test(error.message || '')) {
+        supportsVotesTable = false;
+        return [];
+      }
+      console.warn('Aviso ao carregar votos de materiais:', error.message);
+      return [];
+    }
+    return Array.isArray(data) ? data : [];
+  }
+
+  async function toggleMaterialVote(materialId, userId, currentlyVoted) {
+    if (!window.PortalDB || !userId || !materialId) return false;
+    if (!supportsVotesTable) {
+      throw new Error('Executa "supabase/sql/fase6_extras_v25.sql" no Supabase para ativar o botão Útil 👍.');
+    }
+    const client = window.PortalDB.client;
+    if (currentlyVoted) {
+      const { error } = await client
+        .from('material_votes')
+        .delete()
+        .eq('material_id', materialId)
+        .eq('user_id', userId);
+      if (error) throw error;
+      return false;
+    }
+    const { error } = await client
+      .from('material_votes')
+      .upsert({ material_id: materialId, user_id: userId }, { onConflict: 'material_id,user_id', ignoreDuplicates: true });
+    if (error) {
+      if (/material_votes|does not exist|schema cache/i.test(error.message || '')) {
+        supportsVotesTable = false;
+        throw new Error('Executa "supabase/sql/fase6_extras_v25.sql" no Supabase para ativar o botão Útil 👍.');
+      }
+      throw error;
+    }
+    return true;
   }
 
   async function fetchAllMaterials() {
@@ -263,6 +292,8 @@
     const localState = {
       search: '',
       orderDir: defaultDir,
+      onlyFavs: false,
+      onlyUnseen: false,
       queue: [], // { file, titulo, ext }
       batchGrupo: '',
       uploading: false,
@@ -270,6 +301,17 @@
       progressTotal: 0,
       error: '',
     };
+
+    const favSet = ctx.matFavorites instanceof Set ? ctx.matFavorites : new Set();
+    const seenSet = ctx.matSeen instanceof Set ? ctx.matSeen : new Set();
+    const votesList = Array.isArray(ctx.materialVotes) ? ctx.materialVotes : [];
+    const votesByMat = new Map();
+    const myVotes = new Set();
+    for (let vi = 0; vi < votesList.length; vi++) {
+      const v = votesList[vi];
+      votesByMat.set(v.material_id, (votesByMat.get(v.material_id) || 0) + 1);
+      if (ctx.userId && v.user_id === ctx.userId) myVotes.add(v.material_id);
+    }
 
     function getExistingGroups() {
       const set = new Set();
@@ -392,6 +434,8 @@
 
       const q = localState.search.trim().toLowerCase();
       const filtered = ctx.items.filter(function (item) {
+        if (localState.onlyFavs && !favSet.has(String(item.id))) return false;
+        if (localState.onlyUnseen && seenSet.has(String(item.id))) return false;
         if (!q) return true;
         return `${item.titulo} ${item.filename} ${item.grupo} ${item.file_ext} ${item.author_name || ''}`.toLowerCase().includes(q);
       });
@@ -462,21 +506,31 @@
                   const openUrl = `material.html?id=${encodeURIComponent(it.id)}`;
                   const isOwner = Boolean(ctx.userId && it.uploaded_by && it.uploaded_by === ctx.userId);
                   const canManage = Boolean(ctx.isAdmin || isOwner);
+                  const isFav = favSet.has(String(it.id));
+                  const isSeen = seenSet.has(String(it.id));
+                  const voteCount = votesByMat.get(it.id) || 0;
+                  const isVoted = myVotes.has(it.id);
                   return `
-                    <article class="mat-row" draggable="true" data-item-id="${escapeHtml(it.id)}" data-ref-type="${escapeHtml(ctx.section)}" data-ref-course="${escapeHtml(ctx.course.id)}" data-ref-sigla="${escapeHtml(ctx.course.sigla)}" data-ref-section="${escapeHtml(ctx.section)}" data-ref-title="${escapeHtml(it.titulo)}" title="Podes arrastar este ficheiro para o Chat">
-                      <div class="mat-row-main">
-                        <div class="sim-row-header">
-                          <span class="badge ${badge.cls}">${escapeHtml(badge.label)}</span>
-                          <h3 class="sim-row-title">${escapeHtml(it.titulo)}</h3>
-                        </div>
-                        <div class="sim-meta">
-                          <span>${escapeHtml(formatBytes(it.size_bytes))}</span>
-                          <span>${escapeHtml(formatDatePt(it.created_at))}</span>
-                          ${it.author_name ? `<span>por ${escapeHtml(it.author_name)}</span>` : ''}
+                    <article class="mat-row ${isSeen ? 'is-seen' : ''}" draggable="true" data-item-id="${escapeHtml(it.id)}" data-ref-type="${escapeHtml(ctx.section)}" data-ref-course="${escapeHtml(ctx.course.id)}" data-ref-sigla="${escapeHtml(ctx.course.sigla)}" data-ref-section="${escapeHtml(ctx.section)}" data-ref-title="${escapeHtml(it.titulo)}" title="Podes arrastar este ficheiro para o Chat">
+                      <div class="mat-row-lead">
+                        <button type="button" class="star-btn ${isFav ? 'is-fav' : ''}" data-mat-fav="${escapeHtml(it.id)}" aria-label="${isFav ? 'Remover dos fixados' : 'Fixar material'}" title="${isFav ? 'Remover dos fixados' : 'Fixar material'}">${isFav ? '★' : '☆'}</button>
+                        <div class="mat-row-main">
+                          <div class="sim-row-header">
+                            <span class="badge ${badge.cls}">${escapeHtml(badge.label)}</span>
+                            <h3 class="sim-row-title">${escapeHtml(it.titulo)}</h3>
+                          </div>
+                          <div class="sim-meta">
+                            <span>${escapeHtml(formatBytes(it.size_bytes))}</span>
+                            <span>${escapeHtml(formatDatePt(it.created_at))}</span>
+                            ${it.author_name ? `<span>por ${escapeHtml(it.author_name)}</span>` : ''}
+                            ${isSeen ? '<span class="mat-seen-tag">✓ Visto</span>' : ''}
+                          </div>
                         </div>
                       </div>
                       <div class="mat-row-actions">
-                        <a class="btn btn-primary btn-sm" href="${escapeHtml(openUrl)}"${window.PortalPWA && window.PortalPWA.isStandalone() ? '' : ' target="_blank" rel="noopener"'}>Abrir</a>
+                        <a class="btn btn-primary btn-sm" data-mat-open="${escapeHtml(it.id)}" href="${escapeHtml(openUrl)}"${window.PortalPWA && window.PortalPWA.isStandalone() ? '' : ' target="_blank" rel="noopener"'}>Abrir</a>
+                        <button type="button" class="mat-seen-btn ${isSeen ? 'is-seen' : ''}" data-mat-seen="${escapeHtml(it.id)}" aria-pressed="${isSeen ? 'true' : 'false'}" title="${isSeen ? 'Marcar como por ver' : 'Marcar como visto'}" aria-label="Marcar como visto">✓</button>
+                        ${supportsVotesTable ? `<button type="button" class="mat-vote-btn ${isVoted ? 'is-voted' : ''}" data-mat-vote="${escapeHtml(it.id)}" aria-pressed="${isVoted ? 'true' : 'false'}" title="${isVoted ? 'Remover voto Útil' : 'Marcar como Útil'}">👍 <span>${voteCount}</span></button>` : ''}
                         <button type="button" class="icon-btn row-chat-btn" data-mat-chat="${escapeHtml(it.id)}" title="Enviar no Chat" aria-label="Enviar no Chat">
                           <svg class="icon" aria-hidden="true"><use href="#i-chat"></use></svg>
                         </button>
@@ -582,6 +636,8 @@
                   <svg class="icon" aria-hidden="true"><use href="#i-sort-dir"></use></svg>
                   <span id="mat-order-label">${localState.orderDir === 'desc' ? 'Mais recente' : 'Mais antigo'}</span>
                 </button>
+                <button id="mat-favs-toggle" type="button" class="btn btn-toggle ${localState.onlyFavs ? 'active' : ''}" aria-pressed="${localState.onlyFavs ? 'true' : 'false'}">★ Fixados</button>
+                <button id="mat-unseen-toggle" type="button" class="btn btn-toggle ${localState.onlyUnseen ? 'active' : ''}" aria-pressed="${localState.onlyUnseen ? 'true' : 'false'}">Por ver</button>
               </div>
             </div>
           ` : ''}
@@ -611,9 +667,88 @@
         });
       }
 
+      const matFavsBtn = container.querySelector('#mat-favs-toggle');
+      if (matFavsBtn) {
+        matFavsBtn.addEventListener('click', function () {
+          localState.onlyFavs = !localState.onlyFavs;
+          matFavsBtn.classList.toggle('active', localState.onlyFavs);
+          matFavsBtn.setAttribute('aria-pressed', localState.onlyFavs ? 'true' : 'false');
+          renderListOnly();
+        });
+      }
+
+      const matUnseenBtn = container.querySelector('#mat-unseen-toggle');
+      if (matUnseenBtn) {
+        matUnseenBtn.addEventListener('click', function () {
+          localState.onlyUnseen = !localState.onlyUnseen;
+          matUnseenBtn.classList.toggle('active', localState.onlyUnseen);
+          matUnseenBtn.setAttribute('aria-pressed', localState.onlyUnseen ? 'true' : 'false');
+          renderListOnly();
+        });
+      }
+
       const listHost = container.querySelector('#mat-list-host');
       if (listHost) {
         listHost.addEventListener('click', async function (e) {
+          const openLink = e.target.closest('[data-mat-open]');
+          if (openLink) {
+            const id = openLink.getAttribute('data-mat-open');
+            if (id && !seenSet.has(id)) {
+              seenSet.add(id);
+              if (typeof ctx.onToggleSeen === 'function') ctx.onToggleSeen(id, true);
+              renderListOnly();
+            }
+            return;
+          }
+
+          const favBtn = e.target.closest('[data-mat-fav]');
+          if (favBtn) {
+            e.preventDefault();
+            const id = favBtn.getAttribute('data-mat-fav');
+            const next = !favSet.has(id);
+            if (next) favSet.add(id);
+            else favSet.delete(id);
+            if (typeof ctx.onToggleFav === 'function') ctx.onToggleFav(id, next);
+            renderListOnly();
+            return;
+          }
+
+          const seenBtn = e.target.closest('[data-mat-seen]');
+          if (seenBtn) {
+            e.preventDefault();
+            const id = seenBtn.getAttribute('data-mat-seen');
+            const next = !seenSet.has(id);
+            if (next) seenSet.add(id);
+            else seenSet.delete(id);
+            if (typeof ctx.onToggleSeen === 'function') ctx.onToggleSeen(id, next);
+            renderListOnly();
+            return;
+          }
+
+          const voteBtn = e.target.closest('[data-mat-vote]');
+          if (voteBtn && ctx.userId) {
+            e.preventDefault();
+            const id = voteBtn.getAttribute('data-mat-vote');
+            const wasVoted = myVotes.has(id);
+            voteBtn.disabled = true;
+            try {
+              const nowVoted = await toggleMaterialVote(id, ctx.userId, wasVoted);
+              if (nowVoted) {
+                myVotes.add(id);
+                votesByMat.set(id, (votesByMat.get(id) || 0) + 1);
+              } else {
+                myVotes.delete(id);
+                votesByMat.set(id, Math.max(0, (votesByMat.get(id) || 1) - 1));
+              }
+              if (typeof ctx.onVoteChange === 'function') ctx.onVoteChange(id, nowVoted);
+              renderListOnly();
+            } catch (err) {
+              if (ctx.showToast) ctx.showToast(err.message || 'Erro ao registar voto.');
+              renderListOnly();
+            }
+            return;
+          }
+
           const chatBtn = e.target.closest('[data-mat-chat]');
           if (chatBtn) {
             const id = chatBtn.getAttribute('data-mat-chat');
@@ -764,6 +899,8 @@
   window.PortalMaterials = {
     BUCKET,
     fetchAllMaterials,
+    fetchMaterialVotes,
+    toggleMaterialVote,
     uploadSingleMaterial,
     updateMaterialMeta,
     deleteMaterial,

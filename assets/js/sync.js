@@ -6,27 +6,13 @@
   const FAVORITES_KEY = 'portal_favorites';
   const LAST_OPENED_KEY = 'portal_last_opened';
   const PREFS_KEY = 'portal_prefs';
+  const OFFLINE_QUEUE_KEY = 'portal_offline_sync_queue';
   let supportsPrefsColumn = true;
 
-  function safeGet(key) {
-    try {
-      return localStorage.getItem(key);
-    } catch (e) {
-      return null;
-    }
-  }
-
-  function safeSet(key, val) {
-    try {
-      localStorage.setItem(key, val);
-    } catch (e) {}
-  }
-
-  function safeRemove(key) {
-    try {
-      localStorage.removeItem(key);
-    } catch (e) {}
-  }
+  const U = window.PortalUtils || {};
+  const safeGet = U.safeGet || function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const safeSet = U.safeSet || function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
+  const safeRemove = U.safeRemove || function (k) { try { localStorage.removeItem(k); } catch (e) {} };
 
   function parseTempoSeg(raw) {
     if (typeof raw.tempoSeg === 'number' && isFinite(raw.tempoSeg)) {
@@ -417,8 +403,90 @@
     });
   }
 
+  function readOfflineQueue() {
+    try {
+      const raw = safeGet(OFFLINE_QUEUE_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function writeOfflineQueue(arr) {
+    if (!arr || arr.length === 0) safeRemove(OFFLINE_QUEUE_KEY);
+    else safeSet(OFFLINE_QUEUE_KEY, JSON.stringify(arr));
+  }
+
+  function queueOfflineSync(userId, sim, allowDeletes) {
+    if (!userId || !sim || !sim.id || !sim.storageKey) return 0;
+    const q = readOfflineQueue().filter(function (it) {
+      return !(it.userId === userId && it.simId === sim.id);
+    });
+    q.push({
+      userId,
+      simId: sim.id,
+      courseId: sim.courseId || 'geral',
+      teste: sim.teste || 'Geral',
+      storageKey: sim.storageKey,
+      numPerguntas: typeof sim.numPerguntas === 'number' ? sim.numPerguntas : 0,
+      allowDeletes: Boolean(allowDeletes),
+      queuedAt: Date.now(),
+    });
+    writeOfflineQueue(q);
+    return q.length;
+  }
+
+  function getOfflineQueueCount(userId) {
+    const q = readOfflineQueue();
+    if (!userId) return q.length;
+    return q.filter(function (it) { return it.userId === userId; }).length;
+  }
+
+  async function flushOfflineQueue(userId, simulators) {
+    if (!window.PortalDB || !userId || navigator.onLine === false) {
+      return { flushed: 0, remaining: getOfflineQueueCount(userId) };
+    }
+    const q = readOfflineQueue();
+    if (q.length === 0) return { flushed: 0, remaining: 0 };
+
+    const simMap = new Map();
+    if (Array.isArray(simulators)) {
+      for (let i = 0; i < simulators.length; i++) {
+        if (simulators[i] && simulators[i].id) simMap.set(simulators[i].id, simulators[i]);
+      }
+    }
+
+    const keep = [];
+    let flushed = 0;
+    for (let i = 0; i < q.length; i++) {
+      const item = q[i];
+      if (item.userId !== userId) {
+        keep.push(item);
+        continue;
+      }
+      const simObj = simMap.get(item.simId) || {
+        id: item.simId,
+        courseId: item.courseId,
+        teste: item.teste,
+        storageKey: item.storageKey,
+        numPerguntas: item.numPerguntas,
+      };
+      try {
+        await pushSimulatorAttempts(userId, simObj, item.allowDeletes);
+        flushed += 1;
+      } catch (e) {
+        keep.push(item);
+      }
+    }
+
+    writeOfflineQueue(keep);
+    return { flushed, remaining: keep.filter(function (it) { return it.userId === userId; }).length };
+  }
+
   window.PortalSync = {
     OWNER_UID_KEY,
+    OFFLINE_QUEUE_KEY,
     normalizeAttempt,
     makeFingerprint,
     readLocalAttempts,
@@ -427,6 +495,9 @@
     pushAllLocalAttempts,
     syncUserStateToCloud,
     hydrateSessionData,
+    queueOfflineSync,
+    getOfflineQueueCount,
+    flushOfflineQueue,
     resizeImageToDataUrl,
   };
 })();

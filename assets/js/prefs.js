@@ -51,13 +51,9 @@
 
   let activeTab = 'appearance'; // 'appearance' | 'study' | 'system'
 
-  function safeGet(k) {
-    try { return localStorage.getItem(k); } catch (e) { return null; }
-  }
-
-  function safeSet(k, v) {
-    try { localStorage.setItem(k, v); } catch (e) {}
-  }
+  const U = window.PortalUtils || {};
+  const safeGet = U.safeGet || function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const safeSet = U.safeSet || function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
 
   function getThemeMeta(id) {
     return THEMES.find(function (t) { return t.id === id; }) || THEMES[0];
@@ -209,15 +205,7 @@
     return updatePrefs({ theme: nextTheme }, onApplied);
   }
 
-  function escapeHtml(value) {
-    if (value === null || value === undefined) return '';
-    return String(value)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
+  const escapeHtml = U.escapeHtml || function (v) { return String(v == null ? '' : v); };
 
   function buildSeg(label, key, value, options) {
     return `

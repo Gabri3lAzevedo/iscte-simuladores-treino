@@ -143,15 +143,7 @@
     return makeSlug(clean).replace(/-/g, '_') || 'geral';
   }
 
-  function escapeHtml(value) {
-    if (value === null || value === undefined) return '';
-    return String(value)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
+  const escapeHtml = (window.PortalUtils && window.PortalUtils.escapeHtml) || function (v) { return String(v == null ? '' : v); };
 
   function mountPublisher(container, ctx) {
     // ctx: { courses, simulators, defaultAuthor, isAdmin, userId, mode ('admin'|'inline'), lockedUc, lockedSection ('testes'|'exame'), onPublished, showToast }

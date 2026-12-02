@@ -227,6 +227,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="assets/js/utils.js"></script>
   <script src="assets/js/supabase-client.js"></script>
   <script src="assets/js/sync.js"></script>
   <script>
@@ -310,13 +311,21 @@
         let simulators = [];
 
         try {
-          [profile, simulators] = await Promise.all([
-            window.PortalDB.getMyProfile(userId),
-            loadCatalog(),
-          ]);
+          simulators = await loadCatalog();
         } catch (e) {
-          showError('Erro ao carregar perfil ou catálogo: ' + e.message);
+          showError('Sem ligação e sem catálogo em cache para este simulador.');
           return;
+        }
+        try {
+          profile = await window.PortalDB.getMyProfile(userId);
+          if (profile) {
+            try { localStorage.setItem('portal_cached_profile', JSON.stringify(profile)); } catch (e) {}
+          }
+        } catch (e) {
+          try {
+            const rawProf = localStorage.getItem('portal_cached_profile');
+            if (rawProf) profile = JSON.parse(rawProf);
+          } catch (err) {}
         }
 
         const sim = simulators.find(function (s) { return s.id === simId; });
@@ -342,29 +351,25 @@
         els.simName.textContent = `${sim.courseSigla} · ${title}`;
 
         if (profile) {
-          const safeBg = /^#[0-9a-f]{6}$/i.test(String(profile.avatar_bg || '').trim()) ? String(profile.avatar_bg).trim() : '#2563eb';
-          const safeImg = /^data:image\/(jpeg|jpg|png|webp|gif);base64,[a-z0-9+/=]+$/i.test(String(profile.avatar_img || '').trim()) ? String(profile.avatar_img).trim() : null;
           els.userChip.classList.remove('hidden');
           els.userName.textContent = profile.display_name;
-          els.userAvatar.style.backgroundColor = safeBg;
-          if (safeImg) {
-            els.userAvatar.style.border = '2px solid ' + safeBg;
-            const img = document.createElement('img');
-            img.src = safeImg;
-            img.alt = profile.display_name;
-            els.userAvatar.appendChild(img);
-          } else {
-            els.userAvatar.textContent = profile.avatar_emoji || '🎓';
+          if (window.PortalUtils && typeof window.PortalUtils.renderAvatarInto === 'function') {
+            window.PortalUtils.renderAvatarInto(els.userAvatar, profile);
           }
         }
 
-        // Hidratar progresso do utilizador antes de carregar o iframe
-        setSyncStatus('A sincronizar...', 'syncing');
-        try {
-          await window.PortalSync.hydrateSessionData(userId, simulators);
-          setSyncStatus('Sincronizado ✓', 'ok');
-        } catch (e) {
-          setSyncStatus('Offline (local)', 'warn');
+        // Hidratar progresso do utilizador antes de carregar o iframe (com suporte offline real)
+        if (navigator.onLine === false) {
+          setSyncStatus('Offline (guarda local)', 'syncing');
+        } else {
+          setSyncStatus('A sincronizar...', 'syncing');
+          try {
+            await window.PortalSync.flushOfflineQueue(userId, simulators);
+            await window.PortalSync.hydrateSessionData(userId, simulators);
+            setSyncStatus('Sincronizado ✓', 'ok');
+          } catch (e) {
+            setSyncStatus('Offline (guarda local)', 'syncing');
+          }
         }
 
         let lastSnapshot = localStorage.getItem(sim.storageKey) || '';
@@ -374,15 +379,37 @@
           const current = localStorage.getItem(sim.storageKey) || '';
           if (current === lastSnapshot) return;
           lastSnapshot = current;
+          if (navigator.onLine === false) {
+            window.PortalSync.queueOfflineSync(userId, sim, true);
+            setSyncStatus('Guardado offline ✈', 'syncing');
+            return;
+          }
           setSyncStatus('A guardar...', 'syncing');
           try {
             await window.PortalSync.pushSimulatorAttempts(userId, sim, true);
             setSyncStatus('Guardado na nuvem ✓', 'ok');
           } catch (e) {
-            console.error('Erro ao sincronizar tentativa:', e);
-            setSyncStatus('Erro ao guardar', 'err');
+            console.warn('Sem rede ao sincronizar — colocado na fila offline:', e && e.message ? e.message : e);
+            window.PortalSync.queueOfflineSync(userId, sim, true);
+            setSyncStatus('Guardado offline ✈', 'syncing');
           }
         }
+
+        window.addEventListener('online', async function () {
+          const pending = window.PortalSync.getOfflineQueueCount(userId);
+          if (pending <= 0) {
+            setSyncStatus('Sincronizado ✓', 'ok');
+            return;
+          }
+          setSyncStatus('A sincronizar fila...', 'syncing');
+          const res = await window.PortalSync.flushOfflineQueue(userId, simulators);
+          if (res.remaining === 0) setSyncStatus('Sincronizado na nuvem ✓', 'ok');
+          else setSyncStatus('Guardado offline ✈', 'syncing');
+        });
+
+        window.addEventListener('offline', function () {
+          setSyncStatus('Offline (guarda local)', 'syncing');
+        });
 
         function scheduleSync() {
           if (syncTimer) clearTimeout(syncTimer);

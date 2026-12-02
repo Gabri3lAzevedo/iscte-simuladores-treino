@@ -1,20 +1,37 @@
-/* LTDIA Hub Service Worker (v2.1 · Network-First PWA Shell) */
+/* LTDIA Hub Service Worker (v2.5 · Real Offline Mode + Stale-While-Revalidate Simuladores) */
 'use strict';
 
-const CACHE_NAME = 'ltdia-hub-v2.4';
+const CACHE_NAME = 'ltdia-hub-v2.5';
 const CORE_SHELL = [
   './',
   './index.html',
+  './simulador.html',
+  './material.html',
   './manifest.webmanifest',
+  './assets/css/style.css',
+  './assets/js/pwa.js',
+  './assets/js/utils.js',
+  './assets/js/prefs.js',
+  './assets/js/supabase-client.js',
+  './assets/js/sync.js',
+  './assets/js/publisher.js',
+  './assets/js/materials.js',
+  './assets/js/podium.js',
+  './assets/js/community.js',
+  './assets/js/app.js',
+  './assets/js/version.js',
   './assets/img/favicon.svg',
   './assets/img/icon-192.png',
   './assets/img/icon-512.png',
+  './data/courses.json',
 ];
 
 self.addEventListener('install', function (event) {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(function (cache) { return cache.addAll(CORE_SHELL); })
+      .then(function (cache) {
+        return Promise.allSettled(CORE_SHELL.map(function (u) { return cache.add(u); }));
+      })
       .catch(function () {})
       .then(function () { return self.skipWaiting(); })
   );
@@ -48,7 +65,38 @@ self.addEventListener('fetch', function (event) {
   // Nunca intercetar chamadas cross-origin (Supabase Auth/DB/Storage/Realtime, CDNs, Office/Google Viewers)
   if (url.origin !== self.location.origin) return;
 
-  // Estratégia Network-First: garante atualizações imediatas após pub-sim e fallback offline
+  // 1. Simuladores HTML: Stale-While-Revalidate (arranque instantâneo e 100% funcional offline no comboio)
+  if (url.pathname.includes('/simuladores/') && url.pathname.endsWith('.html')) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then(function (cache) {
+        return cache.match(req).then(function (cached) {
+          const netPromise = fetch(req)
+            .then(function (res) {
+              if (res && res.status === 200 && res.type === 'basic') {
+                cache.put(req, res.clone()).catch(function () {});
+              }
+              return res;
+            })
+            .catch(function () { return null; });
+
+          if (cached) {
+            event.waitUntil(netPromise);
+            return cached;
+          }
+          return netPromise.then(function (res) {
+            return res || new Response('Este simulador ainda não foi aberto com internet para ficar em cache offline.', {
+              status: 503,
+              statusText: 'Offline',
+              headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+            });
+          });
+        });
+      })
+    );
+    return;
+  }
+
+  // 2. Shell, JSONs e restantes recursos: Network-First com fallback offline (ignoreSearch para ?id=... e ?v=...)
   event.respondWith(
     fetch(req)
       .then(function (res) {
@@ -63,13 +111,22 @@ self.addEventListener('fetch', function (event) {
       .catch(function () {
         return caches.match(req).then(function (cached) {
           if (cached) return cached;
-          if (req.mode === 'navigate') {
-            return caches.match('./index.html');
-          }
-          return new Response('Sem ligação à internet.', {
-            status: 503,
-            statusText: 'Offline',
-            headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+          return caches.match(req, { ignoreSearch: true }).then(function (fuzzy) {
+            if (fuzzy) return fuzzy;
+            if (req.mode === 'navigate') {
+              if (url.pathname.endsWith('/simulador.html')) {
+                return caches.match('./simulador.html', { ignoreSearch: true });
+              }
+              if (url.pathname.endsWith('/material.html')) {
+                return caches.match('./material.html', { ignoreSearch: true });
+              }
+              return caches.match('./index.html');
+            }
+            return new Response('Sem ligação à internet.', {
+              status: 503,
+              statusText: 'Offline',
+              headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+            });
           });
         });
       })

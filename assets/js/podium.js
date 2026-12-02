@@ -8,57 +8,11 @@
     idea: 3,
   };
 
-  function escapeHtml(value) {
-    if (value === null || value === undefined) return '';
-    return String(value)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
-
-  function normName(raw) {
-    return String(raw || '')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .trim()
-      .replace(/\s+/g, ' ');
-  }
-
-  function formatDatePt(isoStr) {
-    if (!isoStr) return '';
-    try {
-      return new Date(isoStr).toLocaleDateString('pt-PT', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-      });
-    } catch (e) {
-      return '';
-    }
-  }
-
-  function safeHexColor(val) {
-    return /^#[0-9a-f]{6}$/i.test(String(val || '').trim()) ? String(val).trim() : '#2563eb';
-  }
-
-  function safeAvatarImg(val) {
-    const s = String(val || '').trim();
-    return /^data:image\/(jpeg|jpg|png|webp|gif);base64,[a-z0-9+/=]+$/i.test(s) ? s : null;
-  }
-
-  function buildAvatarHtml(profileLike, sizeClass) {
-    const bg = safeHexColor(profileLike && profileLike.avatar_bg);
-    const imgSrc = safeAvatarImg(profileLike && profileLike.avatar_img);
-    const baseCls = sizeClass ? `profile-avatar-box ${sizeClass}` : 'profile-avatar-box';
-    const cls = imgSrc ? `${baseCls} has-photo` : baseCls;
-    if (imgSrc) {
-      return `<div class="${cls}" style="--avatar-ring:${bg};background-color:${bg};border-color:${bg};"><img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(profileLike.display_name || 'Avatar')}"></div>`;
-    }
-    return `<div class="${cls}" style="--avatar-ring:${bg};background-color:${bg};">${escapeHtml((profileLike && profileLike.avatar_emoji) || '🎓')}</div>`;
-  }
+  const U = window.PortalUtils || {};
+  const escapeHtml = U.escapeHtml;
+  const normName = U.normName;
+  const formatDatePt = U.formatDatePt;
+  const buildAvatarHtml = U.buildAvatarHtml;
 
   async function fetchFeatureIdeas() {
     if (!window.PortalDB) return [];
