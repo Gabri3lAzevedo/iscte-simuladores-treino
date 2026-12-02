@@ -160,6 +160,7 @@
     root.setAttribute('data-motion', p.reduceMotion ? 'reduced' : 'normal');
 
     safeSet(DARK_KEY, themeMeta.isDark ? 'true' : 'false');
+    if (window.PortalPWA) window.PortalPWA.syncThemeColor(themeMeta.id);
     return p;
   }
 
@@ -377,6 +378,22 @@
         ` : ''}
 
         <div class="prefs-section">
+          <h4 class="prefs-title">Aplicação (Telemóvel / PC)</h4>
+          ${window.PortalPWA && window.PortalPWA.isStandalone() ? `
+            <p class="field-hint">✓ A correr como aplicação instalada no dispositivo.</p>
+          ` : window.PortalPWA && window.PortalPWA.canInstall() ? `
+            <p class="field-hint">Instala o LTDIA Hub no ecrã inicial para abrir em ecrã inteiro, sem barra do browser.</p>
+            <div class="prefs-actions-row">
+              <button type="button" id="pref-install-app-btn" class="btn btn-primary btn-sm">⬇ Instalar LTDIA Hub</button>
+            </div>
+          ` : window.PortalPWA && window.PortalPWA.isIOS() ? `
+            <p class="field-hint">No iPhone/iPad (Safari), toca em <strong>Partilhar</strong> e escolhe <strong>"Adicionar ao ecrã principal"</strong>.</p>
+          ` : `
+            <p class="field-hint">No menu do browser (⋮), escolhe <strong>"Instalar aplicação"</strong> / <strong>"Adicionar ao ecrã inicial"</strong> para abrir em modo app.</p>
+          `}
+        </div>
+
+        <div class="prefs-section">
           <h4 class="prefs-title">Reposição</h4>
           <div class="prefs-actions-row">
             <button type="button" id="pref-reset-btn" class="btn btn-outline btn-sm">Repor configurações padrão</button>
@@ -437,6 +454,13 @@
         if (!window.confirm('Repor todas as preferências visuais e de listas para os valores originais?')) return;
         resetPrefs(onChange);
         renderPrefsModal(container, onChange, actions);
+        return;
+      }
+
+      if (e.target.closest('#pref-install-app-btn') && window.PortalPWA) {
+        window.PortalPWA.promptInstall().then(function () {
+          renderPrefsModal(container, onChange, actions);
+        });
         return;
       }
 

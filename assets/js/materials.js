@@ -448,7 +448,10 @@
                         </div>
                       </div>
                       <div class="mat-row-actions">
-                        <a class="btn btn-primary btn-sm" href="${escapeHtml(openUrl)}" target="_blank" rel="noopener">Abrir</a>
+                        <a class="btn btn-primary btn-sm" href="${escapeHtml(openUrl)}"${window.PortalPWA && window.PortalPWA.isStandalone() ? '' : ' target="_blank" rel="noopener"'}>Abrir</a>
+                        <button type="button" class="icon-btn row-chat-btn" data-mat-chat="${escapeHtml(it.id)}" title="Enviar no Chat" aria-label="Enviar no Chat">
+                          <svg class="icon" aria-hidden="true"><use href="#i-chat"></use></svg>
+                        </button>
                         <button type="button" class="icon-btn" data-mat-download="${escapeHtml(it.id)}" title="Descarregar ${escapeHtml(it.filename)}" aria-label="Descarregar">
                           <svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg>
                         </button>
@@ -583,6 +586,24 @@
       const listHost = container.querySelector('#mat-list-host');
       if (listHost) {
         listHost.addEventListener('click', async function (e) {
+          const chatBtn = e.target.closest('[data-mat-chat]');
+          if (chatBtn) {
+            const id = chatBtn.getAttribute('data-mat-chat');
+            const found = ctx.items.find(function (x) { return x.id === id; });
+            if (found && window.PortalCommunity && typeof window.PortalCommunity.attachRefToChat === 'function') {
+              window.PortalCommunity.attachRefToChat({
+                t: ctx.section,
+                c: ctx.course.id,
+                s: ctx.course.sigla,
+                sec: ctx.section,
+                id: found.id,
+                n: found.titulo,
+              });
+              if (ctx.showToast) ctx.showToast(`Anexado ao chat: "${found.titulo}"`);
+            }
+            return;
+          }
+
           const dlBtn = e.target.closest('[data-mat-download]');
           if (dlBtn) {
             const id = dlBtn.getAttribute('data-mat-download');

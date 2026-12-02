@@ -124,6 +124,7 @@
     hubNotifBadge: document.getElementById('hub-notif-badge'),
     hubPodiumBtn: document.getElementById('hub-podium-btn'),
     hubPrefsBtn: document.getElementById('hub-prefs-btn'),
+    hubInstallBtn: document.getElementById('hub-install-btn'),
     hubAdminBtn: document.getElementById('hub-admin-btn'),
     hubUserAvatar: document.getElementById('hub-user-avatar'),
     hubUserName: document.getElementById('hub-user-name'),
@@ -165,6 +166,7 @@
     exportBtn: document.getElementById('export-btn'),
     importBtn: document.getElementById('import-btn'),
     importFileInput: document.getElementById('import-file-input'),
+    sidebarInstallBtn: document.getElementById('sidebar-install-btn'),
     sidebarPodiumBtn: document.getElementById('sidebar-podium-btn'),
     mobileNotifBtn: document.getElementById('mobile-notif-btn'),
     mobileNotifBadge: document.getElementById('mobile-notif-badge'),
@@ -474,6 +476,10 @@
   function setScreen(nextScreen) {
     state.screen = nextScreen;
     if (els.appSplash) els.appSplash.classList.add('hidden');
+    document.body.classList.toggle('screen-auth', nextScreen === 'auth');
+    document.body.classList.toggle('screen-hub', nextScreen === 'hub');
+    document.body.classList.toggle('screen-course', nextScreen === 'course');
+    document.body.classList.toggle('screen-admin', nextScreen === 'admin');
     els.authGate.classList.toggle('hidden', nextScreen !== 'auth');
     els.hubScreen.classList.toggle('hidden', nextScreen !== 'hub');
     els.appShell.classList.toggle('hidden', nextScreen !== 'course');
@@ -1210,6 +1216,9 @@
     sessionSet(SESSION_COURSE_KEY, state.activeCourseId);
     sessionSet(SESSION_SECTION_KEY, state.activeSection);
 
+    if (!state._fromPopstate) {
+      try { window.history.pushState({ ltdiaScreen: 'course', courseId: state.activeCourseId }, '', window.location.pathname); } catch (e) {}
+    }
     setScreen('course');
     renderCourseView();
   }
@@ -1457,6 +1466,7 @@
 
         <div class="sim-row-actions">
           <a class="btn btn-primary btn-sm sim-open-link" data-sim-id="${escapeHtml(sim.id)}" href="${escapeHtml(safeHref)}"${getPrefs().openSimNewTab ? ' target="_blank" rel="noopener noreferrer"' : ''}>Abrir</a>
+          <button type="button" class="icon-btn row-chat-btn" data-sim-chat-id="${escapeHtml(sim.id)}" title="Enviar no Chat" aria-label="Enviar no Chat"><svg class="icon" aria-hidden="true"><use href="#i-chat"></use></svg></button>
           ${(Boolean(state.profile && state.profile.role === 'admin') || Boolean(sim.authorId && state.user && sim.authorId === state.user.id)) ? `
             <button type="button" class="btn btn-outline btn-xs" data-sim-edit-id="${escapeHtml(sim.id)}" title="Editar título, autor ou metadados">Editar</button>
             <button type="button" class="btn btn-danger-outline btn-xs" data-sim-delete-id="${escapeHtml(sim.id)}" data-sim-delete-course="${escapeHtml(sim.courseId)}" title="Apagar simulador">Apagar</button>
@@ -1695,6 +1705,9 @@
     sessionSet(SESSION_ADMIN_RETURN_KEY, state.adminReturnScreen);
     sessionSet(SESSION_ADMIN_TAB_KEY, state.admin.tab || 'students');
     closeMobileSidebar();
+    if (!state._fromPopstate) {
+      try { window.history.pushState({ ltdiaScreen: 'admin' }, '', window.location.pathname); } catch (e) {}
+    }
     setScreen('admin');
     if (!state.admin.loaded) {
       loadAdminData();
@@ -3106,6 +3119,13 @@
     if (els.hubNotifBtn) els.hubNotifBtn.addEventListener('click', function (e) { e.stopPropagation(); if (window.PortalCommunity) window.PortalCommunity.toggleNotifPopover(); });
     if (els.hubPodiumBtn) els.hubPodiumBtn.addEventListener('click', openPodiumModal);
     if (els.hubPrefsBtn) els.hubPrefsBtn.addEventListener('click', openPrefsModal);
+    const triggerInstall = async function () {
+      if (!window.PortalPWA) return;
+      const res = await window.PortalPWA.promptInstall();
+      if (res && res.outcome === 'accepted') showToast('LTDIA Hub instalado com sucesso ✓');
+    };
+    if (els.hubInstallBtn) els.hubInstallBtn.addEventListener('click', triggerInstall);
+    if (els.sidebarInstallBtn) els.sidebarInstallBtn.addEventListener('click', function () { closeMobileSidebar(); triggerInstall(); });
     els.hubEditProfileBtn.addEventListener('click', openEditProfileModal);
     els.hubLogoutBtn.addEventListener('click', handleLogout);
     els.hubAdminBtn.addEventListener('click', function () { openAdmin('hub'); });
@@ -3203,6 +3223,26 @@
       }
 
       /* SIM_LIST_HANDLERS_V2 */
+      const chatSimBtn = e.target.closest('[data-sim-chat-id]');
+      if (chatSimBtn) {
+        e.preventDefault();
+        const simId = chatSimBtn.getAttribute('data-sim-chat-id');
+        const sim = state.simulators.find(function (s) { return s.id === simId; });
+        if (sim && window.PortalCommunity && typeof window.PortalCommunity.attachRefToChat === 'function') {
+          const isEx = isExamSim(sim);
+          const title = cleanTitle(sim.titulo);
+          window.PortalCommunity.attachRefToChat({
+            t: isEx ? 'exame' : 'testes',
+            c: sim.courseId,
+            s: sim.courseSigla,
+            sec: isEx ? 'exame' : 'testes',
+            id: sim.id,
+            n: title,
+          });
+          showToast(`Anexado ao chat: "${title}"`);
+        }
+        return;
+      }
       const editSimBtn = e.target.closest('[data-sim-edit-id]');
       if (editSimBtn) {
         e.preventDefault();
@@ -3647,6 +3687,66 @@
     }
 
     window.addEventListener('resize', syncDesktopSplitRail);
+
+    // Gesto/botão Voltar nativo no telemóvel (Android / PWA)
+    window.addEventListener('popstate', function () {
+      if (!state.user) return;
+      if (els.editMatModal && !els.editMatModal.classList.contains('hidden')) {
+        closeEditMaterialModal();
+        try { window.history.pushState({ ltdiaScreen: state.screen }, '', window.location.pathname); } catch (e) {}
+        return;
+      }
+      if (els.editSimModal && !els.editSimModal.classList.contains('hidden')) {
+        closeEditSimModal();
+        try { window.history.pushState({ ltdiaScreen: state.screen }, '', window.location.pathname); } catch (e) {}
+        return;
+      }
+      if (els.podiumModal && !els.podiumModal.classList.contains('hidden')) {
+        closePodiumModal();
+        try { window.history.pushState({ ltdiaScreen: state.screen }, '', window.location.pathname); } catch (e) {}
+        return;
+      }
+      if (els.prefsModal && !els.prefsModal.classList.contains('hidden')) {
+        closePrefsModal();
+        try { window.history.pushState({ ltdiaScreen: state.screen }, '', window.location.pathname); } catch (e) {}
+        return;
+      }
+      if (!els.editProfileModal.classList.contains('hidden')) {
+        closeEditProfileModal();
+        try { window.history.pushState({ ltdiaScreen: state.screen }, '', window.location.pathname); } catch (e) {}
+        return;
+      }
+      if (!els.studentDetailModal.classList.contains('hidden')) {
+        els.studentDetailModal.classList.add('hidden');
+        try { window.history.pushState({ ltdiaScreen: state.screen }, '', window.location.pathname); } catch (e) {}
+        return;
+      }
+      if (els.sidebar.classList.contains('open')) {
+        closeMobileSidebar();
+        try { window.history.pushState({ ltdiaScreen: state.screen }, '', window.location.pathname); } catch (e) {}
+        return;
+      }
+      if (window.PortalCommunity && typeof window.PortalCommunity.closeOverlayForBack === 'function' && window.PortalCommunity.closeOverlayForBack()) {
+        try { window.history.pushState({ ltdiaScreen: state.screen }, '', window.location.pathname); } catch (e) {}
+        return;
+      }
+      state._fromPopstate = true;
+      try {
+        if (state.screen === 'admin') {
+          if (state.adminReturnScreen === 'course' && state.activeCourseId) {
+            sessionSet(SESSION_SCREEN_KEY, 'course');
+            setScreen('course');
+            renderCourseView();
+          } else {
+            openHub();
+          }
+        } else if (state.screen === 'course') {
+          openHub();
+        }
+      } finally {
+        state._fromPopstate = false;
+      }
+    });
 
     // Fechar modais ou drawer com Escape
     document.addEventListener('keydown', function (e) {

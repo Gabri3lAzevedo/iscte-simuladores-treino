@@ -2,9 +2,14 @@
 <html lang="pt-PT">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Simulador · LTDIA Hub</title>
+  <meta name="theme-color" content="#090b13">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/img/apple-touch-icon.png">
   <script>
     (function () {
       try {
@@ -70,6 +75,9 @@
       display: flex;
       flex-direction: column;
       height: 100vh;
+      height: 100dvh;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
     }
 
     .top-bar {
@@ -398,6 +406,7 @@
             } catch (e) {
               document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
             }
+            if (window.PortalPWA) window.PortalPWA.syncThemeColor();
             window.PortalSync.syncUserStateToCloud(userId, { dark_mode: isDark });
           }
         }
@@ -452,6 +461,7 @@
       boot();
     })();
   </script>
+  <script src="assets/js/pwa.js"></script>
   <script src="assets/js/version.js"></script>
 </body>
 </html>

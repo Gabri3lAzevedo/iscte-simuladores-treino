@@ -2,7 +2,7 @@
 <html lang="pt-PT" class="dark-mode">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="description" content="LTDIA Hub · Portal académico colaborativo com PowerPoints, Resumos, Testes e Exames de Treino da Licenciatura em Tecnologias Digitais e Inteligência Artificial (ISCTE-Sintra).">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="LTDIA Hub">
@@ -10,7 +10,14 @@
   <meta property="og:description" content="Portal académico colaborativo da turma de LTDIA: PowerPoints, Resumos, Testes de Treino, Exames e Pódio de Contribuidores.">
   <meta property="og:url" content="https://gabri3lazevedo.github.io/ltdia-hub/">
   <title>LTDIA Hub · ISCTE-Sintra</title>
+  <meta name="theme-color" content="#090b13">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="LTDIA Hub">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/img/apple-touch-icon.png">
   <script>
     (function () {
       try {
@@ -44,7 +51,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="assets/css/style.css?v=17">
+  <link rel="stylesheet" href="assets/css/style.css?v=18">
 </head>
 <body>
   <!-- Ícones SVG reutilizáveis -->
@@ -203,6 +210,7 @@
         <button id="hub-prefs-btn" class="icon-btn" type="button" aria-label="Preferências de aspeto" title="Preferências (temas, cor e listas)">
           <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg>
         </button>
+        <button id="hub-install-btn" type="button" class="btn btn-outline btn-sm btn-install hidden" title="Instalar LTDIA Hub como aplicação" aria-label="Instalar aplicação"><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg><span>Instalar App</span></button>
         <button id="hub-admin-btn" type="button" class="btn btn-outline btn-sm btn-mod hidden"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg><span>Moderação</span></button>
         <div class="profile-chip">
           <div id="hub-user-avatar" class="profile-avatar-box profile-avatar-sm"></div>
@@ -308,6 +316,7 @@
             <svg class="icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
             <span class="btn-label">Repositório GitHub</span>
           </a>
+          <button id="sidebar-install-btn" type="button" class="btn btn-outline btn-sm btn-full btn-install hidden" title="Instalar LTDIA Hub como aplicação"><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg><span class="btn-label">Instalar App</span></button>
           <button id="sidebar-podium-btn" type="button" class="btn btn-outline btn-sm btn-full btn-podium" title="Pódio de Contribuidores"><svg class="icon" aria-hidden="true"><use href="#i-trophy"></use></svg><span class="btn-label">Pódio</span></button>
           <button id="nav-admin-btn" type="button" class="btn btn-outline btn-sm btn-full btn-mod hidden" title="Moderação"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg><span class="btn-label">Moderação</span></button>
         </div>
@@ -674,6 +683,7 @@
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="assets/js/pwa.js"></script>
   <script src="assets/js/prefs.js"></script>
   <script src="assets/js/supabase-client.js"></script>
   <script src="assets/js/sync.js"></script>

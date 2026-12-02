@@ -3725,3 +3725,256 @@ body.is-dragging-ref .chat-window {
   color: var(--text-secondary);
   line-height: 1.4;
 }
+/* ==========================================================================
+   V2.1 · PWA INSTALÁVEL & EXPERIÊNCIA MOBILE NATIVA
+   ========================================================================== */
+
+/* Ergonomia táctil global: zero delay de clique e toque limpo */
+button, a, summary, input, select {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Em PWA instalada (standalone), evitar pull-to-refresh acidental */
+@media (display-mode: standalone) {
+  body {
+    overscroll-behavior-y: contain;
+  }
+}
+
+/* Botão instalar app (discreto com cor de destaque) */
+.btn-install {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border-color));
+  color: var(--accent-text);
+  background: color-mix(in srgb, var(--accent-soft) 70%, var(--bg-surface));
+}
+
+.btn-install:hover:not(:disabled) {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+/* Botão rápido "Enviar no Chat" nas linhas de simuladores e materiais */
+.row-chat-btn {
+  width: 32px;
+  height: 32px;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.row-chat-btn:hover {
+  color: var(--accent-text);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* Em ecrãs touch, desativar cursor grab e seleção acidental de drag */
+@media (pointer: coarse) {
+  .sim-row[draggable="true"],
+  .mat-row[draggable="true"] {
+    cursor: default;
+  }
+  .sim-row[draggable="true"]:active,
+  .mat-row[draggable="true"]:active {
+    cursor: default;
+  }
+}
+
+/* ==================== POLIMENTO MOBILE (TELEMÓVEL & TOUCH) ==================== */
+@media (max-width: 639.98px), (max-width: 899.98px) and (pointer: coarse) {
+  /* Evitar auto-zoom irritante em iOS/Android ao tocar em inputs/selects */
+  .control-input,
+  .control-select,
+  .chat-win-input,
+  .chat-picker-search {
+    font-size: 16px;
+  }
+
+  /* Fix definitivo do Hub Topbar em Mobile: 2 linhas limpas (zero escudo MOD solto na 3.ª linha) */
+  .hub-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.55rem 0.35rem;
+    padding: calc(0.65rem + env(safe-area-inset-top, 0px)) 0.85rem 0.6rem;
+  }
+
+  .hub-topbar .brand {
+    margin-right: auto;
+    gap: 0.45rem;
+  }
+
+  .hub-topbar .brand-logo {
+    width: 30px;
+    height: 30px;
+  }
+
+  .hub-topbar .site-title {
+    font-size: 0.94rem;
+  }
+
+  .hub-topbar .hub-actions {
+    display: contents;
+  }
+
+  .hub-topbar .icon-btn,
+  .hub-topbar .btn-podium,
+  .hub-topbar .btn-mod,
+  .hub-topbar .btn-install {
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+    padding: 0;
+    border-radius: 9px;
+  }
+
+  .hub-topbar .btn-podium span,
+  .hub-topbar .btn-mod span,
+  .hub-topbar .btn-install span {
+    display: none;
+  }
+
+  .hub-topbar .profile-chip {
+    order: 10;
+    flex: 1 0 100%;
+    margin-right: 0;
+    padding: 0.38rem 0.55rem;
+    justify-content: flex-start;
+    gap: 0.45rem;
+  }
+
+  .hub-topbar .profile-chip-name {
+    display: block;
+    flex: 1;
+    max-width: none;
+    margin: 0 0.25rem 0 0.1rem;
+    font-size: 0.86rem;
+  }
+
+  .hub-topbar .profile-chip .btn {
+    min-height: 30px;
+    padding: 0.25rem 0.65rem;
+  }
+
+  /* Safe-area na barra superior mobile da Cadeira e Moderação */
+  .mobile-topbar {
+    padding-top: calc(0.55rem + env(safe-area-inset-top, 0px));
+    gap: 0.45rem;
+  }
+
+  .mobile-topbar-actions {
+    gap: 0.3rem;
+  }
+
+  .mobile-topbar .icon-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  /* Posicionamento inteligente do Chat fechado, Versão e Toast:
+     - Em Hub/Moderação (sem bottom nav): encostado ao fundo
+     - Em Página da Cadeira (body.screen-course): acima da bottom nav */
+  body:not(.screen-course) .chat-dock.is-closed {
+    right: 0.85rem;
+    bottom: calc(0.9rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  body.comm-authed:not(.screen-course) .version-badge {
+    right: 0.85rem;
+    bottom: calc(3.75rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  body.comm-authed:not(.screen-course) .toast {
+    bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  body.screen-course .chat-dock.is-closed {
+    right: 0.85rem;
+    bottom: calc(4.65rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  body.comm-authed.screen-course .version-badge {
+    right: 0.85rem;
+    bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Mini-Chat em Mobile quando ABERTO: Bottom Sheet full-width acima da bottom nav */
+  .chat-dock.is-open,
+  .chat-dock.is-expanded {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 68;
+  }
+
+  .chat-dock.is-open .chat-window,
+  .chat-dock.is-expanded .chat-window {
+    width: 100%;
+    max-width: none;
+    height: min(74dvh, 520px);
+    max-height: calc(100dvh - 3.5rem);
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+    border-radius: 18px 18px 0 0;
+    box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.45);
+  }
+
+  .chat-dock.is-open .chat-win-composer,
+  .chat-dock.is-expanded .chat-win-composer {
+    padding-bottom: calc(0.55rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Esconder botão expandir no telemóvel (já está em largura total) */
+  .chat-dock.is-open #chat-btn-expand,
+  .chat-dock.is-expanded #chat-btn-expand {
+    display: none;
+  }
+
+  /* Chat minimizado: respeita bottom nav só em screen-course */
+  body:not(.screen-course) .chat-dock.is-minimized {
+    left: 0.65rem;
+    right: 0.65rem;
+    bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  body.screen-course .chat-dock.is-minimized {
+    left: 0.65rem;
+    right: 0.65rem;
+    bottom: calc(4.2rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  body.comm-authed:not(.screen-course).chat-dock-minimized .version-badge {
+    bottom: calc(3.9rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Novidades Popover abaixo da topbar com espaço confortável */
+  .notif-popover {
+    top: calc(3.55rem + env(safe-area-inset-top, 0px));
+    left: 0.6rem;
+    right: 0.6rem;
+    width: auto;
+    max-height: 68dvh;
+  }
+
+  /* Espaço de scroll no Hub para o botão Chat não tapar a última cadeira */
+  .hub-main {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .admin-inner {
+    padding-top: calc(1rem + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Ecrãs muito estreitos (<= 420px): evita apertar ícones na topbar da cadeira */
+@media (max-width: 420px) {
+  .mobile-topbar-title {
+    display: none;
+  }
+  .hub-topbar .site-title {
+    font-size: 0.88rem;
+  }
+}

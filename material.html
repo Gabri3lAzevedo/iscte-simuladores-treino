@@ -2,9 +2,14 @@
 <html lang="pt-PT" class="dark-mode">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Material · LTDIA Hub</title>
+  <meta name="theme-color" content="#090b13">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/img/apple-touch-icon.png">
   <script>
     (function () {
       try {
@@ -61,7 +66,7 @@
       color: var(--bar-text);
     }
 
-    .shell { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+    .shell { display: flex; flex-direction: column; height: 100vh; height: 100dvh; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
 
     .top-bar {
       height: 50px;
@@ -303,9 +308,14 @@
         const signedUrl = signed.signedUrl;
 
         if (ext === 'pdf') {
+          const isMobilePdf = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
+            Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
           els.openRawBtn.href = signedUrl;
+          els.openRawBtn.textContent = isMobilePdf ? 'Abrir PDF' : 'Abrir nativo';
           els.openRawBtn.classList.remove('hidden');
-          els.frame.src = signedUrl;
+          els.frame.src = isMobilePdf
+            ? `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(signedUrl)}`
+            : signedUrl;
           els.statusBox.classList.add('hidden');
           return;
         }
@@ -326,6 +336,7 @@
       boot();
     })();
   </script>
+  <script src="assets/js/pwa.js"></script>
   <script src="assets/js/version.js"></script>
 </body>
 </html>

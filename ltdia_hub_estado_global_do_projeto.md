@@ -1,7 +1,7 @@
 # LTDIA Hub — Estado Global do Projeto & Especificação Técnica
 
-> **Versão Atual:** `v2.0`  
-> **Última Atualização:** 1 de Dezembro de 2026  
+> **Versão Atual:** `v2.1`  
+> **Última Atualização:** 2 de Dezembro de 2026  
 > **Finalidade deste documento:** Fonte única de verdade sobre a arquitetura, funcionalidades ativas, modelo de base de dados (Supabase), Edge Functions, workflows CI/CD, chaves de persistência e histórico de versões do **LTDIA Hub**.
 
 ---
@@ -26,6 +26,11 @@ O **LTDIA Hub** é um portal académico colaborativo para a Licenciatura em Tecn
 - **Indicador Visual:** Badge permanente no canto inferior direito (`index.html`, `simulador.html` e `material.html`), ajustando automaticamente a posição vertical conforme o estado do Mini-Chat.
 
 ### Histórico de Versões
+- **`v2.1` (02-Dez-2026) — PWA Instalável (Android/iOS/Desktop) & Experiência Mobile Nativa:**
+  - **Instalação Nativa PWA:** adicionados `manifest.webmanifest`, `sw.js` (Network-First sem intercetar Supabase), 4 ícones PNG (`192`, `512`, `maskable-512`, `apple-touch-icon`) e `assets/js/pwa.js` com botão `Instalar App` no Hub, Sidebar e Preferências + `<meta name="theme-color">` sincronizado com os 9 temas.
+  - **Topbar do Hub Mobile corrigido:** layout em 2 linhas limpas com o nome do perfil visível e todos os ícones (incluindo `MOD`) alinhados no topo.
+  - **Chat & Materiais Mobile:** Chat aberto como bottom-sheet full-width adaptado ao teclado virtual (`visualViewport`), botão rápido `💬` em cada PowerPoint/Resumo/Teste/Exame para anexar ao Chat com 1 toque sem Drag & Drop, e posicionamento dinâmico consoante a existência de barra inferior (`body.screen-course`).
+  - **PDFs no Chrome Android & Navegação Nativa:** `material.html` usa Google Docs Viewer em mobile + botão `Abrir PDF`, `simulador.html` usa `100dvh` + `safe-area-inset`, links abrem dentro da PWA instalada sem saltar para abas externas e o botão Back do Android navega/fecha overlays via `popstate`.
 - **`v2.0` (01-Dez-2026) — Auditoria Completa, Correção de Bugs Críticos & Limpeza Estrutural:**
   - **Fix Crítico no Chat e Novidades (`community.js`):** corrigido `ReferenceError: ptsSuffix is not defined` em `buildRefCardHtml()` ao enviar anexos no Chat e aplicado `${ptsSuffix}` (`+1`/`+N`/`+3`) nos badges das Novidades + acessibilidade de teclado (`Enter`/`Space`) nos cartões anexados.
   - **Botão `"Eliminar o meu perfil"` funcional (`prefs.js`):** adicionado listener em `#pref-delete-account-btn` na aba `"Dados e Sistema"`.

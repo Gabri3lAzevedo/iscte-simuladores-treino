@@ -232,7 +232,7 @@
         </div>
         <div class="chat-ref-bottom">
           <span class="chat-ref-title">${escapeHtml(ref.n)}</span>
-          <a class="chat-ref-launch" href="${escapeHtml(directUrl)}" ${isMat ? 'target="_blank" rel="noopener noreferrer"' : ''} title="Abrir diretamente" aria-label="Abrir diretamente">↗</a>
+          <a class="chat-ref-launch" href="${escapeHtml(directUrl)}" ${isMat && !(window.PortalPWA && window.PortalPWA.isStandalone()) ? 'target="_blank" rel="noopener noreferrer"' : ''} title="Abrir diretamente" aria-label="Abrir diretamente">↗</a>
         </div>
       </div>
     `;
@@ -663,6 +663,7 @@
     // Drag & Drop global de itens (PowerPoint, Resumo, Teste, Exame) -> Chat
     document.addEventListener('dragstart', function (e) {
       if (!state.ctx || !state.ctx.userId) return;
+      if (window.PortalPWA && window.PortalPWA.isTouchDevice()) return;
       if (e.target && e.target.closest && e.target.closest('input, textarea, select')) return;
       const row = e.target && e.target.closest ? e.target.closest('.sim-row[data-item-id], .mat-row[data-item-id]') : null;
       if (!row) return;
@@ -728,6 +729,21 @@
         state.ctx.showToast(`Anexado ao chat: "${ref.n}"`);
       }
     });
+
+    if (window.visualViewport) {
+      const syncViewportHeight = function () {
+        if (!chatDockEl) return;
+        const win = chatDockEl.querySelector('.chat-window');
+        const isMobile = window.innerWidth < 640 || (window.innerWidth < 900 && window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+        if (!win || !isMobile || state.chatMode === 'minimized' || state.chatMode === 'closed') {
+          if (win) win.style.maxHeight = '';
+          return;
+        }
+        const vvH = Math.round(window.visualViewport.height || window.innerHeight);
+        win.style.maxHeight = `${Math.max(240, vvH - 16)}px`;
+      };
+      window.visualViewport.addEventListener('resize', syncViewportHeight);
+    }
 
     state.mounted = true;
   }
@@ -1321,12 +1337,31 @@
     syncBodyClasses();
   }
 
+  function closeOverlayForBack() {
+    if (state.pickerOpen) {
+      state.pickerOpen = false;
+      renderChatDock(false);
+      return true;
+    }
+    if (state.notifOpen) {
+      closeNotifPopover();
+      return true;
+    }
+    const isMobile = window.innerWidth < 640 || (window.innerWidth < 900 && window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    if (isMobile && (state.chatMode === 'open' || state.chatMode === 'expanded')) {
+      setChatMode('closed');
+      return true;
+    }
+    return false;
+  }
+
   window.PortalCommunity = {
     initSession,
     updateContext,
     disconnect,
     toggleNotifPopover,
     closeNotifPopover,
+    closeOverlayForBack,
     setChatMode,
     setActiveScreen,
     attachRefToChat,
