@@ -5234,3 +5234,287 @@ textarea.chat-win-input {
     margin-top: -0.14rem;
   }
 }
+/* ==========================================================================
+   V2.9 · TIMELINE DE PRÓXIMAS AVALIAÇÕES NO HUB DE CADEIRAS
+   ========================================================================== */
+
+@media (min-width: 960px) {
+  .hub-main {
+    gap: 2.15rem;
+    padding: 1.5rem 1.25rem 3.5rem;
+  }
+}
+
+.hub-timeline {
+  width: 100%;
+  max-width: 1050px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  margin-top: 0.35rem;
+}
+
+.htl-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0 0.15rem;
+}
+
+.htl-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.htl-title .icon {
+  width: 14px;
+  height: 14px;
+  color: var(--accent-text);
+}
+
+.htl-summary {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.htl-summary strong {
+  color: var(--text-primary);
+}
+
+.htl-track {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 0.75rem;
+  padding-top: 0.15rem;
+}
+
+/* Linha horizontal contínua que liga os pontos no PC */
+.htl-track::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  left: 8%;
+  right: 8%;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--border-strong) 8%, var(--border-strong) 92%, transparent);
+  pointer-events: none;
+}
+
+.htl-item {
+  --ev-color: var(--accent);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+
+.htl-dot {
+  position: relative;
+  z-index: 1;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--ev-color);
+  border: 1.5px solid color-mix(in srgb, var(--ev-color) 65%, var(--border-strong));
+  box-shadow: 0 0 0 4px var(--bg-page);
+  flex-shrink: 0;
+  transition: transform 0.16s var(--ease), box-shadow 0.16s ease;
+}
+
+.htl-item.is-next .htl-dot {
+  width: 14px;
+  height: 14px;
+  margin-top: -1px;
+  box-shadow: 0 0 0 4px var(--bg-page), 0 0 0 7px color-mix(in srgb, var(--ev-color) 28%, transparent);
+}
+
+.htl-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.34rem;
+  padding: 0.65rem 0.78rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--bg-surface) 84%, transparent);
+  transition: transform 0.16s var(--ease), border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.htl-item.is-next .htl-card {
+  border-color: color-mix(in srgb, var(--ev-color) 52%, var(--border-color));
+  background: color-mix(in srgb, var(--ev-color) 8%, var(--bg-surface));
+}
+
+.htl-item:hover .htl-card,
+.htl-item:focus-visible .htl-card {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--ev-color) 68%, var(--border-strong));
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.htl-item:hover .htl-dot {
+  transform: scale(1.18);
+}
+
+.htl-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.htl-datetime {
+  font-size: 0.72rem;
+  font-weight: 650;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.htl-countdown {
+  padding: 0.08rem 0.44rem;
+  border-radius: 999px;
+  background: var(--bg-surface-alt);
+  color: var(--text-secondary);
+  font-size: 0.67rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.htl-item.is-next .htl-countdown {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent-text);
+}
+
+.htl-item.is-soon .htl-countdown {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.htl-item.is-today .htl-countdown {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.htl-card-body {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.htl-course {
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: color-mix(in srgb, var(--ev-color) 65%, var(--text-primary));
+  flex-shrink: 0;
+}
+
+.htl-name {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.htl-note {
+  font-size: 0.69rem;
+  color: var(--text-muted);
+  line-height: 1.25;
+}
+
+/* Mobile: timeline vertical compacta à esquerda */
+@media (max-width: 759.98px) {
+  .hub-timeline {
+    margin-top: 0.1rem;
+    gap: 0.55rem;
+  }
+
+  .htl-head {
+    flex-wrap: wrap;
+    gap: 0.25rem 0.6rem;
+  }
+
+  .htl-track {
+    display: flex;
+    flex-direction: column;
+    gap: 0.48rem;
+    padding-top: 0;
+    padding-left: 1.1rem;
+  }
+
+  .htl-track::before {
+    top: 14px;
+    bottom: 14px;
+    left: 5px;
+    right: auto;
+    width: 2px;
+    height: auto;
+    background: linear-gradient(180deg, var(--border-strong), var(--border-color));
+  }
+
+  .htl-item {
+    flex-direction: row;
+    align-items: center;
+    gap: 0;
+  }
+
+  .htl-dot {
+    position: absolute;
+    left: -1.1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 10px;
+    height: 10px;
+    box-shadow: 0 0 0 3px var(--bg-page);
+  }
+
+  .htl-item.is-next .htl-dot {
+    width: 12px;
+    height: 12px;
+    left: calc(-1.1rem - 1px);
+    margin-top: 0;
+    box-shadow: 0 0 0 3px var(--bg-page), 0 0 0 6px color-mix(in srgb, var(--ev-color) 28%, transparent);
+  }
+
+  .htl-item:hover .htl-dot {
+    transform: translateY(-50%) scale(1.15);
+  }
+
+  .htl-card {
+    padding: 0.52rem 0.68rem;
+    gap: 0.2rem;
+  }
+
+  .htl-card-body {
+    flex-wrap: wrap;
+    gap: 0.25rem 0.4rem;
+  }
+
+  .htl-name {
+    white-space: normal;
+  }
+}

@@ -37,6 +37,7 @@
     publicProfiles: [],
     selectedLoginProfile: null,
     courses: [],
+    timeline: [],
     simulators: [],
     materials: [],
     materialVotes: [],
@@ -138,6 +139,7 @@
     hubEditProfileBtn: document.getElementById('hub-edit-profile-btn'),
     hubLogoutBtn: document.getElementById('hub-logout-btn'),
     coursesGrid: document.getElementById('courses-grid'),
+    hubTimeline: document.getElementById('hub-timeline'),
 
     // Ecrã 3 · Página da Cadeira + Sidebar
     appShell: document.getElementById('app-shell'),
@@ -1282,6 +1284,109 @@
     }
 
     els.coursesGrid.innerHTML = html;
+    renderHubTimeline();
+  }
+
+  function renderHubTimeline() {
+    if (!els.hubTimeline) return;
+    const rawList = Array.isArray(state.timeline) ? state.timeline : [];
+    const now = new Date();
+    const nowMs = now.getTime();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const dayMs = 24 * 60 * 60 * 1000;
+    const MONTHS_PT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+
+    const courseById = new Map();
+    for (let i = 0; i < state.courses.length; i++) {
+      courseById.set(state.courses[i].id, state.courses[i]);
+    }
+
+    const upcoming = rawList
+      .map(function (ev) {
+        const dt = new Date(ev.date);
+        if (isNaN(dt.getTime())) return null;
+        return Object.assign({}, ev, { _dt: dt, _ms: dt.getTime() });
+      })
+      .filter(function (ev) {
+        // Mantém a avaliação visível até 3 horas após a hora de início
+        return ev && (ev._ms + 3 * 60 * 60 * 1000) >= nowMs;
+      })
+      .sort(function (x, y) {
+        return x._ms - y._ms;
+      });
+
+    if (upcoming.length === 0) {
+      els.hubTimeline.innerHTML = '';
+      els.hubTimeline.classList.add('hidden');
+      return;
+    }
+
+    const firstEv = upcoming[0];
+    const firstDayStart = new Date(firstEv._dt.getFullYear(), firstEv._dt.getMonth(), firstEv._dt.getDate()).getTime();
+    const firstDiffDays = Math.round((firstDayStart - todayStart) / dayMs);
+    const firstCourse = courseById.get(firstEv.courseId);
+    const firstSigla = (firstCourse && firstCourse.sigla) || String(firstEv.courseId || '').toUpperCase();
+    const firstSummary = firstDiffDays <= 0
+      ? `Próxima: <strong>${escapeHtml(firstSigla)}</strong> hoje`
+      : firstDiffDays === 1
+        ? `Próxima: <strong>${escapeHtml(firstSigla)}</strong> amanhã`
+        : `Próxima: <strong>${escapeHtml(firstSigla)}</strong> em ${firstDiffDays} dias`;
+
+    const itemsHtml = upcoming.map(function (ev, idx) {
+      const c = courseById.get(ev.courseId);
+      const sigla = (c && c.sigla) || String(ev.courseId || '').toUpperCase();
+      const rawColor = (c && c.cor) || '#2563eb';
+      const color = /^#[0-9a-f]{6}$/i.test(rawColor) ? rawColor : '#2563eb';
+
+      const d = ev._dt;
+      const dayNum = String(d.getDate()).padStart(2, '0');
+      const monthTxt = MONTHS_PT[d.getMonth()] || '';
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      const dateStr = `${dayNum} ${monthTxt} · ${hh}:${mm}`;
+
+      const evDayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+      const diffDays = Math.round((evDayStart - todayStart) / dayMs);
+
+      let cdLabel = '';
+      let stateCls = idx === 0 ? ' is-next' : '';
+      if (diffDays <= 0) {
+        cdLabel = ev._ms <= nowMs ? 'Agora' : 'Hoje';
+        stateCls += ' is-today';
+      } else if (diffDays === 1) {
+        cdLabel = 'Amanhã';
+        stateCls += ' is-soon';
+      } else {
+        cdLabel = `em ${diffDays}d`;
+        if (diffDays <= 5) stateCls += ' is-soon';
+      }
+
+      const fullTitle = ev.nota ? `${ev.titulo} (${ev.nota})` : ev.titulo;
+      return `
+        <button type="button" class="htl-item${stateCls}" data-tl-course="${escapeHtml(ev.courseId)}" data-tl-section="${escapeHtml(ev.section || '')}" style="--ev-color:${escapeHtml(color)};" title="Abrir ${escapeHtml(sigla)} — ${escapeHtml(fullTitle)} (${escapeHtml(dateStr)})">
+          <span class="htl-dot" aria-hidden="true"></span>
+          <span class="htl-card">
+            <span class="htl-card-top">
+              <span class="htl-datetime">${escapeHtml(dateStr)}</span>
+              <span class="htl-countdown">${escapeHtml(cdLabel)}</span>
+            </span>
+            <span class="htl-card-body">
+              <strong class="htl-course">${escapeHtml(sigla)}</strong>
+              <span class="htl-name">${escapeHtml(ev.titulo)}${ev.nota ? ` · ${escapeHtml(ev.nota)}` : ''}</span>
+            </span>
+          </span>
+        </button>
+      `;
+    }).join('');
+
+    els.hubTimeline.innerHTML = `
+      <div class="htl-head">
+        <span class="htl-title"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>Próximas avaliações</span>
+        <span class="htl-summary">${firstSummary}</span>
+      </div>
+      <div class="htl-track">${itemsHtml}</div>
+    `;
+    els.hubTimeline.classList.remove('hidden');
   }
 
   /* ==================== ECRÃ 3 · PÁGINA DA CADEIRA ==================== */
@@ -3295,6 +3400,16 @@
       openCourse(tile.getAttribute('data-course-id'), null);
     });
 
+    if (els.hubTimeline) {
+      els.hubTimeline.addEventListener('click', function (e) {
+        const item = e.target.closest('.htl-item[data-tl-course]');
+        if (!item) return;
+        const cid = item.getAttribute('data-tl-course');
+        const sec = item.getAttribute('data-tl-section') || null;
+        openCourse(cid, sec);
+      });
+    }
+
     // Sidebar e Página da Cadeira
     els.sidebarToggle.addEventListener('click', toggleSidebarCollapse);
     els.sidebarOpen.addEventListener('click', openMobileSidebar);
@@ -4191,12 +4306,18 @@
   /* ==================== CATÁLOGO E ARRANQUE ==================== */
 
   async function loadCatalog() {
-    const coursesRes = await fetch('data/courses.json', { cache: 'no-store' });
+    const [coursesRes, timelineData] = await Promise.all([
+      fetch('data/courses.json', { cache: 'no-store' }),
+      fetch('data/timeline.json', { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : []; })
+        .catch(function () { return []; }),
+    ]);
     if (!coursesRes.ok) throw new Error(`HTTP ${coursesRes.status} ao carregar data/courses.json`);
     const courses = await coursesRes.json();
     if (!Array.isArray(courses)) throw new Error('data/courses.json deve ser um array JSON.');
 
     state.courses = courses;
+    state.timeline = Array.isArray(timelineData) ? timelineData : [];
 
     const courseSimArrays = await Promise.all(
       courses.map(async function (course) {

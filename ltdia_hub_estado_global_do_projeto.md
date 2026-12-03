@@ -1,6 +1,6 @@
 # LTDIA Hub — Estado Global do Projeto & Especificação Técnica
 
-> **Versão Atual:** `v2.8`  
+> **Versão Atual:** `v2.9`  
 > **Última Atualização:** 3 de Dezembro de 2026  
 > **Finalidade deste documento:** Fonte única de verdade sobre a arquitetura, funcionalidades ativas, modelo de base de dados (Supabase), Edge Functions, workflows CI/CD, chaves de persistência e histórico de versões do **LTDIA Hub**.
 
@@ -26,6 +26,9 @@ O **LTDIA Hub** é um portal académico colaborativo para a Licenciatura em Tecn
 - **Indicador Visual:** Chip discreto `.version-chip` fixo nas barras superiores (`index.html`, `simulador.html` e `material.html`), sem tapar conteúdo.
 
 ### Histórico de Versões
+- **`v2.9` (03-Dez-2026) — Timeline de Próximas Avaliações no Hub:**
+  - **Catálogo estático (`data/timeline.json`):** registo simples das próximas avaliações da turma (MAT Teste 3, MAT/PROG/F.A.D Exame 1.ª Época e TOT Teste), incluído no `CORE_SHELL` do `sw.js` para funcionar offline.
+  - **Timeline no Hub (`index.html`, `app.js`, `style.css`):** linha cronológica horizontal alinhada sob as 5 cadeiras em desktop (e vertical compacta em mobile), com contagem decrescente automática (`Hoje`, `Amanhã`, `em Xd`), destaque visual na próxima prova, ocultação automática de provas já realizadas e abertura direta da cadeira/secção ao clicar.
 - **`v2.8` (03-Dez-2026) — Fecho da Auditoria Completa (Cold Boot Offline & Edge Cases):**
   - **Arranque Offline a Frio (`sw.js`, `app.js`, `simulador.html`):** `sw.js` passa a fazer cache Stale-While-Revalidate do `supabase.min.js` (jsDelivr) e `app.js` / `simulador.html` incluem fallback offline via `portal_cached_profile` / `portal_owner_uid` quando `!window.PortalDB`.
   - **Isolamento & Sincronização entre Separadores (`sync.js`, `app.js`):** `clearUserLocalData()` limpa `matFavorites`/`matSeen` de `portal_prefs` e invalida a cache de `PortalPrefs`; listener `storage` em `app.js` recarrega `matFavorites`/`matSeen` quando `material.html` atualiza `portal_prefs` noutro separador.
@@ -145,5 +148,5 @@ cd "/home/gabriel/OneDrive/!Iscte Sintra/zExtra e Projetos (uni)/iscte-simulador
 git pull
 python -m http.server 8000
 # Após validar em http://localhost:8000:
-pub-sim "chore(v2.8): mensagem do commit"
+pub-sim "chore(v2.9): mensagem do commit"
 ```

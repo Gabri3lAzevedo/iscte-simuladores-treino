@@ -1,0 +1,42 @@
+[
+  {
+    "id": "mat-teste3",
+    "courseId": "mat",
+    "titulo": "Teste 3",
+    "nota": "",
+    "section": "testes",
+    "date": "2026-12-19T10:30:00"
+  },
+  {
+    "id": "mat-exame1",
+    "courseId": "mat",
+    "titulo": "Exame 1.ª Época",
+    "nota": "",
+    "section": "exame",
+    "date": "2027-01-04T14:00:00"
+  },
+  {
+    "id": "prog-exame1",
+    "courseId": "prog",
+    "titulo": "Exame 1.ª Época",
+    "nota": "",
+    "section": "exame",
+    "date": "2027-01-08T14:00:00"
+  },
+  {
+    "id": "tot-teste",
+    "courseId": "tot",
+    "titulo": "Teste",
+    "nota": "1.ª Época",
+    "section": "testes",
+    "date": "2027-01-11T14:00:00"
+  },
+  {
+    "id": "fad-exame1",
+    "courseId": "fad",
+    "titulo": "Exame 1.ª Época",
+    "nota": "",
+    "section": "exame",
+    "date": "2027-01-14T09:30:00"
+  }
+]

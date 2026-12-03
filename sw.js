@@ -1,7 +1,7 @@
 /* LTDIA Hub Service Worker (v2.5 · Real Offline Mode + Stale-While-Revalidate Simuladores) */
 'use strict';
 
-const CACHE_NAME = 'ltdia-hub-v2.8.1';
+const CACHE_NAME = 'ltdia-hub-v2.9';
 const CORE_SHELL = [
   './',
   './index.html',
@@ -25,6 +25,7 @@ const CORE_SHELL = [
   './assets/img/icon-512.png',
   './assets/img/apple-touch-icon.png',
   './data/courses.json',
+  './data/timeline.json',
 ];
 
 self.addEventListener('install', function (event) {
