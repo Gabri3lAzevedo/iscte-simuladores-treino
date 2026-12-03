@@ -836,9 +836,16 @@
         .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'chat_messages' }, function (payload) {
           const oldId = payload && payload.old && payload.old.id;
           if (!oldId) return;
-          state.messages = state.messages.filter(function (m) { return m.id !== oldId; });
+          state.messages = state.messages.filter(function (m) { return String(m.id) !== String(oldId); });
+          let pinCleared = false;
+          if (state.pinnedMessage && String(state.pinnedMessage.id) === String(oldId)) {
+            state.pinnedMessage = null;
+            state.pinnedExpanded = false;
+            pinCleared = true;
+          }
           if (state.chatMode === 'open' || state.chatMode === 'expanded') {
-            renderChatMessagesOnly(false);
+            if (pinCleared) renderChatDock(false);
+            else renderChatMessagesOnly(false);
           }
         })
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'activity_feed' }, function (payload) {

@@ -309,6 +309,7 @@
       }
 
       async function boot() {
+        try {
         const params = new URLSearchParams(window.location.search);
         const id = params.get('id');
         if (!id) {
@@ -553,6 +554,12 @@
         }
 
         showStatus('Pré-visualização não suportada', 'Usa o botão "Descarregar" no canto superior direito para abrir este ficheiro.');
+        } catch (err) {
+          const msg = navigator.onLine === false
+            ? 'Sem ligação à internet. Liga-te novamente para abrir este material.'
+            : ((err && err.message) || 'Erro inesperado ao carregar o documento.');
+          showStatus('Erro ao carregar material', msg);
+        }
       }
 
       boot();

@@ -1,7 +1,7 @@
 /* LTDIA Hub Service Worker (v2.5 · Real Offline Mode + Stale-While-Revalidate Simuladores) */
 'use strict';
 
-const CACHE_NAME = 'ltdia-hub-v2.7.1';
+const CACHE_NAME = 'ltdia-hub-v2.8';
 const CORE_SHELL = [
   './',
   './index.html',
@@ -63,7 +63,33 @@ self.addEventListener('fetch', function (event) {
     return;
   }
 
-  // Nunca intercetar chamadas cross-origin (Supabase Auth/DB/Storage/Realtime, CDNs, Office/Google Viewers)
+  // Cache Stale-While-Revalidate apenas para o SDK oficial do Supabase no jsDelivr (permite cold boot PWA offline)
+  if (url.hostname === 'cdn.jsdelivr.net' && url.pathname.includes('supabase-js') && url.pathname.endsWith('.js')) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then(function (cache) {
+        return cache.match(req).then(function (cached) {
+          const netPromise = fetch(req)
+            .then(function (res) {
+              if (res && res.status === 200 && (res.type === 'cors' || res.type === 'basic')) {
+                cache.put(req, res.clone()).catch(function () {});
+              }
+              return res;
+            })
+            .catch(function () { return null; });
+          if (cached) {
+            event.waitUntil(netPromise);
+            return cached;
+          }
+          return netPromise.then(function (res) {
+            return res || new Response('', { status: 503, statusText: 'Offline' });
+          });
+        });
+      })
+    );
+    return;
+  }
+
+  // Nunca intercetar restantes chamadas cross-origin (Supabase API/Storage/Realtime, Office/Google Viewers)
   if (url.origin !== self.location.origin) return;
 
   // 1. Simuladores HTML: Stale-While-Revalidate (arranque instantâneo e 100% funcional offline no comboio)

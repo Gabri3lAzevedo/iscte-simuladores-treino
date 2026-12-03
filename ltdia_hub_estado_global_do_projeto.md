@@ -1,6 +1,6 @@
 # LTDIA Hub — Estado Global do Projeto & Especificação Técnica
 
-> **Versão Atual:** `v2.7`  
+> **Versão Atual:** `v2.8`  
 > **Última Atualização:** 3 de Dezembro de 2026  
 > **Finalidade deste documento:** Fonte única de verdade sobre a arquitetura, funcionalidades ativas, modelo de base de dados (Supabase), Edge Functions, workflows CI/CD, chaves de persistência e histórico de versões do **LTDIA Hub**.
 
@@ -26,6 +26,10 @@ O **LTDIA Hub** é um portal académico colaborativo para a Licenciatura em Tecn
 - **Indicador Visual:** Chip discreto `.version-chip` fixo nas barras superiores (`index.html`, `simulador.html` e `material.html`), sem tapar conteúdo.
 
 ### Histórico de Versões
+- **`v2.8` (03-Dez-2026) — Fecho da Auditoria Completa (Cold Boot Offline & Edge Cases):**
+  - **Arranque Offline a Frio (`sw.js`, `app.js`, `simulador.html`):** `sw.js` passa a fazer cache Stale-While-Revalidate do `supabase.min.js` (jsDelivr) e `app.js` / `simulador.html` incluem fallback offline via `portal_cached_profile` / `portal_owner_uid` quando `!window.PortalDB`.
+  - **Isolamento & Sincronização entre Separadores (`sync.js`, `app.js`):** `clearUserLocalData()` limpa `matFavorites`/`matSeen` de `portal_prefs` e invalida a cache de `PortalPrefs`; listener `storage` em `app.js` recarrega `matFavorites`/`matSeen` quando `material.html` atualiza `portal_prefs` noutro separador.
+  - **Chat, Links & Robustez (`community.js`, `app.js`, `material.html`):** Realtime `DELETE` limpa `state.pinnedMessage` e re-renderiza a barra de pin; `enterAuthenticatedApp()` dá prioridade a `?course=&section=` mesmo em `freshLogin`; `boot()` de `material.html` protegido com `try/catch` global.
 - **`v2.7` (03-Dez-2026) — Pesquisa Visível, Ações em `material.html`, Links Diretos & Chat Pro:**
   - **Pesquisa Global Visível (`index.html`, `app.js`):** botão `🔍` no Hub, na Sidebar Desktop (`Ctrl+K`) e na Mobile Topbar abrindo `#cmdk-modal` com 1 toque; debounce de 140 ms na pesquisa das listas.
   - **Links Diretos & Redirect Pós-Login (`utils.js`, `app.js`, `materials.js`, `simulador.html`, `material.html`):** botão `🔗 Copiar link` em cada simulador e material + gravação de `portal_post_login_redirect` em `sessionStorage` para saltar diretamente para o recurso partilhado após autenticação.
@@ -141,5 +145,5 @@ cd "/home/gabriel/OneDrive/!Iscte Sintra/zExtra e Projetos (uni)/iscte-simulador
 git pull
 python -m http.server 8000
 # Após validar em http://localhost:8000:
-pub-sim "chore(v2.7): mensagem do commit"
+pub-sim "chore(v2.8): mensagem do commit"
 ```

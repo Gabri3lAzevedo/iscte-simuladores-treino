@@ -852,7 +852,7 @@
     state.user = session.user;
 
     let loadedProfile = null;
-    if (navigator.onLine !== false) {
+    if (window.PortalDB && navigator.onLine !== false) {
       try {
         loadedProfile = await window.PortalDB.getMyProfile(session.user.id);
       } catch (e) {
@@ -902,7 +902,7 @@
       window.PortalPodium
         ? window.PortalPodium.fetchFeatureIdeas().catch(function () { return []; })
         : Promise.resolve([]),
-      (!state.publicProfiles || state.publicProfiles.length === 0)
+      (window.PortalDB && (!state.publicProfiles || state.publicProfiles.length === 0))
         ? window.PortalDB.getPublicProfiles().catch(function () { return []; })
         : Promise.resolve(state.publicProfiles),
     ]);
@@ -957,18 +957,19 @@
       } catch (e) {}
     }
 
-    // Restaurar exatamente a janela/aba onde o utilizador estava antes do F5 ou Ctrl+Shift+R
-    if (opts.freshLogin) {
-      openHub();
-      return;
-    }
-
+    // Links diretos para uma cadeira/secção (?course=...&section=...) têm prioridade mesmo após login
     const urlParams = new URLSearchParams(window.location.search);
     const paramCourse = urlParams.get("course");
     const paramSection = urlParams.get("section");
     if (paramCourse && state.courses.some(function (c) { return c.id === paramCourse; })) {
       try { window.history.replaceState(null, "", window.location.pathname); } catch (e) {}
       openCourse(paramCourse, paramSection || null);
+      return;
+    }
+
+    // Restaurar exatamente a janela/aba onde o utilizador estava antes do F5 ou Ctrl+Shift+R
+    if (opts.freshLogin) {
+      openHub();
       return;
     }
 
@@ -4146,6 +4147,16 @@
         else document.documentElement.classList.toggle('dark-mode', e.newValue !== 'false');
         return;
       }
+      if (e.key === 'portal_prefs') {
+        if (window.PortalPrefs) {
+          if (typeof window.PortalPrefs.invalidateCache === 'function') window.PortalPrefs.invalidateCache();
+          window.PortalPrefs.applyPrefs();
+        }
+        state.matFavorites = loadPrefSet('matFavorites');
+        state.matSeen = loadPrefSet('matSeen');
+        refreshIfSafeScreen();
+        return;
+      }
       if (e.key === FAVORITES_KEY) {
         state.favorites = loadFavorites();
       }
@@ -4233,9 +4244,19 @@
     }
 
     if (!window.PortalDB) {
+      try {
+        const rawCached = safeGet('portal_cached_profile');
+        const cachedProf = rawCached ? JSON.parse(rawCached) : null;
+        if (cachedProf && cachedProf.id) {
+          await enterAuthenticatedApp({ user: { id: cachedProf.id, user_metadata: cachedProf } }, { freshLogin: false });
+          return;
+        }
+      } catch (e) {}
       setScreen('auth');
       showGateView('profiles');
-      els.gateGlobalError.textContent = 'Não foi possível carregar o SDK do Supabase.';
+      els.gateGlobalError.textContent = navigator.onLine === false
+        ? 'Sem ligação à internet e sem sessão offline guardada neste dispositivo.'
+        : 'Não foi possível carregar o SDK do Supabase.';
       els.gateGlobalError.classList.remove('hidden');
       return;
     }

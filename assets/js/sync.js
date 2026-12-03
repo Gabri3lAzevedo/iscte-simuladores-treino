@@ -125,6 +125,20 @@
     safeRemove(FAVORITES_KEY);
     safeRemove(LAST_OPENED_KEY);
     safeRemove(OWNER_UID_KEY);
+    try {
+      const rawP = safeGet(PREFS_KEY);
+      if (rawP) {
+        const objP = JSON.parse(rawP);
+        if (objP && typeof objP === 'object') {
+          delete objP.matFavorites;
+          delete objP.matSeen;
+          safeSet(PREFS_KEY, JSON.stringify(objP));
+          if (window.PortalPrefs && typeof window.PortalPrefs.invalidateCache === 'function') {
+            window.PortalPrefs.invalidateCache();
+          }
+        }
+      }
+    } catch (e) {}
   }
 
   function parseCompletedAt(raw) {
