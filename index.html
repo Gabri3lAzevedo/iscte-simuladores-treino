@@ -51,7 +51,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="assets/css/style.css?v=26">
+  <link rel="stylesheet" href="assets/css/style.css?v=27">
 </head>
 <body>
   <!-- Ícones SVG reutilizáveis -->
@@ -215,6 +215,9 @@
         <button id="hub-search-btn" class="icon-btn" type="button" aria-label="Pesquisa rápida (Ctrl+K)" title="Pesquisa rápida (Ctrl+K)">
           <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
         </button>
+        <button id="hub-pomo-btn" class="icon-btn pomo-trigger-btn" type="button" aria-label="Temporizador Pomodoro" title="Temporizador Pomodoro (25/5 ou 50/10)">
+          <span aria-hidden="true">🍅</span><span class="pomo-btn-time hidden"></span>
+        </button>
         <button id="hub-theme-toggle" class="icon-btn" type="button" aria-label="Alternar tema claro ou escuro" title="Alternar tema claro ou escuro">
           <span class="theme-icon" aria-hidden="true"><svg class="icon when-dark" aria-hidden="true"><use href="#i-sun"></use></svg><svg class="icon when-light" aria-hidden="true"><use href="#i-moon"></use></svg></span>
         </button>
@@ -241,10 +244,21 @@
     </header>
 
     <main class="hub-main">
-      <h1 class="gate-heading">O que vais estudar hoje?</h1>
+      <div class="hub-heading-wrap">
+        <h1 class="gate-heading">O que vais estudar hoje?</h1>
+        <span id="hub-sem-sub" class="hub-sem-sub hidden">2.º Semestre · Em breve</span>
+      </div>
       <p id="hub-error" class="form-error hidden" role="alert"></p>
-      <div id="courses-grid" class="courses-grid" aria-live="polite">
-        <div class="profiles-loading">A carregar cadeiras...</div>
+      <div class="hub-courses-stage">
+        <button id="hub-sem-prev" type="button" class="hub-sem-arrow is-prev hidden" aria-label="Voltar ao 1.º Semestre" title="Voltar ao 1.º Semestre">
+          <span aria-hidden="true">&lsaquo;</span><span class="hub-sem-arrow-label">1.º Semestre</span>
+        </button>
+        <div id="courses-grid" class="courses-grid" aria-live="polite">
+          <div class="profiles-loading">A carregar cadeiras...</div>
+        </div>
+        <button id="hub-sem-next" type="button" class="hub-sem-arrow is-next" aria-label="Ver 2.º Semestre" title="Ver 2.º Semestre">
+          <span class="hub-sem-arrow-label">2.º Semestre</span><span aria-hidden="true">&rsaquo;</span>
+        </button>
       </div>
       <section id="hub-timeline" class="hub-timeline hidden" aria-label="Próximas avaliações"></section>
     </main>
@@ -325,6 +339,9 @@
               <span class="theme-icon" aria-hidden="true"><svg class="icon when-dark" aria-hidden="true"><use href="#i-sun"></use></svg><svg class="icon when-light" aria-hidden="true"><use href="#i-moon"></use></svg></span>
               <span class="theme-label"><span class="when-dark">Modo Claro</span><span class="when-light">Modo Escuro</span></span>
             </button>
+            <button id="sidebar-pomo-btn" class="icon-btn pomo-trigger-btn" type="button" aria-label="Temporizador Pomodoro" title="Temporizador Pomodoro (25/5 ou 50/10)">
+              <span aria-hidden="true">🍅</span><span class="pomo-btn-time hidden"></span>
+            </button>
             <button id="sidebar-prefs-btn" class="icon-btn" type="button" aria-label="Preferências" title="Preferências (temas, cor e listas)">
               <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg>
             </button>
@@ -354,6 +371,7 @@
         <span id="mobile-course-pill" class="mobile-course-pill hidden"></span>
         <div class="mobile-topbar-actions">
           <button id="mobile-search-btn" class="icon-btn" type="button" aria-label="Pesquisa rápida" title="Pesquisa rápida"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg></button>
+          <button id="mobile-pomo-btn" class="icon-btn pomo-trigger-btn" type="button" aria-label="Pomodoro" title="Pomodoro"><span aria-hidden="true">🍅</span><span class="pomo-btn-time hidden"></span></button>
           <button id="mobile-notif-btn" class="icon-btn" type="button" aria-label="Novidades Recentes" title="Novidades Recentes"><svg class="icon" aria-hidden="true"><use href="#i-bell"></use></svg><span id="mobile-notif-badge" class="comm-unread-dot hidden"></span></button>
           <button id="mobile-podium-btn" class="icon-btn" type="button" aria-label="Pódio de Contribuidores" title="Pódio"><svg class="icon" aria-hidden="true"><use href="#i-trophy"></use></svg></button>
           <button id="mobile-prefs-btn" class="icon-btn" type="button" aria-label="Preferências" title="Preferências"><svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg></button>
@@ -364,7 +382,10 @@
         <section id="error-banner" class="alert-banner hidden" role="alert"></section>
 
         <div class="view-header">
-          <h1 id="view-title" class="view-title">Testes de Treino</h1>
+          <div class="view-header-top">
+            <h1 id="view-title" class="view-title">Testes de Treino</h1>
+            <span id="course-presence-pill" class="course-presence-pill hidden" aria-live="polite"></span>
+          </div>
           <p id="view-subtitle" class="view-subtitle"></p>
         </div>
 
@@ -735,6 +756,7 @@
   <script src="assets/js/materials.js"></script>
   <script src="assets/js/podium.js"></script>
   <script src="assets/js/community.js"></script>
+  <script src="assets/js/pomodoro.js"></script>
   <script src="assets/js/app.js"></script>
   <script src="assets/js/version.js"></script>
 </body>

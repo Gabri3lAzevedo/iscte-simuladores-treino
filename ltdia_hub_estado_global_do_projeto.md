@@ -1,6 +1,6 @@
 # LTDIA Hub — Estado Global do Projeto & Especificação Técnica
 
-> **Versão Atual:** `v2.9`  
+> **Versão Atual:** `v3.0`  
 > **Última Atualização:** 3 de Dezembro de 2026  
 > **Finalidade deste documento:** Fonte única de verdade sobre a arquitetura, funcionalidades ativas, modelo de base de dados (Supabase), Edge Functions, workflows CI/CD, chaves de persistência e histórico de versões do **LTDIA Hub**.
 
@@ -26,6 +26,11 @@ O **LTDIA Hub** é um portal académico colaborativo para a Licenciatura em Tecn
 - **Indicador Visual:** Chip discreto `.version-chip` fixo nas barras superiores (`index.html`, `simulador.html` e `material.html`), sem tapar conteúdo.
 
 ### Histórico de Versões
+- **`v3.0` (03-Dez-2026) — Presença em Tempo Real, Pomodoro Leve, Modo Foco, Atalhos & 2.º Semestre:**
+  - **Presença em Tempo Real (`community.js`, `app.js`, `simulador.html`):** canal volátil `ltdia-presence-live` via Supabase Realtime Presence (zero escritas na BD) mostrando quem está online no topo do Chat (`#chat-presence-strip`) e quantos colegas estão ativos na cadeira (`#course-presence-pill`).
+  - **Pomodoro Leve (`pomodoro.js`, `index.html`, `style.css`):** temporizador `25/5` e `50/10` acessível no Hub, Sidebar e Mobile Topbar, persistente em `localStorage`, som suave Web Audio API e ícone `🍅` na presença durante sessões de foco.
+  - **Modo Foco & Atalhos (`simulador.html`, `material.html`):** botão `⤢` para ocultar a barra superior (com botão flutuante `⤡ Sair do Foco`) e atalhos de teclado em `material.html` (`←`/`→` navegar entre aulas, `V` alternar Visto, `F` Modo Foco, `Esc` sair).
+  - **Pré-visualização do 2.º Semestre no Hub (`index.html`, `app.js`, `style.css`):** seta discreta a tracejado à direita para alternar para o 2.º semestre com as 5 futuras UCs (`AED`, `CMA`, `EA`, `IA`, `PGP`) em cartões tracejados neutros com hover suave e bloqueados.
 - **`v2.9` (03-Dez-2026) — Timeline de Próximas Avaliações no Hub:**
   - **Catálogo estático (`data/timeline.json`):** registo simples das próximas avaliações da turma (MAT Teste 3, MAT/PROG/F.A.D Exame 1.ª Época e TOT Teste), incluído no `CORE_SHELL` do `sw.js` para funcionar offline.
   - **Timeline no Hub (`index.html`, `app.js`, `style.css`):** linha cronológica horizontal alinhada sob as 5 cadeiras em desktop (e vertical compacta em mobile), com contagem decrescente automática (`Hoje`, `Amanhã`, `em Xd`), destaque visual na próxima prova, ocultação automática de provas já realizadas e abertura direta da cadeira/secção ao clicar.
@@ -103,6 +108,7 @@ O **LTDIA Hub** é um portal académico colaborativo para a Licenciatura em Tecn
 | **`assets/js/publisher.js`** | Publicador Drag & Drop de simuladores `.html` (inline nas cadeiras e na Moderação) com deteção automática de metadados e `numPerguntas`. |
 | **`assets/js/podium.js`** | Cálculo do ranking geral e por categoria (`PPT`, `Resumos`, `Testes + Exames`, `Ideias`) e renderização do modal Pódio + Mural de Ideias. |
 | **`assets/js/community.js`** | Popover `"Novidades Recentes"` (filtros, pontos `+1`/`+3`, click-outside, scroll lock, avisos `MOD`) e Mini-Chat estilo Gmail (Realtime + polling 5 s, Drag & Drop de anexos `[[REF:...]]`, picker `📎`). |
+| **`assets/js/pomodoro.js`** | Temporizador Pomodoro leve (`25/5` e `50/10`) persistente em `localStorage` com popover flutuante, som suave Web Audio API e integração com Presença. |
 | **`assets/js/app.js`** | Controlador central: ecrãs, split-screen auto-rail, catálogo, KPIs, filtros, salto para anexos (`focusItemByRef`), Moderação e modais. |
 | **`scripts/scan_simulators.py`** | Scanner Python automático de `simuladores/<uc>/<teste>/*.html` para `data/<uc>.json` e `data/courses.json`. |
 | **`supabase/functions/publish-simulator/index.ts`** | Edge Function Deno/TypeScript com ações `publish`, `update_simulator`, `delete`, `create_course`, `update_course`, `delete_course` e `delete_profile`. |
@@ -148,5 +154,5 @@ cd "/home/gabriel/OneDrive/!Iscte Sintra/zExtra e Projetos (uni)/iscte-simulador
 git pull
 python -m http.server 8000
 # Após validar em http://localhost:8000:
-pub-sim "chore(v2.9): mensagem do commit"
+pub-sim "chore(v3.0): mensagem do commit"
 ```

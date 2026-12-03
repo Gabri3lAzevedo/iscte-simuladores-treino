@@ -12,6 +12,14 @@
   const SESSION_ADMIN_RETURN_KEY = 'portal_session_admin_return';
   const VALID_ADMIN_TABS = new Set(['students', 'materials', 'simulators', 'activity', 'courses', 'ideas', 'publish']);
 
+  const SEM2_PREVIEW_COURSES = [
+    { id: 'aed', sigla: 'AED', nome: 'Algoritmia e Estrutura de Dados' },
+    { id: 'cma', sigla: 'CMA', nome: 'Complementos de Matemática Aplicada' },
+    { id: 'ea', sigla: 'EA', nome: 'Estatística Aplicada' },
+    { id: 'ia', sigla: 'IA', nome: 'Inteligência Artificial' },
+    { id: 'pgp', sigla: 'PGP', nome: 'Planeamento e Gestão de Projetos' },
+  ];
+
   const AVATAR_COLORS = ['#2563eb', '#7c3aed', '#db2777', '#dc2626', '#d97706', '#16a34a', '#0891b2', '#475569'];
   const AVATAR_EMOJIS = ['🎓', '💻', '🚀', '🧠', '⚡', '🦊', '🐼', '👾', '🎯', '🔥', '📚', '🦉'];
 
@@ -44,6 +52,8 @@
     matFavorites: new Set(),
     matSeen: new Set(),
     featureIdeas: [],
+    hubSemester: 1,
+    onlineUsers: [],
     activeCourseId: null,
     activeSection: 'testes',
     inlinePublisherKey: '',
@@ -127,6 +137,7 @@
     // Ecrã 2 · Hub de Cadeiras
     hubScreen: document.getElementById('hub-screen'),
     hubSearchBtn: document.getElementById('hub-search-btn'),
+    hubPomoBtn: document.getElementById('hub-pomo-btn'),
     hubThemeToggle: document.getElementById('hub-theme-toggle'),
     hubNotifBtn: document.getElementById('hub-notif-btn'),
     hubNotifBadge: document.getElementById('hub-notif-badge'),
@@ -138,6 +149,9 @@
     hubUserName: document.getElementById('hub-user-name'),
     hubEditProfileBtn: document.getElementById('hub-edit-profile-btn'),
     hubLogoutBtn: document.getElementById('hub-logout-btn'),
+    hubSemSub: document.getElementById('hub-sem-sub'),
+    hubSemPrev: document.getElementById('hub-sem-prev'),
+    hubSemNext: document.getElementById('hub-sem-next'),
     coursesGrid: document.getElementById('courses-grid'),
     hubTimeline: document.getElementById('hub-timeline'),
 
@@ -174,6 +188,7 @@
     mnavCountExame: document.getElementById('mnav-count-exame'),
     mnavCountChat: document.getElementById('mnav-count-chat'),
     themeToggle: document.getElementById('theme-toggle'),
+    sidebarPomoBtn: document.getElementById('sidebar-pomo-btn'),
     sidebarPrefsBtn: document.getElementById('sidebar-prefs-btn'),
     exportBtn: document.getElementById('export-btn'),
     importBtn: document.getElementById('import-btn'),
@@ -181,6 +196,7 @@
     sidebarInstallBtn: document.getElementById('sidebar-install-btn'),
     sidebarPodiumBtn: document.getElementById('sidebar-podium-btn'),
     mobileSearchBtn: document.getElementById('mobile-search-btn'),
+    mobilePomoBtn: document.getElementById('mobile-pomo-btn'),
     mobileNotifBtn: document.getElementById('mobile-notif-btn'),
     mobileNotifBadge: document.getElementById('mobile-notif-badge'),
     mobilePodiumBtn: document.getElementById('mobile-podium-btn'),
@@ -191,6 +207,7 @@
     errorBanner: document.getElementById('error-banner'),
     viewTitle: document.getElementById('view-title'),
     viewSubtitle: document.getElementById('view-subtitle'),
+    coursePresencePill: document.getElementById('course-presence-pill'),
     studentWorkspace: document.getElementById('student-workspace'),
     materialsWorkspace: document.getElementById('materials-workspace'),
     inlineSimPublisher: document.getElementById('inline-sim-publisher'),
@@ -451,7 +468,60 @@
     if (window.PortalCommunity && typeof window.PortalCommunity.setActiveScreen === 'function') {
       window.PortalCommunity.setActiveScreen(nextScreen);
     }
+    pushCurrentPresence();
     window.scrollTo({ top: 0 });
+  }
+
+  function pushCurrentPresence() {
+    if (!window.PortalCommunity || typeof window.PortalCommunity.updatePresence !== 'function' || !state.user) return;
+    const course = state.screen === 'course' && state.activeCourseId
+      ? state.courses.find(function (c) { return c.id === state.activeCourseId; })
+      : null;
+    window.PortalCommunity.updatePresence({
+      screen: state.screen,
+      courseId: course ? course.id : null,
+      courseSigla: course ? course.sigla : null,
+      section: course ? state.activeSection : null,
+      pomodoro: Boolean(window.PortalPomodoro && window.PortalPomodoro.isFocusing()),
+    });
+  }
+
+  function renderCoursePresencePill() {
+    if (!els.coursePresencePill) return;
+    if (state.screen !== 'course' || !state.activeCourseId || !state.user) {
+      els.coursePresencePill.classList.add('hidden');
+      return;
+    }
+    const others = (state.onlineUsers || []).filter(function (u) {
+      return u && u.user_id && u.user_id !== state.user.id;
+    });
+    if (others.length === 0) {
+      els.coursePresencePill.classList.add('hidden');
+      return;
+    }
+    const course = state.courses.find(function (c) { return c.id === state.activeCourseId; });
+    const sigla = (course && course.sigla) || state.activeCourseId.toUpperCase();
+    const inSame = others.filter(function (u) { return u.course_id === state.activeCourseId; });
+
+    let label = '';
+    let tooltip = '';
+    if (inSame.length > 0) {
+      label = inSame.length === 1
+        ? `1 colega a estudar ${sigla}`
+        : `${inSame.length} colegas a estudar ${sigla}`;
+      tooltip = inSame.map(function (u) { return `${u.name || 'Colega'}${u.pomodoro ? ' (🍅 Foco)' : ''}`; }).join(', ');
+    } else {
+      label = others.length === 1
+        ? '1 colega online agora'
+        : `${others.length} colegas online agora`;
+      tooltip = others.map(function (u) {
+        return `${u.name || 'Colega'}${u.course_sigla ? ' · ' + u.course_sigla : ''}${u.pomodoro ? ' 🍅' : ''}`;
+      }).join(', ');
+    }
+
+    els.coursePresencePill.innerHTML = `<span class="presence-dot" aria-hidden="true"></span><span>${escapeHtml(label)}</span>`;
+    els.coursePresencePill.title = tooltip;
+    els.coursePresencePill.classList.remove('hidden');
   }
 
   /* ==================== TEMA + SIDEBAR RECOLHÍVEL ==================== */
@@ -928,7 +998,21 @@
           openCourse(courseId, section || null);
         },
         onOpenRef: focusItemByRef,
+        onPresenceChange: function (list) {
+          state.onlineUsers = Array.isArray(list) ? list : [];
+          renderCoursePresencePill();
+        },
         getCatalogItems: getCatalogItemsForChat,
+      });
+    }
+    if (window.PortalPomodoro) {
+      window.PortalPomodoro.init({
+        showToast,
+        onStateChange: function (pState) {
+          if (window.PortalCommunity && typeof window.PortalCommunity.updatePresence === 'function') {
+            window.PortalCommunity.updatePresence({ pomodoro: Boolean(pState && pState.isFocusing) });
+          }
+        },
       });
     }
 
@@ -1017,6 +1101,8 @@
     state.user = null;
     state.profile = null;
     state.activeCourseId = null;
+    state.hubSemester = 1;
+    state.onlineUsers = [];
     state.favorites = new Set();
     state.matFavorites = new Set();
     state.matSeen = new Set();
@@ -1226,6 +1312,27 @@
   }
 
   function renderHub() {
+    const isSem2 = state.hubSemester === 2;
+    if (els.hubSemSub) els.hubSemSub.classList.toggle('hidden', !isSem2);
+    if (els.hubSemPrev) els.hubSemPrev.classList.toggle('hidden', !isSem2);
+    if (els.hubSemNext) els.hubSemNext.classList.toggle('hidden', isSem2);
+
+    if (isSem2) {
+      els.coursesGrid.innerHTML = SEM2_PREVIEW_COURSES.map(function (c) {
+        return `
+          <div class="course-tile is-empty is-sem2-locked" role="group" aria-disabled="true" title="${escapeHtml(c.nome)} · 2.º Semestre (em breve)">
+            <span class="course-tile-box">
+              <span class="course-tile-sigla">${escapeHtml(c.sigla)}</span>
+              <span class="course-tile-tag">2.º Sem.</span>
+            </span>
+            <span class="course-tile-name">${escapeHtml(c.nome)}</span>
+          </div>
+        `;
+      }).join('');
+      if (els.hubTimeline) els.hubTimeline.classList.add('hidden');
+      return;
+    }
+
     const enriched = getEnrichedSimulators();
 
     if (state.courses.length === 0) {
@@ -1801,6 +1908,8 @@
     const resMats = courseMats.filter(function (m) { return m.section === 'resumos'; });
 
     renderCourseSidebar(course, testesSims.length, exameSims.length, ppMats.length, resMats.length);
+    renderCoursePresencePill();
+    pushCurrentPresence();
 
     els.viewTitle.textContent = SECTION_LABELS[state.activeSection] || 'Simuladores';
     els.viewSubtitle.textContent = `${course.sigla} · ${course.nome}`;
@@ -3379,6 +3488,9 @@
     });
 
     // Hub de Cadeiras
+    if (els.hubPomoBtn) els.hubPomoBtn.addEventListener('click', function (e) { e.stopPropagation(); if (window.PortalPomodoro) window.PortalPomodoro.toggle(); });
+    if (els.hubSemNext) els.hubSemNext.addEventListener('click', function () { state.hubSemester = 2; renderHub(); });
+    if (els.hubSemPrev) els.hubSemPrev.addEventListener('click', function () { state.hubSemester = 1; renderHub(); });
     els.hubThemeToggle.addEventListener('click', toggleTheme);
     if (els.hubNotifBtn) els.hubNotifBtn.addEventListener('click', function (e) { e.stopPropagation(); if (window.PortalCommunity) window.PortalCommunity.toggleNotifPopover(); });
     if (els.hubPodiumBtn) els.hubPodiumBtn.addEventListener('click', openPodiumModal);
@@ -3416,6 +3528,8 @@
     els.sidebarClose.addEventListener('click', closeMobileSidebar);
     els.sidebarOverlay.addEventListener('click', closeMobileSidebar);
     els.themeToggle.addEventListener('click', toggleTheme);
+    if (els.sidebarPomoBtn) els.sidebarPomoBtn.addEventListener('click', function (e) { e.stopPropagation(); if (window.PortalPomodoro) window.PortalPomodoro.toggle(); });
+    if (els.mobilePomoBtn) els.mobilePomoBtn.addEventListener('click', function (e) { e.stopPropagation(); if (window.PortalPomodoro) window.PortalPomodoro.toggle(); });
     if (els.sidebarPrefsBtn) els.sidebarPrefsBtn.addEventListener('click', openPrefsModal);
     if (els.sidebarPodiumBtn) els.sidebarPodiumBtn.addEventListener('click', function () { closeMobileSidebar(); openPodiumModal(); });
     if (els.mobileNotifBtn) els.mobileNotifBtn.addEventListener('click', function (e) { e.stopPropagation(); if (window.PortalCommunity) window.PortalCommunity.toggleNotifPopover(); });

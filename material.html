@@ -185,6 +185,32 @@
     }
 
     .status-box p { margin: 0; color: var(--bar-muted); max-width: 460px; font-size: 0.9rem; }
+    body.is-focus-mode .top-bar { display: none; }
+
+    .focus-exit-btn {
+      position: fixed;
+      top: calc(0.55rem + env(safe-area-inset-top, 0px));
+      right: 0.65rem;
+      z-index: 60;
+      display: none;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.32rem 0.62rem;
+      border: 1px solid var(--bar-border);
+      border-radius: 999px;
+      background-color: var(--bar-bg);
+      color: var(--bar-text);
+      font-size: 0.74rem;
+      font-weight: 650;
+      opacity: 0.8;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+      transition: opacity 0.15s ease, background-color 0.15s ease;
+    }
+
+    .focus-exit-btn:hover { opacity: 1; background-color: var(--bar-btn-hover); }
+    body.is-focus-mode .focus-exit-btn { display: inline-flex; }
+
     .hidden { display: none !important; }
 
     @media (max-width: 780px) {
@@ -211,10 +237,13 @@
         <button id="seen-mat-btn" type="button" class="btn btn-seen hidden" title="Marcar como visto">✓ <span class="btn-label-hide-sm">Visto</span></button>
         <button id="vote-mat-btn" type="button" class="btn btn-vote hidden" title="Marcar como Útil">👍 <span id="vote-mat-count">0</span></button>
         <button id="copy-mat-btn" type="button" class="btn hidden" title="Copiar link direto" aria-label="Copiar link direto">🔗</button>
+        <button id="focus-mode-btn" type="button" class="btn" title="Modo Foco (F) — ocultar barra superior" aria-label="Modo Foco">⤢</button>
         <a id="open-raw-btn" class="btn hidden" href="#" target="_blank" rel="noopener">Abrir nativo</a>
         <button id="download-btn" type="button" class="btn btn-primary hidden">⬇ <span class="btn-label-hide-sm">Descarregar</span></button>
       </div>
     </header>
+
+    <button id="focus-exit-btn" type="button" class="focus-exit-btn" title="Sair do Modo Foco (F ou Esc)" aria-label="Sair do Modo Foco">⤡ Sair do Foco</button>
 
     <main class="frame-area">
       <iframe id="mat-frame" title="Visualizador de Material"></iframe>
@@ -361,12 +390,49 @@
         els.extBadge.textContent = ext.toUpperCase();
         els.extBadge.classList.remove('hidden');
 
+        // Modo Foco + Atalhos de teclado (← Anterior, → Próximo, V Visto, F Modo Foco, Esc sair)
+        let prevMatHref = null;
+        let nextMatHref = null;
+        const focusBtn = document.getElementById('focus-mode-btn');
+        const focusExitBtn = document.getElementById('focus-exit-btn');
+        function setFocusMode(on) {
+          document.body.classList.toggle('is-focus-mode', Boolean(on));
+        }
+        if (focusBtn) focusBtn.addEventListener('click', function () { setFocusMode(true); });
+        if (focusExitBtn) focusExitBtn.addEventListener('click', function () { setFocusMode(false); });
+
+        document.addEventListener('keydown', function (e) {
+          if (e.ctrlKey || e.metaKey || e.altKey) return;
+          const t = e.target;
+          const tag = (t && t.tagName ? t.tagName : '').toUpperCase();
+          if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
+
+          if (e.key === 'ArrowLeft' && prevMatHref) {
+            e.preventDefault();
+            window.location.href = prevMatHref;
+          } else if (e.key === 'ArrowRight' && nextMatHref) {
+            e.preventDefault();
+            window.location.href = nextMatHref;
+          } else if (e.key === 'v' || e.key === 'V') {
+            if (!els.seenBtn.classList.contains('hidden')) {
+              e.preventDefault();
+              els.seenBtn.click();
+            }
+          } else if (e.key === 'f' || e.key === 'F') {
+            e.preventDefault();
+            setFocusMode(!document.body.classList.contains('is-focus-mode'));
+          } else if (e.key === 'Escape' && document.body.classList.contains('is-focus-mode')) {
+            e.preventDefault();
+            setFocusMode(false);
+          }
+        });
+
         // 1. Marcar automaticamente como Visto (mesmo vindo de link direto/Chat/WhatsApp)
         let currentlySeen = setMatSeen(userId, item.id, true);
         function refreshSeenBtn() {
           els.seenBtn.classList.toggle('is-active', currentlySeen);
           els.seenBtn.setAttribute('aria-pressed', currentlySeen ? 'true' : 'false');
-          els.seenBtn.title = currentlySeen ? 'Marcado como visto (clica para desmarcar)' : 'Marcar como visto';
+          els.seenBtn.title = currentlySeen ? 'Marcado como visto (V para alternar)' : 'Marcar como visto (V)';
         }
         els.seenBtn.classList.remove('hidden');
         refreshSeenBtn();
@@ -411,13 +477,15 @@
               if (prevItem || nextItem) {
                 els.navGroup.classList.remove('hidden');
                 if (prevItem) {
-                  els.prevBtn.href = `material.html?id=${encodeURIComponent(prevItem.id)}`;
-                  els.prevBtn.title = `Anterior: ${prevItem.titulo}`;
+                  prevMatHref = `material.html?id=${encodeURIComponent(prevItem.id)}`;
+                  els.prevBtn.href = prevMatHref;
+                  els.prevBtn.title = `Anterior (←): ${prevItem.titulo}`;
                   els.prevBtn.classList.remove('hidden');
                 }
                 if (nextItem) {
-                  els.nextBtn.href = `material.html?id=${encodeURIComponent(nextItem.id)}`;
-                  els.nextBtn.title = `Próximo: ${nextItem.titulo}`;
+                  nextMatHref = `material.html?id=${encodeURIComponent(nextItem.id)}`;
+                  els.nextBtn.href = nextMatHref;
+                  els.nextBtn.title = `Próximo (→): ${nextItem.titulo}`;
                   els.nextBtn.classList.remove('hidden');
                 }
               }

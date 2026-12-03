@@ -192,6 +192,49 @@
       text-align: center;
     }
 
+    .icon-focus-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border: 0;
+      border-radius: 8px;
+      background-color: var(--bar-btn-bg);
+      color: var(--bar-text);
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .icon-focus-btn:hover { background-color: var(--bar-btn-hover); }
+
+    body.is-focus-mode .top-bar { display: none; }
+
+    .focus-exit-btn {
+      position: fixed;
+      top: calc(0.55rem + env(safe-area-inset-top, 0px));
+      right: 0.65rem;
+      z-index: 60;
+      display: none;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.32rem 0.62rem;
+      border: 1px solid var(--bar-border);
+      border-radius: 999px;
+      background-color: var(--bar-bg);
+      color: var(--bar-text);
+      font-size: 0.74rem;
+      font-weight: 650;
+      opacity: 0.78;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+      transition: opacity 0.15s ease, background-color 0.15s ease;
+    }
+
+    .focus-exit-btn:hover { opacity: 1; background-color: var(--bar-btn-hover); }
+    body.is-focus-mode .focus-exit-btn { display: inline-flex; }
+
     .hidden { display: none !important; }
 
     @media (max-width: 640px) {
@@ -209,12 +252,15 @@
       </div>
       <div class="top-right">
         <span id="sync-pill" class="sync-pill">A ligar...</span>
+        <button id="focus-mode-btn" type="button" class="icon-focus-btn" title="Modo Foco (F) — ocultar barra superior" aria-label="Modo Foco">⤢</button>
         <div id="user-chip" class="user-chip hidden">
           <div id="user-avatar" class="user-mini-avatar"></div>
           <span id="user-name"></span>
         </div>
       </div>
     </header>
+
+    <button id="focus-exit-btn" type="button" class="focus-exit-btn" title="Sair do Modo Foco (F ou Esc)" aria-label="Sair do Modo Foco">⤡ Sair do Foco</button>
 
     <main class="frame-area">
       <iframe id="sim-frame" title="Simulador de Treino"></iframe>
@@ -518,6 +564,68 @@
           if (e.key === sim.storageKey) scheduleSync();
           if (e.key === 'moodle_sim_dark_mode') checkTheme();
         });
+
+        // Modo Foco (ocultar barra superior — botão ⤢ ou tecla F / Esc)
+        const focusBtn = document.getElementById('focus-mode-btn');
+        const focusExitBtn = document.getElementById('focus-exit-btn');
+        function setFocusMode(on) {
+          document.body.classList.toggle('is-focus-mode', Boolean(on));
+        }
+        function handleFocusKeydown(e) {
+          if (e.ctrlKey || e.metaKey || e.altKey) return;
+          const t = e.target;
+          const tag = (t && t.tagName ? t.tagName : '').toUpperCase();
+          if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
+          if (e.key === 'f' || e.key === 'F') {
+            e.preventDefault();
+            setFocusMode(!document.body.classList.contains('is-focus-mode'));
+          } else if (e.key === 'Escape' && document.body.classList.contains('is-focus-mode')) {
+            e.preventDefault();
+            setFocusMode(false);
+          }
+        }
+        if (focusBtn) focusBtn.addEventListener('click', function () { setFocusMode(true); });
+        if (focusExitBtn) focusExitBtn.addEventListener('click', function () { setFocusMode(false); });
+        document.addEventListener('keydown', handleFocusKeydown);
+        els.frame.addEventListener('load', function () {
+          try {
+            if (els.frame.contentDocument) {
+              els.frame.contentDocument.addEventListener('keydown', handleFocusKeydown);
+            }
+          } catch (e) {}
+        });
+
+        // Presença volátil em tempo real (mostra aos colegas que estás a treinar esta cadeira)
+        if (window.PortalDB && navigator.onLine !== false) {
+          try {
+            const pCh = window.PortalDB.client.channel('ltdia-presence-live', {
+              config: { presence: { key: userId } },
+            });
+            pCh.subscribe(function (status) {
+              if (status === 'SUBSCRIBED') {
+                let pomoActive = false;
+                try {
+                  const rawP = localStorage.getItem('portal_pomodoro_state');
+                  const ps = rawP ? JSON.parse(rawP) : null;
+                  pomoActive = Boolean(ps && ps.running && ps.phase === 'focus' && ps.endAt > Date.now());
+                } catch (e) {}
+                pCh.track({
+                  user_id: userId,
+                  name: (profile && profile.display_name) || 'Estudante',
+                  screen: 'simulador',
+                  course_id: sim.courseId || null,
+                  course_sigla: sim.courseSigla || null,
+                  section: String(sim.tipo || '').toLowerCase() === 'exame' ? 'exame' : 'testes',
+                  pomodoro: pomoActive,
+                  updated_at: Date.now(),
+                }).catch(function () {});
+              }
+            });
+            window.addEventListener('beforeunload', function () {
+              try { window.PortalDB.client.removeChannel(pCh); } catch (e) {}
+            });
+          } catch (e) {}
+        }
 
         els.frame.src = encodeURI(sim.caminho);
       }

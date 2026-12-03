@@ -41,6 +41,10 @@
     unreadFeed: 0,
     unreadChat: 0,
     channel: null,
+    presenceChannel: null,
+    presenceSubscribed: false,
+    presenceMeta: { screen: 'hub', courseId: null, courseSigla: null, section: null, pomodoro: false },
+    onlineUsers: [],
     realtimeSubscribed: false,
     pollTimer: null,
     timeTickTimer: null,
@@ -894,6 +898,99 @@
     }
   }
 
+  function extractOnlineUsersFromChannel(ch) {
+    if (!ch || typeof ch.presenceState !== 'function') return [];
+    const raw = ch.presenceState() || {};
+    const byUid = new Map();
+    Object.keys(raw).forEach(function (key) {
+      const list = Array.isArray(raw[key]) ? raw[key] : [];
+      for (let i = 0; i < list.length; i++) {
+        const entry = list[i];
+        if (!entry || !entry.user_id) continue;
+        const prev = byUid.get(entry.user_id);
+        if (!prev || (entry.updated_at || 0) >= (prev.updated_at || 0)) {
+          byUid.set(entry.user_id, entry);
+        }
+      }
+    });
+    return Array.from(byUid.values()).sort(function (a, b) {
+      return String(a.name || '').localeCompare(String(b.name || ''), 'pt');
+    });
+  }
+
+  function buildPresenceStripHtml() {
+    const list = Array.isArray(state.onlineUsers) ? state.onlineUsers : [];
+    if (list.length === 0) return '';
+    const countLabel = list.length === 1 ? '1 online' : `${list.length} online`;
+    const namesHtml = list.slice(0, 6).map(function (u) {
+      const tag = u.course_sigla ? ` (${u.course_sigla}${u.pomodoro ? ' 🍅' : ''})` : (u.pomodoro ? ' 🍅' : '');
+      return escapeHtml(`${u.name || 'Colega'}${tag}`);
+    }).join(', ');
+    const extra = list.length > 6 ? ` +${list.length - 6}` : '';
+    return `<div id="chat-presence-strip" class="chat-presence-strip" title="${escapeHtml(list.map(function (u) { return (u.name || 'Colega') + (u.course_sigla ? ' · ' + u.course_sigla : ''); }).join(' | '))}"><span class="presence-dot" aria-hidden="true"></span><span class="chat-presence-text"><strong>${countLabel}</strong> · ${namesHtml}${extra}</span></div>`;
+  }
+
+  function refreshPresenceUI() {
+    if (chatDockEl && (state.chatMode === 'open' || state.chatMode === 'expanded')) {
+      const strip = chatDockEl.querySelector('#chat-presence-strip');
+      const html = buildPresenceStripHtml();
+      if (strip) {
+        if (html) strip.outerHTML = html;
+        else strip.remove();
+      } else if (html) {
+        const hdr = chatDockEl.querySelector('#chat-win-header');
+        if (hdr) hdr.insertAdjacentHTML('afterend', html);
+      }
+    }
+    if (state.ctx && typeof state.ctx.onPresenceChange === 'function') {
+      try { state.ctx.onPresenceChange(state.onlineUsers.slice()); } catch (e) {}
+    }
+  }
+
+  function trackPresenceNow() {
+    if (!state.presenceChannel || !state.presenceSubscribed || !state.ctx || !state.ctx.userId) return;
+    const prof = state.ctx.currentProfile || {};
+    const m = state.presenceMeta || {};
+    state.presenceChannel.track({
+      user_id: state.ctx.userId,
+      name: prof.display_name || prof.username || 'Estudante',
+      screen: m.screen || 'hub',
+      course_id: m.courseId || null,
+      course_sigla: m.courseSigla || null,
+      section: m.section || null,
+      pomodoro: Boolean(m.pomodoro),
+      updated_at: Date.now(),
+    }).catch(function () {});
+  }
+
+  function subscribePresence() {
+    if (!window.PortalDB || !state.ctx || !state.ctx.userId || state.presenceChannel) return;
+    try {
+      const client = window.PortalDB.client;
+      state.presenceChannel = client.channel('ltdia-presence-live', {
+        config: { presence: { key: state.ctx.userId } },
+      });
+      state.presenceChannel
+        .on('presence', { event: 'sync' }, function () {
+          state.onlineUsers = extractOnlineUsersFromChannel(state.presenceChannel);
+          refreshPresenceUI();
+        })
+        .subscribe(function (status) {
+          state.presenceSubscribed = (status === 'SUBSCRIBED');
+          if (state.presenceSubscribed) {
+            trackPresenceNow();
+          }
+        });
+    } catch (e) {
+      console.warn('Presence indisponível:', e && e.message ? e.message : e);
+    }
+  }
+
+  function updatePresence(patch) {
+    state.presenceMeta = Object.assign({}, state.presenceMeta, patch || {});
+    trackPresenceNow();
+  }
+
   function attachRefToChat(ref) {
     const clean = sanitizeRef(ref);
     if (!clean) return;
@@ -1502,6 +1599,8 @@
           </div>
         </header>
 
+        ${buildPresenceStripHtml()}
+
         <div class="chat-drop-hint" aria-hidden="true">📎 Solta aqui para anexar ao Chat</div>
 
         ${(function () {
@@ -2105,6 +2204,7 @@
         markChatRead();
       }
       subscribeRealtime();
+      subscribePresence();
       renderChatDock(true);
       if (state.notifOpen) renderNotifPopover();
     } catch (e) {
@@ -2122,6 +2222,12 @@
     if (state.channel && window.PortalDB) {
       try { window.PortalDB.client.removeChannel(state.channel); } catch (e) {}
     }
+    if (state.presenceChannel && window.PortalDB) {
+      try { window.PortalDB.client.removeChannel(state.presenceChannel); } catch (e) {}
+    }
+    state.presenceChannel = null;
+    state.presenceSubscribed = false;
+    state.onlineUsers = [];
     if (state.pollTimer) {
       clearInterval(state.pollTimer);
       state.pollTimer = null;
@@ -2185,6 +2291,8 @@
     closeOverlayForBack,
     setChatMode,
     setActiveScreen,
+    updatePresence,
+    getOnlineUsers: function () { return state.onlineUsers.slice(); },
     attachRefToChat,
     logActivity,
     fetchAll,
