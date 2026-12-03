@@ -1,6 +1,6 @@
 # LTDIA Hub — Estado Global do Projeto & Especificação Técnica
 
-> **Versão Atual:** `v3.1.1`  
+> **Versão Atual:** `v3.2`  
 > **Última Atualização:** 3 de Dezembro de 2026  
 > **Finalidade deste documento:** Fonte única de verdade sobre a arquitetura, funcionalidades ativas, modelo de base de dados (Supabase), Edge Functions, workflows CI/CD, chaves de persistência e histórico de versões do **LTDIA Hub**.
 
@@ -26,6 +26,10 @@ O **LTDIA Hub** é um portal académico colaborativo para a Licenciatura em Tecn
 - **Indicador Visual:** Chip discreto `.version-chip` fixo nas barras superiores (`index.html`, `simulador.html` e `material.html`), sem tapar conteúdo.
 
 ### Histórico de Versões
+- **`v3.2` (03-Dez-2026) — Fichas & Exames em PDF em "Testes de Treino" e "Exame Final":**
+  - **Migração SQL (`fase8_pdf_testes_exames_v32.sql`):** alargada a constraint `CHECK` de `public.materials.section` para aceitar `'powerpoint'`, `'resumos'`, `'testes'` e `'exame'`.
+  - **Dropzone Unificada `.html` + `.pdf` (`materials.js`, `app.js`, `index.html`):** a zona de publicação de Testes de Treino e Exame Final aceita agora tanto simuladores `.html` (GitHub) como 1 ou múltiplos PDFs em simultâneo (Supabase Storage, upload instantâneo com fila editável e escolha de Teste/Pasta).
+  - **Lista Unificada & Ecossistema Completo (`app.js`, `community.js`, `utils.js`, `material.html`):** PDFs e simuladores HTML partilham os mesmos acordeões por teste/pasta com pesquisa, `★ Fixados`, `✓ Visto`, `👍 Útil`, anexos no Chat (`k: 'mat'` abrindo `material.html`), `Ctrl+K`, Pódio (`+1 pt` em Testes + Exames), Moderação e botão `← Testes` / `← Exame` em `material.html`.
 - **`v3.1.1` (03-Dez-2026) — Alinhamento Estável (Zero Layout Shift) & Animações Fluidas:**
   - **Centragem fixa (`style.css`, `index.html`, `app.js`):** `scrollbar-gutter: stable` em desktop (elimina o salto horizontal de 8 px nos títulos/conteúdo e 15 px no sino/chat entre páginas curtas e longas), `padding-top` fixo e altura reservada em `#hub-sem-sub` no Hub (zero salto vertical ao alternar 1.º ↔ 2.º Semestre), `.view-header` fixo ao trocar de secção na cadeira e `#app-shell` sem `transform` para manter a sidebar fixa ancorada.
   - **Fluidez sem vibrações (`style.css`, `app.js`, `community.js`):** curva suave `cubic-bezier(0.25, 1, 0.5, 1)` sem `scale()` subpixel, remoção de animações em classes persistentes (`.is-fav`, `.is-seen`, `.is-voted`, `.is-mine`), acordeões animados apenas no clique manual e Chat animado apenas ao abrir.
@@ -158,5 +162,5 @@ cd "/home/gabriel/OneDrive/!Iscte Sintra/zExtra e Projetos (uni)/iscte-simulador
 git pull
 python -m http.server 8000
 # Após validar em http://localhost:8000:
-pub-sim "chore(v3.1.1): mensagem do commit"
+pub-sim "chore(v3.2): mensagem do commit"
 ```

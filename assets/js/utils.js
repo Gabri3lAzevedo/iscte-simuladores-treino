@@ -119,6 +119,9 @@
     const resumos = matList.filter(function (m) {
       return m.section === 'resumos' && ((pid && m.uploaded_by === pid) || (pKey && normName(m.author_name) === pKey));
     });
+    const testMats = matList.filter(function (m) {
+      return (m.section === 'testes' || m.section === 'exame') && ((pid && m.uploaded_by === pid) || (pKey && normName(m.author_name) === pKey));
+    });
     const sims = simList.filter(function (s) {
       return (pid && s.authorId === pid) || (pKey && normName(s.autor) === pKey);
     });
@@ -132,14 +135,15 @@
     return {
       ppts,
       resumos,
+      testMats,
       sims,
       ideas: userIdeas,
       pptsCount: ppts.length,
       resumosCount: resumos.length,
-      simsCount: sims.length,
+      simsCount: sims.length + testMats.length,
       ideasCount: userIdeas.length,
       ideaPts,
-      totalPts: ppts.length + resumos.length + sims.length + ideaPts,
+      totalPts: ppts.length + resumos.length + sims.length + testMats.length + ideaPts,
     };
   }
 

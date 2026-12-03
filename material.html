@@ -378,9 +378,10 @@
         document.title = `${item.titulo} · LTDIA Hub`;
         const backBtn = document.getElementById('back-btn');
         if (backBtn && item.course_id) {
-          const sec = item.section === 'resumos' ? 'resumos' : 'powerpoint';
+          const validSecs = { powerpoint: '← PowerPoints', resumos: '← Resumos', testes: '← Testes', exame: '← Exame' };
+          const sec = validSecs[item.section] ? item.section : 'powerpoint';
           backBtn.href = `index.html?course=${encodeURIComponent(item.course_id)}&section=${encodeURIComponent(sec)}`;
-          backBtn.textContent = sec === 'resumos' ? '← Resumos' : '← PowerPoints';
+          backBtn.textContent = validSecs[sec];
           backBtn.addEventListener('click', function () {
             try {
               sessionStorage.setItem('portal_session_course', item.course_id);

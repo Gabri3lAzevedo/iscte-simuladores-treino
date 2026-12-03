@@ -238,7 +238,7 @@
     const id = String(raw.id || '').trim().slice(0, 140);
     const c = String(raw.c || '').trim().slice(0, 40);
     if (!id || !c) return null;
-    return {
+    const out = {
       t,
       c,
       s: String(raw.s || c.toUpperCase()).trim().slice(0, 20),
@@ -246,6 +246,8 @@
       id,
       n: String(raw.n || 'Recurso').replace(/[\[\]\r\n]+/g, ' ').trim().slice(0, 90),
     };
+    if (raw.k === 'mat') out.k = 'mat';
+    return out;
   }
 
   function parseChatBody(rawBody) {
@@ -276,7 +278,7 @@
   }
 
   function getDirectOpenUrl(ref) {
-    if (ref.t === 'powerpoint' || ref.t === 'resumos') {
+    if (ref.k === 'mat' || ref.t === 'powerpoint' || ref.t === 'resumos') {
       return `material.html?id=${encodeURIComponent(ref.id)}`;
     }
     return `simulador.html?id=${encodeURIComponent(ref.id)}`;
@@ -285,7 +287,7 @@
   function buildRefCardHtml(ref) {
     const meta = getActionMeta(ref.t);
     const directUrl = getDirectOpenUrl(ref);
-    const isMat = ref.t === 'powerpoint' || ref.t === 'resumos';
+    const isMat = ref.k === 'mat' || ref.t === 'powerpoint' || ref.t === 'resumos';
     return `
       <div class="chat-ref-card" role="button" tabindex="0"
            data-chat-ref-course="${escapeHtml(ref.c)}"
@@ -1129,6 +1131,7 @@
         sec: row.getAttribute('data-ref-section'),
         id: row.getAttribute('data-item-id'),
         n: row.getAttribute('data-ref-title'),
+        k: row.getAttribute('data-ref-kind') || undefined,
       });
       if (!ref) return;
       state.draggingRef = ref;

@@ -208,6 +208,7 @@
     studentWorkspace: document.getElementById('student-workspace'),
     materialsWorkspace: document.getElementById('materials-workspace'),
     inlineSimPublisher: document.getElementById('inline-sim-publisher'),
+    inlinePdfQueue: document.getElementById('inline-pdf-queue'),
     continueBanner: document.getElementById('continue-banner'),
     continueTitle: document.getElementById('continue-title'),
     continueMeta: document.getElementById('continue-meta'),
@@ -665,9 +666,21 @@
       state.featureIdeas = Array.isArray(ideas) ? ideas : [];
     } catch (e) {}
 
+    const testPdfAsSims = state.materials
+      .filter(function (m) { return m.section === 'testes' || m.section === 'exame'; })
+      .map(function (m) {
+        return {
+          id: m.id,
+          titulo: m.titulo,
+          autor: m.author_name || '',
+          authorId: m.uploaded_by || null,
+          courseId: m.course_id,
+        };
+      });
+
     window.PortalPodium.renderPodiumModal(els.podiumModalBody, {
-      materials: state.materials,
-      simulators: state.simulators,
+      materials: state.materials.filter(function (m) { return m.section === 'powerpoint' || m.section === 'resumos'; }),
+      simulators: state.simulators.concat(testPdfAsSims),
       ideas: state.featureIdeas,
       publicProfiles: state.publicProfiles,
       currentProfile: state.profile,
@@ -701,11 +714,13 @@
     for (let i = 0; i < state.materials.length; i++) {
       const m = state.materials[i];
       const c = courseById.get(m.course_id);
+      const sec = SECTION_LABELS[m.section] ? m.section : 'powerpoint';
       items.push({
-        t: m.section === 'resumos' ? 'resumos' : 'powerpoint',
+        t: sec,
+        k: 'mat',
         c: m.course_id,
         s: c ? c.sigla : String(m.course_id || '').toUpperCase(),
-        sec: m.section === 'resumos' ? 'resumos' : 'powerpoint',
+        sec: sec,
         id: m.id,
         n: m.titulo,
         _pri: m.course_id === activeCid ? 0 : 1,
@@ -1583,6 +1598,7 @@
     // Fase 3A/3B: qualquer aluno autenticado pode entrar em cadeiras vazias para contribuir
     state.activeCourseId = courseId;
     state.inlinePublisherKey = '';
+    clearInlinePdfQueue();
     state.continueDismissed = false;
     resetFiltersState();
 
@@ -1593,8 +1609,8 @@
     } else if (prefDefaultSec && prefDefaultSec !== 'auto' && SECTION_LABELS[prefDefaultSec]) {
       state.activeSection = prefDefaultSec;
     } else {
-      const hasTestes = courseSims.some(function (s) { return !isExamSim(s); });
-      const hasExame = courseSims.some(function (s) { return isExamSim(s); });
+      const hasTestes = courseSims.some(function (s) { return !isExamSim(s); }) || courseMats.some(function (m) { return m.section === 'testes'; });
+      const hasExame = courseSims.some(function (s) { return isExamSim(s); }) || courseMats.some(function (m) { return m.section === 'exame'; });
       const hasPP = courseMats.some(function (m) { return m.section === 'powerpoint'; });
       const hasRes = courseMats.some(function (m) { return m.section === 'resumos'; });
       if (hasTestes) state.activeSection = 'testes';
@@ -1623,6 +1639,7 @@
     const changed = state.activeSection !== section;
     state.activeSection = section;
     sessionSet(SESSION_SECTION_KEY, section);
+    clearInlinePdfQueue();
     resetFiltersState();
     closeMobileSidebar();
     renderCourseView();
@@ -1723,11 +1740,17 @@
     els.continueBanner.classList.remove('hidden');
   }
 
-  function renderKpis(sectionSims) {
+  function renderKpis(sectionSims, sectionPdfs) {
     let completed = 0;
     let attempts = 0;
     let bestPctSum = 0;
     let favCount = 0;
+
+    if (Array.isArray(sectionPdfs)) {
+      for (let i = 0; i < sectionPdfs.length; i++) {
+        if (state.matFavorites.has(String(sectionPdfs[i].id))) favCount++;
+      }
+    }
 
     for (let i = 0; i < sectionSims.length; i++) {
       const sim = sectionSims[i];
@@ -1886,8 +1909,105 @@
     );
   }
 
-  function renderSimulatorsList(filteredSims, totalInSection) {
-    if (filteredSims.length === 0) {
+  function clearInlinePdfQueue() {
+    if (!els.inlinePdfQueue) return;
+    if (els.inlinePdfQueue._pdfQueueApi && typeof els.inlinePdfQueue._pdfQueueApi.clear === 'function') {
+      els.inlinePdfQueue._pdfQueueApi.clear();
+    } else {
+      els.inlinePdfQueue.innerHTML = '';
+      els.inlinePdfQueue.classList.add('hidden');
+    }
+  }
+
+  function syncInlinePublisherDropzone() {
+    if (!els.inlineSimPublisher) return;
+    const course = state.courses.find(function (c) { return c.id === state.activeCourseId; });
+    const secLabel = SECTION_LABELS[state.activeSection] || 'Testes de Treino';
+    const fileInp = els.inlineSimPublisher.querySelector('input[type="file"]');
+    if (fileInp) {
+      if (fileInp.getAttribute('accept') !== '.html,.htm,.pdf') {
+        fileInp.setAttribute('accept', '.html,.htm,.pdf');
+      }
+      if (!fileInp.multiple) fileInp.multiple = true;
+    }
+    const dzTitle = els.inlineSimPublisher.querySelector('.dropzone-title');
+    if (dzTitle && course && /\.html/i.test(dzTitle.textContent || '') && !/\.pdf/i.test(dzTitle.textContent || '')) {
+      dzTitle.textContent = `Arrasta simuladores (.html) ou fichas/exames (.pdf) para publicar em ${course.sigla} · ${secLabel}`;
+    }
+  }
+
+  function applyPdfFilters(sectionPdfs) {
+    const query = state.filters.search.trim().toLowerCase();
+    return (sectionPdfs || []).filter(function (mat) {
+      if (state.filters.onlyFavorites && !state.matFavorites.has(String(mat.id))) return false;
+      if (state.activeSection === 'testes' && state.filters.tipo !== 'all' && state.filters.tipo !== 'PDF') {
+        return false;
+      }
+      if (query) {
+        const hay = [mat.titulo, mat.filename, mat.grupo, mat.author_name, 'pdf']
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!hay.includes(query)) return false;
+      }
+      return true;
+    });
+  }
+
+  function buildPdfTestRowHtml(it, course, section, votesByMat, myVotes, topVotedId, maxVotes) {
+    const openUrl = `material.html?id=${encodeURIComponent(it.id)}`;
+    const isAdmin = Boolean(state.profile && state.profile.role === 'admin');
+    const isOwner = Boolean(state.user && it.uploaded_by && it.uploaded_by === state.user.id);
+    const canManage = isAdmin || isOwner;
+    const isFav = state.matFavorites.has(String(it.id));
+    const isSeen = state.matSeen.has(String(it.id));
+    const voteCount = votesByMat.get(it.id) || 0;
+    const isVoted = myVotes.has(it.id);
+    const fmtSize = window.PortalMaterials && window.PortalMaterials.formatBytes
+      ? window.PortalMaterials.formatBytes(it.size_bytes)
+      : '';
+    const fmtDate = U.formatDatePt ? U.formatDatePt(it.created_at) : '';
+    const openTarget = (window.PortalPWA && window.PortalPWA.isStandalone()) ? '' : ' target="_blank" rel="noopener"';
+
+    return `
+      <article class="mat-row ${isSeen ? 'is-seen' : ''}" draggable="true" data-item-id="${escapeHtml(it.id)}" data-ref-type="${escapeHtml(section)}" data-ref-kind="mat" data-ref-course="${escapeHtml(course.id)}" data-ref-sigla="${escapeHtml(course.sigla)}" data-ref-section="${escapeHtml(section)}" data-ref-title="${escapeHtml(it.titulo)}" title="Podes arrastar este PDF para o Chat">
+        <div class="mat-row-lead">
+          <button type="button" class="star-btn ${isFav ? 'is-fav' : ''}" data-sim-mat-fav="${escapeHtml(it.id)}" aria-label="${isFav ? 'Remover dos fixados' : 'Fixar ficha'}" title="${isFav ? 'Remover dos fixados' : 'Fixar ficha'}">${isFav ? '★' : '☆'}</button>
+          <div class="mat-row-main">
+            <div class="sim-row-header">
+              <span class="badge badge-ext-pdf">PDF</span>
+              <h3 class="sim-row-title">${escapeHtml(it.titulo)}</h3>
+            </div>
+            <div class="sim-meta">
+              ${fmtSize ? `<span>${escapeHtml(fmtSize)}</span>` : ''}
+              ${fmtDate ? `<span>${escapeHtml(fmtDate)}</span>` : ''}
+              ${it.author_name ? `<span>por ${escapeHtml(it.author_name)}</span>` : ''}
+              ${topVotedId && it.id === topVotedId && maxVotes > 0 ? '<span class="mat-top-badge">🏆 Mais útil</span>' : ''}
+              ${isSeen ? '<span class="mat-seen-tag">✓ Visto</span>' : ''}
+            </div>
+          </div>
+        </div>
+        <div class="mat-row-actions">
+          <a class="btn btn-primary btn-sm" data-sim-mat-open="${escapeHtml(it.id)}" href="${escapeHtml(openUrl)}"${openTarget}>Abrir</a>
+          <button type="button" class="mat-seen-btn ${isSeen ? 'is-seen' : ''}" data-sim-mat-seen="${escapeHtml(it.id)}" aria-pressed="${isSeen ? 'true' : 'false'}" title="${isSeen ? 'Marcar como por ver' : 'Marcar como visto'}" aria-label="Marcar como visto">✓</button>
+          <button type="button" class="mat-vote-btn ${isVoted ? 'is-voted' : ''}" data-sim-mat-vote="${escapeHtml(it.id)}" aria-pressed="${isVoted ? 'true' : 'false'}" title="${isVoted ? 'Remover voto Útil' : 'Marcar como Útil'}">👍 <span>${voteCount}</span></button>
+          <button type="button" class="icon-btn row-chat-btn" data-sim-mat-chat="${escapeHtml(it.id)}" title="Enviar no Chat" aria-label="Enviar no Chat"><svg class="icon" aria-hidden="true"><use href="#i-chat"></use></svg></button>
+          <button type="button" class="icon-btn row-link-btn" data-sim-mat-copy="${escapeHtml(it.id)}" title="Copiar link direto" aria-label="Copiar link direto"><svg class="icon" aria-hidden="true"><use href="#i-link"></use></svg></button>
+          <button type="button" class="icon-btn" data-sim-mat-download="${escapeHtml(it.id)}" title="Descarregar ${escapeHtml(it.filename)}" aria-label="Descarregar"><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg></button>
+          ${canManage ? `
+            <button type="button" class="btn btn-outline btn-xs btn-row-action" data-sim-mat-edit="${escapeHtml(it.id)}" title="Editar título ou grupo" aria-label="Editar"><svg class="icon" aria-hidden="true"><use href="#i-edit"></use></svg><span class="action-label">Editar</span></button>
+            <button type="button" class="btn btn-danger-outline btn-xs btn-row-action" data-sim-mat-delete="${escapeHtml(it.id)}" title="Apagar PDF" aria-label="Apagar"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg><span class="action-label">Apagar</span></button>
+          ` : ''}
+        </div>
+      </article>
+    `;
+  }
+
+  function renderSimulatorsList(filteredSims, totalSimsInSec, filteredPdfs, totalPdfsInSec) {
+    const pdfsList = Array.isArray(filteredPdfs) ? filteredPdfs : [];
+    const totalInSection = (totalSimsInSec || 0) + (totalPdfsInSec || 0);
+
+    if (filteredSims.length === 0 && pdfsList.length === 0) {
       els.simulatorsContainer.innerHTML = '';
       els.emptyState.classList.remove('hidden');
 
@@ -1897,15 +2017,15 @@
             ? 'Sem exames finais nesta cadeira'
             : 'Sem testes de treino nesta cadeira';
         els.emptyMessage.textContent =
-          'Ainda não existem simuladores nesta secção. Experimenta a outra secção na barra lateral.';
+          'Arrasta simuladores (.html) ou fichas/exames (.pdf) para a zona acima para partilhares com a turma.';
         els.resetFiltersBtn.classList.add('hidden');
       } else if (state.filters.onlyFavorites) {
-        els.emptyTitle.textContent = 'Sem simuladores fixados';
-        els.emptyMessage.textContent = 'Clica na estrela (☆) junto a qualquer simulador para o fixar aqui.';
+        els.emptyTitle.textContent = 'Sem itens fixados';
+        els.emptyMessage.textContent = 'Clica na estrela (☆) junto a qualquer simulador ou ficha PDF para o fixar aqui.';
         els.resetFiltersBtn.classList.remove('hidden');
       } else {
-        els.emptyTitle.textContent = 'Nenhum simulador encontrado';
-        els.emptyMessage.textContent = 'Nenhum simulador corresponde aos filtros aplicados.';
+        els.emptyTitle.textContent = 'Nenhum item encontrado';
+        els.emptyMessage.textContent = 'Nenhum simulador ou ficha PDF corresponde aos filtros aplicados.';
         els.resetFiltersBtn.classList.toggle('hidden', !hasActiveFilters());
       }
       return;
@@ -1926,17 +2046,60 @@
       state.accordionContextKey = ctxKey;
     }
 
-    const groups = groupByTeste(filteredSims);
+    // Unificar grupos de simuladores (.teste) e PDFs (.grupo)
+    const groupMap = new Map();
+    for (let i = 0; i < filteredSims.length; i++) {
+      const key = filteredSims[i].teste || 'Geral';
+      if (!groupMap.has(key)) groupMap.set(key, { key, sims: [], pdfs: [] });
+      groupMap.get(key).sims.push(filteredSims[i]);
+    }
+    for (let i = 0; i < pdfsList.length; i++) {
+      const key = pdfsList[i].grupo || 'Geral';
+      if (!groupMap.has(key)) groupMap.set(key, { key, sims: [], pdfs: [] });
+      groupMap.get(key).pdfs.push(pdfsList[i]);
+    }
+
+    const dir = state.filters.orderDir === 'asc' ? -1 : 1;
+    const groups = Array.from(groupMap.values()).sort(function (a, b) {
+      const wa = getTestSortWeight(a.key);
+      const wb = getTestSortWeight(b.key);
+      if (wa !== wb) return (wb - wa) * dir;
+      return a.key.localeCompare(b.key, 'pt', { numeric: true }) * dir;
+    });
+
+    // Preparar votos dos PDFs da secção
+    const votesByMat = new Map();
+    const myVotes = new Set();
+    const uid = state.user ? state.user.id : null;
+    for (let i = 0; i < state.materialVotes.length; i++) {
+      const v = state.materialVotes[i];
+      votesByMat.set(v.material_id, (votesByMat.get(v.material_id) || 0) + 1);
+      if (uid && v.user_id === uid) myVotes.add(v.material_id);
+    }
+    let topVotedId = null;
+    let maxVotes = 0;
+    for (let i = 0; i < pdfsList.length; i++) {
+      const vc = votesByMat.get(pdfsList[i].id) || 0;
+      if (vc > maxVotes) {
+        maxVotes = vc;
+        topVotedId = pdfsList[i].id;
+      }
+    }
+
+    const course = state.courses.find(function (c) { return c.id === state.activeCourseId; }) || { id: state.activeCourseId, sigla: String(state.activeCourseId || '').toUpperCase() };
     const expandAll = hasActiveFilters();
     let html = '';
 
     for (let g = 0; g < groups.length; g++) {
       const group = groups[g];
-      const sorted = sortSimsWithinGroup(group.sims);
+      const sortedSims = sortSimsWithinGroup(group.sims);
+      const sortedPdfs = group.pdfs.slice().sort(function (x, y) {
+        return String(x.titulo || '').localeCompare(String(y.titulo || ''), 'pt', { numeric: true, sensitivity: 'base' }) * (state.filters.orderDir === 'asc' ? 1 : -1);
+      });
 
       const unitsSet = new Set();
-      for (let i = 0; i < sorted.length; i++) {
-        if (sorted[i].unidades) unitsSet.add(sorted[i].unidades);
+      for (let i = 0; i < sortedSims.length; i++) {
+        if (sortedSims[i].unidades) unitsSet.add(sortedSims[i].unidades);
       }
       const unitsText = unitsSet.size > 0 ? Array.from(unitsSet).join(' · ') : '';
       const accMode = getPrefs().accordionMode || 'first';
@@ -1947,10 +2110,22 @@
           : (accMode === 'all' || (accMode === 'first' && g === 0)));
 
       let rowsHtml = '<div class="simulators-list">';
-      for (let i = 0; i < sorted.length; i++) {
-        rowsHtml += buildListRowHtml(sorted[i]);
+      for (let i = 0; i < sortedSims.length; i++) {
+        rowsHtml += buildListRowHtml(sortedSims[i]);
+      }
+      for (let i = 0; i < sortedPdfs.length; i++) {
+        rowsHtml += buildPdfTestRowHtml(sortedPdfs[i], course, state.activeSection, votesByMat, myVotes, topVotedId, maxVotes);
       }
       rowsHtml += '</div>';
+
+      let countLabel = '';
+      if (sortedSims.length > 0 && sortedPdfs.length > 0) {
+        countLabel = `${sortedSims.length} sim. · ${sortedPdfs.length} PDF`;
+      } else if (sortedPdfs.length > 0) {
+        countLabel = `${sortedPdfs.length} ${sortedPdfs.length === 1 ? 'ficha PDF' : 'fichas PDF'}`;
+      } else {
+        countLabel = `${sortedSims.length} ${sortedSims.length === 1 ? 'simulador' : 'simuladores'}`;
+      }
 
       html += `
         <details class="test-accordion" data-group-key="${escapeHtml(group.key)}" ${isOpen ? 'open' : ''}>
@@ -1961,7 +2136,7 @@
               ${unitsText ? `<span class="test-summary-units">${escapeHtml(unitsText)}</span>` : ''}
             </div>
             <div class="test-summary-right">
-              <span class="test-summary-count">${sorted.length} ${sorted.length === 1 ? 'simulador' : 'simuladores'}</span>
+              <span class="test-summary-count">${countLabel}</span>
             </div>
           </summary>
           <div class="test-accordion-body">${rowsHtml}</div>
@@ -1986,8 +2161,10 @@
     const courseMats = state.materials.filter(function (m) { return m.course_id === course.id; });
     const ppMats = courseMats.filter(function (m) { return m.section === 'powerpoint'; });
     const resMats = courseMats.filter(function (m) { return m.section === 'resumos'; });
+    const testesPdfs = courseMats.filter(function (m) { return m.section === 'testes'; });
+    const examePdfs = courseMats.filter(function (m) { return m.section === 'exame'; });
 
-    renderCourseSidebar(course, testesSims.length, exameSims.length, ppMats.length, resMats.length);
+    renderCourseSidebar(course, testesSims.length + testesPdfs.length, exameSims.length + examePdfs.length, ppMats.length, resMats.length);
     renderCoursePresencePill();
     pushCurrentPresence();
 
@@ -2077,12 +2254,13 @@
     }
 
     const sectionSims = state.activeSection === 'exame' ? exameSims : testesSims;
+    const sectionPdfs = state.activeSection === 'exame' ? examePdfs : testesPdfs;
 
-    // Mostrar filtro de Tipo apenas em Testes de Treino (em Exame todos são "Exame")
-    els.filterTipo.classList.toggle('hidden', state.activeSection === 'exame');
+    // Mostrar filtro de Tipo apenas em Testes de Treino quando há simuladores HTML (em Exame todos são "Exame")
+    els.filterTipo.classList.toggle('hidden', state.activeSection === 'exame' || sectionSims.length === 0);
 
     renderContinueBannerForCourse(courseSims);
-    renderKpis(sectionSims);
+    renderKpis(sectionSims, sectionPdfs);
 
     if (window.PortalPublisher && els.inlineSimPublisher && state.user) {
       const pubKey = `${course.id}:${state.activeSection}`;
@@ -2135,8 +2313,11 @@
       }
     }
 
+    syncInlinePublisherDropzone();
+
     const filtered = applyFilters(sectionSims);
-    renderSimulatorsList(filtered, sectionSims.length);
+    const filteredPdfs = applyPdfFilters(sectionPdfs);
+    renderSimulatorsList(filtered, sectionSims.length, filteredPdfs, sectionPdfs.length);
   }
 
   /* ==================== ECRÃ 4 · PAINEL DE MODERAÇÃO ==================== */
@@ -2577,6 +2758,7 @@
 
     const ppTotal = state.materials.filter(function (m) { return m.section === 'powerpoint'; }).length;
     const resTotal = state.materials.filter(function (m) { return m.section === 'resumos'; }).length;
+    const testPdfTotal = state.materials.filter(function (m) { return m.section === 'testes' || m.section === 'exame'; }).length;
 
     const filtered = state.materials
       .filter(function (m) {
@@ -2596,7 +2778,7 @@
           <div class="admin-storage-top">
             <div>
               <strong>Armazenamento Supabase (Bucket "materials")</strong>
-              <span class="field-hint">${state.materials.length} ficheiros (${ppTotal} PowerPoints · ${resTotal} Resumos)</span>
+              <span class="field-hint">${state.materials.length} ficheiros (${ppTotal} PowerPoints · ${resTotal} Resumos${testPdfTotal ? ` · ${testPdfTotal} Testes/Exames PDF` : ''})</span>
             </div>
             <strong class="admin-storage-size">${escapeHtml(fmtSize(totalBytes))} / 1 GB (${String(usedPct).replace('.', ',')}%)</strong>
           </div>
@@ -2623,7 +2805,7 @@
               ` : filtered.map(function (m) {
                 const c = courseById.get(m.course_id);
                 const ucLabel = c ? c.sigla : String(m.course_id || '').toUpperCase();
-                const secLabel = m.section === 'powerpoint' ? 'PowerPoint' : 'Resumos';
+                const secLabel = SECTION_LABELS[m.section] || m.section;
                 const ext = String(m.file_ext || 'doc').toUpperCase();
                 const extCls = ext === 'PDF' ? 'badge-ext-pdf' : (ext === 'PPTX' || ext === 'PPT') ? 'badge-ext-ppt' : 'badge-ext-html';
                 return `
@@ -3256,7 +3438,7 @@
     state.editingMaterial = item;
 
     const courseObj = state.courses.find(function (c) { return c.id === item.course_id; });
-    const secLabel = item.section === 'powerpoint' ? 'PowerPoint' : 'Resumos';
+    const secLabel = SECTION_LABELS[item.section] || item.section;
     els.editMatSub.textContent = `${courseObj ? courseObj.sigla : String(item.course_id || '').toUpperCase()} · ${secLabel} · ${item.filename || ''}`;
     els.editMatTitulo.value = item.titulo || '';
     els.editMatGrupo.value = item.grupo || 'Geral';
@@ -3796,7 +3978,236 @@
       renderCourseView();
     });
 
-    els.simulatorsContainer.addEventListener('click', function (e) {
+    // Suporte a 1 ou múltiplos PDFs diretamente na dropzone de Testes de Treino e Exame Final
+    if (els.inlineSimPublisher) {
+      const handleInlinePdfFiles = function (fileList) {
+        const arr = Array.from(fileList || []);
+        if (arr.length === 0) return false;
+        const pdfs = arr.filter(function (f) { return /\.pdf$/i.test(String(f.name || '')); });
+        const htmls = arr.filter(function (f) { return /\.html?$/i.test(String(f.name || '')); });
+        if (pdfs.length === 0) {
+          if (htmls.length === 0) {
+            showToast('Seleciona ficheiros ".html" (simulador) ou ".pdf" (ficha/exame).');
+            return true;
+          }
+          return false; // deixa publisher.js tratar .html normalmente
+        }
+
+        const course = state.courses.find(function (c) { return c.id === state.activeCourseId; });
+        if (!course || !window.PortalMaterials || !els.inlinePdfQueue || !state.user) return false;
+
+        // Limpar qualquer erro anterior na dropzone HTML
+        els.inlineSimPublisher.querySelectorAll('.form-error').forEach(function (el) { el.classList.add('hidden'); });
+
+        if (els.inlinePdfQueue._pdfQueueApi && typeof els.inlinePdfQueue._pdfQueueApi.addFiles === 'function') {
+          els.inlinePdfQueue._pdfQueueApi.addFiles(pdfs);
+        } else {
+          const sec = state.activeSection === 'exame' ? 'exame' : 'testes';
+          const existingPdfs = state.materials.filter(function (m) { return m.course_id === course.id && m.section === sec; });
+          const existingGroups = Array.from(new Set(
+            state.simulators
+              .filter(function (s) { return s.courseId === course.id && (sec === 'exame' ? isExamSim(s) : !isExamSim(s)); })
+              .map(function (s) { return s.teste; })
+              .concat(existingPdfs.map(function (m) { return m.grupo; }))
+              .filter(Boolean)
+          ));
+
+          window.PortalMaterials.mountPdfBatchQueue(els.inlinePdfQueue, {
+            course,
+            section: sec,
+            initialFiles: pdfs,
+            existingItems: existingPdfs,
+            existingGroups,
+            userId: state.user.id,
+            authorName: (state.profile && state.profile.display_name) || 'Estudante',
+            showToast,
+            onUploaded: function (rows, uploadedGroup) {
+              if (!Array.isArray(rows) || rows.length === 0) return;
+              state.materials = state.materials.concat(rows);
+              showToast(rows.length === 1 ? '1 ficha PDF carregada ✓' : `${rows.length} fichas PDF carregadas ✓`);
+              if (window.PortalCommunity) {
+                const first = rows[0];
+                const author = (state.profile && state.profile.display_name) || first.author_name || 'Colega';
+                const isEx = sec === 'exame';
+                const grp = uploadedGroup && uploadedGroup !== 'Geral' ? uploadedGroup : '';
+                const summaryText = rows.length === 1
+                  ? (isEx
+                      ? `${author} adicionou o exame PDF "${first.titulo}" na cadeira "${course.sigla}"`
+                      : `${author} adicionou a ficha PDF "${first.titulo}"${grp ? ` em "${grp}"` : ''} na cadeira "${course.sigla}"`)
+                  : (isEx
+                      ? `${author} adicionou ${rows.length} exames PDF${grp ? ` em "${grp}"` : ''} na cadeira "${course.sigla}"`
+                      : `${author} adicionou ${rows.length} fichas PDF${grp ? ` em "${grp}"` : ''} na cadeira "${course.sigla}"`);
+                window.PortalCommunity.logActivity({
+                  userId: state.user ? state.user.id : null,
+                  authorName: author,
+                  actionType: isEx ? 'exame' : 'testes',
+                  courseId: course.id,
+                  courseSigla: course.sigla,
+                  section: sec,
+                  contextLabel: grp || null,
+                  summary: summaryText,
+                  itemCount: rows.length,
+                });
+              }
+              renderCourseView();
+            },
+          });
+        }
+        if (htmls.length > 0) {
+          showToast('PDFs adicionados à fila (carrega os .html em separado).');
+        }
+        return true;
+      };
+
+      els.inlineSimPublisher.addEventListener('drop', function (e) {
+        if (!e.dataTransfer || !e.dataTransfer.files || e.dataTransfer.files.length === 0) return;
+        if (handleInlinePdfFiles(e.dataTransfer.files)) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          els.inlineSimPublisher.querySelectorAll('.dropzone.is-dragover').forEach(function (d) { d.classList.remove('is-dragover'); });
+        }
+      }, true);
+
+      els.inlineSimPublisher.addEventListener('change', function (e) {
+        const inp = e.target;
+        if (!inp || inp.tagName !== 'INPUT' || inp.type !== 'file' || !inp.files || inp.files.length === 0) return;
+        if (handleInlinePdfFiles(inp.files)) {
+          e.stopImmediatePropagation();
+          inp.value = '';
+        }
+      }, true);
+
+      if (typeof MutationObserver === 'function') {
+        const pubObs = new MutationObserver(function () { syncInlinePublisherDropzone(); });
+        pubObs.observe(els.inlineSimPublisher, { childList: true, subtree: true });
+      }
+    }
+
+    els.simulatorsContainer.addEventListener('click', async function (e) {
+      // Handlers para fichas/exames PDF dentro de Testes de Treino e Exame Final
+      const simMatOpen = e.target.closest('[data-sim-mat-open]');
+      if (simMatOpen) {
+        const mid = simMatOpen.getAttribute('data-sim-mat-open');
+        if (mid && !state.matSeen.has(String(mid))) {
+          state.matSeen.add(String(mid));
+          persistMaterialUserState();
+          setTimeout(renderCourseView, 0);
+        }
+        return;
+      }
+
+      const simMatFav = e.target.closest('[data-sim-mat-fav]');
+      if (simMatFav) {
+        e.preventDefault();
+        const mid = String(simMatFav.getAttribute('data-sim-mat-fav'));
+        if (state.matFavorites.has(mid)) state.matFavorites.delete(mid);
+        else state.matFavorites.add(mid);
+        persistMaterialUserState();
+        renderCourseView();
+        return;
+      }
+
+      const simMatSeen = e.target.closest('[data-sim-mat-seen]');
+      if (simMatSeen) {
+        e.preventDefault();
+        const mid = String(simMatSeen.getAttribute('data-sim-mat-seen'));
+        if (state.matSeen.has(mid)) state.matSeen.delete(mid);
+        else state.matSeen.add(mid);
+        persistMaterialUserState();
+        renderCourseView();
+        return;
+      }
+
+      const simMatVote = e.target.closest('[data-sim-mat-vote]');
+      if (simMatVote && state.user && window.PortalMaterials) {
+        e.preventDefault();
+        const mid = simMatVote.getAttribute('data-sim-mat-vote');
+        const uid = state.user.id;
+        const wasVoted = state.materialVotes.some(function (v) { return v.material_id === mid && v.user_id === uid; });
+        simMatVote.disabled = true;
+        try {
+          const nowVoted = await window.PortalMaterials.toggleMaterialVote(mid, uid, wasVoted);
+          state.materialVotes = state.materialVotes.filter(function (v) { return !(v.material_id === mid && v.user_id === uid); });
+          if (nowVoted) state.materialVotes.push({ material_id: mid, user_id: uid });
+          renderCourseView();
+        } catch (err) {
+          showToast(err.message || 'Erro ao registar voto.');
+          renderCourseView();
+        }
+        return;
+      }
+
+      const simMatChat = e.target.closest('[data-sim-mat-chat]');
+      if (simMatChat) {
+        e.preventDefault();
+        const mid = simMatChat.getAttribute('data-sim-mat-chat');
+        const found = state.materials.find(function (m) { return m.id === mid; });
+        const course = state.courses.find(function (c) { return c.id === state.activeCourseId; });
+        if (found && course && window.PortalCommunity && typeof window.PortalCommunity.attachRefToChat === 'function') {
+          window.PortalCommunity.attachRefToChat({
+            t: found.section,
+            k: 'mat',
+            c: course.id,
+            s: course.sigla,
+            sec: found.section,
+            id: found.id,
+            n: found.titulo,
+          });
+          showToast(`Anexado ao chat: "${found.titulo}"`);
+        }
+        return;
+      }
+
+      const simMatCopy = e.target.closest('[data-sim-mat-copy]');
+      if (simMatCopy) {
+        e.preventDefault();
+        const mid = simMatCopy.getAttribute('data-sim-mat-copy');
+        const absUrl = new URL(`material.html?id=${encodeURIComponent(mid)}`, window.location.href).href;
+        const ok = U.copyTextToClipboard ? await U.copyTextToClipboard(absUrl) : false;
+        showToast(ok ? 'Link copiado ✓' : 'Não foi possível copiar o link.');
+        return;
+      }
+
+      const simMatDl = e.target.closest('[data-sim-mat-download]');
+      if (simMatDl && window.PortalMaterials) {
+        e.preventDefault();
+        const mid = simMatDl.getAttribute('data-sim-mat-download');
+        const found = state.materials.find(function (m) { return m.id === mid; });
+        if (found) window.PortalMaterials.downloadMaterialFile(found, showToast);
+        return;
+      }
+
+      const simMatEdit = e.target.closest('[data-sim-mat-edit]');
+      if (simMatEdit) {
+        e.preventDefault();
+        const mid = simMatEdit.getAttribute('data-sim-mat-edit');
+        const found = state.materials.find(function (m) { return m.id === mid; });
+        if (found) openEditMaterialModal(found);
+        return;
+      }
+
+      const simMatDel = e.target.closest('[data-sim-mat-delete]');
+      if (simMatDel && window.PortalMaterials) {
+        e.preventDefault();
+        const mid = simMatDel.getAttribute('data-sim-mat-delete');
+        const found = state.materials.find(function (m) { return m.id === mid; });
+        if (!found) return;
+        if (!window.confirm(`Apagar permanentemente "${found.titulo}"?`)) return;
+        simMatDel.disabled = true;
+        simMatDel.setAttribute('aria-busy', 'true');
+        try {
+          await window.PortalMaterials.deleteMaterial(found);
+          state.materials = state.materials.filter(function (m) { return m.id !== mid; });
+          showToast('Ficheiro PDF apagado ✓');
+          renderCourseView();
+        } catch (err) {
+          showToast(err.message || 'Erro ao apagar ficheiro.');
+          simMatDel.disabled = false;
+          simMatDel.removeAttribute('aria-busy');
+        }
+        return;
+      }
+
       const starBtn = e.target.closest('.star-btn[data-fav-id]');
       if (starBtn) {
         e.preventDefault();
@@ -4540,6 +4951,9 @@
       if (!state.user) return;
       // Em PowerPoint/Resumos evita destruir a fila de upload ou a pesquisa ativa ao mudar de janela
       if (state.screen === 'course' && (state.activeSection === 'powerpoint' || state.activeSection === 'resumos')) {
+        return;
+      }
+      if (els.inlinePdfQueue && !els.inlinePdfQueue.classList.contains('hidden')) {
         return;
       }
       if (state.screen === 'hub' || state.screen === 'course') {

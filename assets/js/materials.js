@@ -7,6 +7,8 @@
   const ALLOWED_EXTS = {
     powerpoint: ['pdf', 'pptx', 'ppt'],
     resumos: ['pdf', 'html', 'htm'],
+    testes: ['pdf'],
+    exame: ['pdf'],
   };
 
   const SELECT_WITH_AUTHOR = 'id, course_id, section, grupo, titulo, filename, file_ext, mime_type, size_bytes, storage_path, uploaded_by, author_name, created_at';
@@ -154,7 +156,8 @@
     const ext = getExt(file.name);
     const allowed = ALLOWED_EXTS[section] || [];
     if (!allowed.includes(ext)) {
-      throw new Error(`Formato ".${ext || '?'}" não permitido em ${section === 'powerpoint' ? 'PowerPoint' : 'Resumos'}.`);
+      const secLblMap = { powerpoint: 'PowerPoint', resumos: 'Resumos', testes: 'Testes de Treino', exame: 'Exame Final de Treino' };
+      throw new Error(`Formato ".${ext || '?'}" não permitido em ${secLblMap[section] || section}.`);
     }
     if (file.size > MAX_SIZE_BYTES) {
       throw new Error(`"${file.name}" excede o limite de 50 MB.`);
@@ -966,6 +969,242 @@
     render();
   }
 
+  function inferDefaultPdfGroup(files, section, existingGroups) {
+    if (section === 'exame') {
+      const hasExame = (existingGroups || []).find(function (g) { return /exame/i.test(g); });
+      return hasExame || 'Exame';
+    }
+    for (let i = 0; i < (files || []).length; i++) {
+      const m = String(files[i].name || '').match(/teste\s*[_\-\s]*(\d+)/i);
+      if (m) return `Teste ${m[1]}`;
+    }
+    const nonGeral = (existingGroups || []).filter(function (g) { return g && g !== 'Geral'; });
+    if (nonGeral.length > 0) return nonGeral[0];
+    return 'Teste 3';
+  }
+
+  function mountPdfBatchQueue(container, ctx) {
+    if (!container) return null;
+    const sectionName = ctx.section === 'exame' ? 'Exame Final de Treino' : 'Testes de Treino';
+    const localState = {
+      queue: [],
+      batchGrupo: inferDefaultPdfGroup(ctx.initialFiles, ctx.section, ctx.existingGroups),
+      uploading: false,
+      progressDone: 0,
+      progressTotal: 0,
+      error: '',
+    };
+
+    function addFiles(fileList) {
+      const arr = Array.from(fileList || []);
+      const accepted = [];
+      const rejected = [];
+      for (let i = 0; i < arr.length; i++) {
+        const f = arr[i];
+        const ext = getExt(f.name);
+        if (ext !== 'pdf') {
+          rejected.push(f.name);
+        } else if (f.size > MAX_SIZE_BYTES) {
+          rejected.push(`${f.name} (>50 MB)`);
+        } else {
+          accepted.push({ file: f, titulo: cleanDisplayTitle(f.name), ext: 'pdf' });
+        }
+      }
+      accepted.sort(function (a, b) {
+        return a.file.name.localeCompare(b.file.name, 'pt', { numeric: true, sensitivity: 'base' });
+      });
+
+      const dupes = [];
+      const existing = Array.isArray(ctx.existingItems) ? ctx.existingItems : [];
+      for (let i = 0; i < accepted.length; i++) {
+        const f = accepted[i].file;
+        const already = existing.some(function (m) {
+          return String(m.filename || '').toLowerCase() === f.name.toLowerCase() && Number(m.size_bytes) === Number(f.size);
+        });
+        if (already) dupes.push(f.name);
+      }
+
+      if (localState.queue.length === 0 && accepted.length > 0 && !localState.batchGrupo) {
+        localState.batchGrupo = inferDefaultPdfGroup(accepted.map(function (x) { return x.file; }), ctx.section, ctx.existingGroups);
+      }
+      localState.queue = localState.queue.concat(accepted);
+
+      const notes = [];
+      if (rejected.length) {
+        notes.push(`Ignorados (apenas PDF nesta fila, máx. 50 MB): ${rejected.slice(0, 4).join(', ')}${rejected.length > 4 ? '...' : ''}`);
+      }
+      if (dupes.length) {
+        notes.push(`Aviso: já existe PDF igual nesta secção (${dupes.slice(0, 3).join(', ')}).`);
+      }
+      localState.error = notes.join(' · ');
+      render();
+    }
+
+    function clearQueue() {
+      localState.queue = [];
+      localState.error = '';
+      container.innerHTML = '';
+      container.classList.add('hidden');
+      container._pdfQueueApi = null;
+      if (typeof ctx.onEmpty === 'function') ctx.onEmpty();
+    }
+
+    async function runUpload() {
+      if (!localState.queue.length || localState.uploading) return;
+      const grupoInp = container.querySelector('#pdf-batch-grupo');
+      const grupo = (grupoInp ? grupoInp.value.trim() : localState.batchGrupo.trim()) || (ctx.section === 'exame' ? 'Exame' : 'Geral');
+      localState.batchGrupo = grupo;
+
+      container.querySelectorAll('.pdf-queue-title').forEach(function (inp) {
+        const idx = parseInt(inp.getAttribute('data-pqidx'), 10);
+        if (!isNaN(idx) && localState.queue[idx]) {
+          localState.queue[idx].titulo = inp.value.trim() || localState.queue[idx].titulo;
+        }
+      });
+
+      localState.uploading = true;
+      localState.progressDone = 0;
+      localState.progressTotal = localState.queue.length;
+      localState.error = '';
+      render();
+
+      const failed = [];
+      const uploadedRows = [];
+      for (let i = 0; i < localState.queue.length; i++) {
+        const item = localState.queue[i];
+        try {
+          const row = await uploadSingleMaterial({
+            file: item.file,
+            courseId: ctx.course.id,
+            section: ctx.section,
+            grupo,
+            titulo: item.titulo,
+            userId: ctx.userId,
+            authorName: ctx.authorName,
+          });
+          uploadedRows.push(row);
+        } catch (err) {
+          let msg = (err && err.message) || 'Erro ao carregar.';
+          if (/materials_section_check|check constraint/i.test(msg)) {
+            msg = 'Executa "supabase/sql/fase8_pdf_testes_exames_v32.sql" no Supabase SQL Editor para permitir PDFs em Testes/Exames.';
+          }
+          failed.push(`${item.file.name}: ${msg}`);
+        }
+        localState.progressDone = i + 1;
+        const bar = container.querySelector('#pdf-upload-bar');
+        const lbl = container.querySelector('#pdf-upload-label');
+        if (bar) bar.style.width = `${Math.round((localState.progressDone / localState.progressTotal) * 100)}%`;
+        if (lbl) lbl.textContent = `A carregar ${localState.progressDone} de ${localState.progressTotal}...`;
+      }
+
+      localState.uploading = false;
+      if (uploadedRows.length > 0 && typeof ctx.onUploaded === 'function') {
+        ctx.onUploaded(uploadedRows, grupo);
+      }
+      if (failed.length > 0) {
+        localState.queue = [];
+        localState.error = failed.join(' | ');
+        render();
+      } else {
+        clearQueue();
+      }
+    }
+
+    function render() {
+      if (localState.queue.length === 0 && !localState.error) {
+        clearQueue();
+        return;
+      }
+      container.classList.remove('hidden');
+      const defaults = ctx.section === 'exame'
+        ? ['Exame', 'Exame 1.ª Época', 'Exame Recurso', 'Soluções', 'Geral']
+        : ['Teste 3', 'Teste 2', 'Teste 1', 'Teste 3 · Soluções', 'Soluções', 'Geral'];
+      const suggestions = Array.from(new Set(defaults.concat(ctx.existingGroups || [])));
+
+      container.innerHTML = `
+        <div class="mat-queue-box">
+          <div class="mat-queue-head">
+            <strong>${localState.queue.length} ${localState.queue.length === 1 ? 'ficha PDF pronta' : 'fichas PDF prontas'} para ${escapeHtml(ctx.course.sigla)} · ${escapeHtml(sectionName)}</strong>
+            <button id="pdf-queue-clear" type="button" class="btn btn-ghost btn-xs" ${localState.uploading ? 'disabled' : ''}>Limpar fila</button>
+          </div>
+
+          ${localState.error ? `<p class="form-error">${escapeHtml(localState.error)}</p>` : ''}
+
+          ${localState.queue.length > 0 ? `
+            <div class="mat-batch-controls">
+              <div class="form-field">
+                <label for="pdf-batch-grupo">Teste / Pasta (agrupa junto aos simuladores do mesmo nome)</label>
+                <input id="pdf-batch-grupo" type="text" list="pdf-group-list" class="control-input" value="${escapeHtml(localState.batchGrupo)}" placeholder="${ctx.section === 'exame' ? 'Ex.: Exame, Exame 1.ª Época, Soluções...' : 'Ex.: Teste 3, Teste 3 · Soluções, Geral...'}" ${localState.uploading ? 'disabled' : ''}>
+                <datalist id="pdf-group-list">
+                  ${suggestions.map(function (g) { return `<option value="${escapeHtml(g)}"></option>`; }).join('')}
+                </datalist>
+              </div>
+            </div>
+
+            <div class="mat-queue-list">
+              ${localState.queue.map(function (qItem, idx) {
+                return `
+                  <div class="mat-queue-item">
+                    <span class="badge badge-ext-pdf">PDF</span>
+                    <input type="text" class="control-input pdf-queue-title" data-pqidx="${idx}" value="${escapeHtml(qItem.titulo)}" ${localState.uploading ? 'disabled' : ''}>
+                    <span class="mat-queue-size">${escapeHtml(formatBytes(qItem.file.size))}</span>
+                    <button type="button" class="icon-btn icon-btn-subtle" data-pqremove="${idx}" aria-label="Remover da fila" ${localState.uploading ? 'disabled' : ''}>✕</button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            ${localState.uploading ? `
+              <div class="mat-upload-progress">
+                <span id="pdf-upload-label" class="field-hint">A carregar ${localState.progressDone} de ${localState.progressTotal}...</span>
+                <div class="progress-track">
+                  <div id="pdf-upload-bar" class="progress-fill perf-neutral" style="width:${Math.round((localState.progressDone / Math.max(1, localState.progressTotal)) * 100)}%;"></div>
+                </div>
+              </div>
+            ` : ''}
+
+            <div class="publish-actions">
+              <button id="pdf-upload-submit" type="button" class="btn btn-primary" ${localState.uploading ? 'disabled' : ''}>
+                ${localState.uploading ? 'A carregar...' : `Carregar ${localState.queue.length} ${localState.queue.length === 1 ? 'PDF' : 'PDFs'}`}
+              </button>
+            </div>
+          ` : ''}
+        </div>
+      `;
+
+      const grpInp = container.querySelector('#pdf-batch-grupo');
+      if (grpInp) {
+        grpInp.addEventListener('input', function (e) { localState.batchGrupo = e.target.value; });
+      }
+      container.querySelectorAll('.pdf-queue-title').forEach(function (inp) {
+        inp.addEventListener('input', function (e) {
+          const idx = parseInt(inp.getAttribute('data-pqidx'), 10);
+          if (!isNaN(idx) && localState.queue[idx]) localState.queue[idx].titulo = e.target.value;
+        });
+      });
+      const clrBtn = container.querySelector('#pdf-queue-clear');
+      if (clrBtn) clrBtn.addEventListener('click', clearQueue);
+      container.querySelectorAll('[data-pqremove]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const idx = parseInt(btn.getAttribute('data-pqremove'), 10);
+          if (!isNaN(idx)) {
+            localState.queue.splice(idx, 1);
+            render();
+          }
+        });
+      });
+      const subBtn = container.querySelector('#pdf-upload-submit');
+      if (subBtn) subBtn.addEventListener('click', runUpload);
+    }
+
+    const api = { addFiles, clear: clearQueue };
+    container._pdfQueueApi = api;
+    if (ctx.initialFiles && ctx.initialFiles.length) {
+      addFiles(ctx.initialFiles);
+    }
+    return api;
+  }
+
   window.PortalMaterials = {
     BUCKET,
     fetchAllMaterials,
@@ -976,6 +1215,10 @@
     deleteMaterial,
     downloadMaterialFile,
     renderMaterialsSection,
+    mountPdfBatchQueue,
     formatBytes,
+    formatDatePt,
+    getExtBadgeInfo,
+    cleanDisplayTitle,
   };
 })();

@@ -6224,3 +6224,19 @@ html[data-motion="reduced"] .test-accordion.is-user-toggled[open] .test-accordio
     transition: none !important;
   }
 }
+/* ==========================================================================
+   V3.2 · FICHAS & EXAMES EM PDF EM "TESTES DE TREINO" E "EXAME FINAL"
+   ========================================================================== */
+
+.inline-pdf-queue {
+  margin-top: -0.35rem;
+}
+
+.inline-pdf-queue:empty {
+  display: none;
+}
+
+.simulators-list .mat-row + .sim-row,
+.simulators-list .sim-row + .mat-row {
+  border-top: 1px solid var(--border-color);
+}
