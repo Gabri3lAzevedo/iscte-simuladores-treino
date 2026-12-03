@@ -137,7 +137,6 @@
     // Ecrã 2 · Hub de Cadeiras
     hubScreen: document.getElementById('hub-screen'),
     hubSearchBtn: document.getElementById('hub-search-btn'),
-    hubPomoBtn: document.getElementById('hub-pomo-btn'),
     hubThemeToggle: document.getElementById('hub-theme-toggle'),
     hubNotifBtn: document.getElementById('hub-notif-btn'),
     hubNotifBadge: document.getElementById('hub-notif-badge'),
@@ -188,7 +187,6 @@
     mnavCountExame: document.getElementById('mnav-count-exame'),
     mnavCountChat: document.getElementById('mnav-count-chat'),
     themeToggle: document.getElementById('theme-toggle'),
-    sidebarPomoBtn: document.getElementById('sidebar-pomo-btn'),
     sidebarPrefsBtn: document.getElementById('sidebar-prefs-btn'),
     exportBtn: document.getElementById('export-btn'),
     importBtn: document.getElementById('import-btn'),
@@ -196,7 +194,6 @@
     sidebarInstallBtn: document.getElementById('sidebar-install-btn'),
     sidebarPodiumBtn: document.getElementById('sidebar-podium-btn'),
     mobileSearchBtn: document.getElementById('mobile-search-btn'),
-    mobilePomoBtn: document.getElementById('mobile-pomo-btn'),
     mobileNotifBtn: document.getElementById('mobile-notif-btn'),
     mobileNotifBadge: document.getElementById('mobile-notif-badge'),
     mobilePodiumBtn: document.getElementById('mobile-podium-btn'),
@@ -482,7 +479,6 @@
       courseId: course ? course.id : null,
       courseSigla: course ? course.sigla : null,
       section: course ? state.activeSection : null,
-      pomodoro: Boolean(window.PortalPomodoro && window.PortalPomodoro.isFocusing()),
     });
   }
 
@@ -509,13 +505,13 @@
       label = inSame.length === 1
         ? `1 colega a estudar ${sigla}`
         : `${inSame.length} colegas a estudar ${sigla}`;
-      tooltip = inSame.map(function (u) { return `${u.name || 'Colega'}${u.pomodoro ? ' (🍅 Foco)' : ''}`; }).join(', ');
+      tooltip = inSame.map(function (u) { return u.name || 'Colega'; }).join(', ');
     } else {
       label = others.length === 1
         ? '1 colega online agora'
         : `${others.length} colegas online agora`;
       tooltip = others.map(function (u) {
-        return `${u.name || 'Colega'}${u.course_sigla ? ' · ' + u.course_sigla : ''}${u.pomodoro ? ' 🍅' : ''}`;
+        return `${u.name || 'Colega'}${u.course_sigla ? ' · ' + u.course_sigla : ''}`;
       }).join(', ');
     }
 
@@ -1003,16 +999,6 @@
           renderCoursePresencePill();
         },
         getCatalogItems: getCatalogItemsForChat,
-      });
-    }
-    if (window.PortalPomodoro) {
-      window.PortalPomodoro.init({
-        showToast,
-        onStateChange: function (pState) {
-          if (window.PortalCommunity && typeof window.PortalCommunity.updatePresence === 'function') {
-            window.PortalCommunity.updatePresence({ pomodoro: Boolean(pState && pState.isFocusing) });
-          }
-        },
       });
     }
 
@@ -3488,7 +3474,6 @@
     });
 
     // Hub de Cadeiras
-    if (els.hubPomoBtn) els.hubPomoBtn.addEventListener('click', function (e) { e.stopPropagation(); if (window.PortalPomodoro) window.PortalPomodoro.toggle(); });
     if (els.hubSemNext) els.hubSemNext.addEventListener('click', function () { state.hubSemester = 2; renderHub(); });
     if (els.hubSemPrev) els.hubSemPrev.addEventListener('click', function () { state.hubSemester = 1; renderHub(); });
     els.hubThemeToggle.addEventListener('click', toggleTheme);
@@ -3528,8 +3513,6 @@
     els.sidebarClose.addEventListener('click', closeMobileSidebar);
     els.sidebarOverlay.addEventListener('click', closeMobileSidebar);
     els.themeToggle.addEventListener('click', toggleTheme);
-    if (els.sidebarPomoBtn) els.sidebarPomoBtn.addEventListener('click', function (e) { e.stopPropagation(); if (window.PortalPomodoro) window.PortalPomodoro.toggle(); });
-    if (els.mobilePomoBtn) els.mobilePomoBtn.addEventListener('click', function (e) { e.stopPropagation(); if (window.PortalPomodoro) window.PortalPomodoro.toggle(); });
     if (els.sidebarPrefsBtn) els.sidebarPrefsBtn.addEventListener('click', openPrefsModal);
     if (els.sidebarPodiumBtn) els.sidebarPodiumBtn.addEventListener('click', function () { closeMobileSidebar(); openPodiumModal(); });
     if (els.mobileNotifBtn) els.mobileNotifBtn.addEventListener('click', function (e) { e.stopPropagation(); if (window.PortalCommunity) window.PortalCommunity.toggleNotifPopover(); });

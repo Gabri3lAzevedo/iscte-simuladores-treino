@@ -43,7 +43,7 @@
     channel: null,
     presenceChannel: null,
     presenceSubscribed: false,
-    presenceMeta: { screen: 'hub', courseId: null, courseSigla: null, section: null, pomodoro: false },
+    presenceMeta: { screen: 'hub', courseId: null, courseSigla: null, section: null },
     onlineUsers: [],
     realtimeSubscribed: false,
     pollTimer: null,
@@ -923,7 +923,7 @@
     if (list.length === 0) return '';
     const countLabel = list.length === 1 ? '1 online' : `${list.length} online`;
     const namesHtml = list.slice(0, 6).map(function (u) {
-      const tag = u.course_sigla ? ` (${u.course_sigla}${u.pomodoro ? ' 🍅' : ''})` : (u.pomodoro ? ' 🍅' : '');
+      const tag = u.course_sigla ? ` (${u.course_sigla})` : '';
       return escapeHtml(`${u.name || 'Colega'}${tag}`);
     }).join(', ');
     const extra = list.length > 6 ? ` +${list.length - 6}` : '';
@@ -958,7 +958,6 @@
       course_id: m.courseId || null,
       course_sigla: m.courseSigla || null,
       section: m.section || null,
-      pomodoro: Boolean(m.pomodoro),
       updated_at: Date.now(),
     }).catch(function () {});
   }

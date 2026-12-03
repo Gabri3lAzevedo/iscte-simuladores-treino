@@ -603,12 +603,6 @@
             });
             pCh.subscribe(function (status) {
               if (status === 'SUBSCRIBED') {
-                let pomoActive = false;
-                try {
-                  const rawP = localStorage.getItem('portal_pomodoro_state');
-                  const ps = rawP ? JSON.parse(rawP) : null;
-                  pomoActive = Boolean(ps && ps.running && ps.phase === 'focus' && ps.endAt > Date.now());
-                } catch (e) {}
                 pCh.track({
                   user_id: userId,
                   name: (profile && profile.display_name) || 'Estudante',
@@ -616,7 +610,6 @@
                   course_id: sim.courseId || null,
                   course_sigla: sim.courseSigla || null,
                   section: String(sim.tipo || '').toLowerCase() === 'exame' ? 'exame' : 'testes',
-                  pomodoro: pomoActive,
                   updated_at: Date.now(),
                 }).catch(function () {});
               }
