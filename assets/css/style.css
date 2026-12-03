@@ -5834,270 +5834,329 @@ html[data-motion="reduced"] .hub-sem-arrow:not(.hidden) {
   }
 }
 /* ==========================================================================
-   V3.1 · SISTEMA DE ANIMAÇÕES CLEAN & MICRO-INTERAÇÕES (60FPS · GPU-ONLY)
+   V3.1 · SISTEMA DE ANIMAÇÕES FLUIDAS (ZERO VIBRAÇÃO · 60FPS PURO)
    ========================================================================== */
 
 :root {
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* 1. Splash Screen: fade-out suave sem atrasar a interação */
+/* 1. Splash Screen: fade-out suave e contínuo (sem scale) */
 .app-splash {
-  transition: opacity 0.18s ease, transform 0.18s var(--ease);
+  transition: opacity 0.26s ease;
 }
 
 .app-splash.is-leaving {
   opacity: 0;
-  transform: scale(1.02);
   pointer-events: none;
 }
 
-/* 2. Entradas rápidas de ecrãs, secções e abas (one-shot via JS — sem deixar transform ativo) */
+/* 2. Entradas fluidas de ecrãs, secções e abas (GPU-only: só opacity + translate3d, zero scale) */
 .is-view-enter {
-  animation: v31-view-in 0.18s var(--ease) both;
+  animation: v31-view-in 0.28s var(--ease) both;
+}
+
+#hub-screen.is-view-enter {
+  animation: fade 0.24s ease both;
 }
 
 .is-section-enter {
-  animation: v31-section-in 0.16s var(--ease) both;
+  animation: v31-section-in 0.26s var(--ease) both;
 }
 
 .profiles-grid.is-stagger-in .profile-tile,
 .courses-grid.is-stagger-in .course-tile {
-  animation: v31-tile-rise 0.22s var(--ease) both;
-  animation-delay: calc(var(--tile-i, 0) * 18ms);
+  animation: v31-tile-rise 0.34s var(--ease) both;
+  animation-delay: calc(var(--tile-i, 0) * 26ms);
 }
 
 .hub-timeline.is-stagger-in {
-  animation: v31-view-in 0.24s var(--ease) 0.06s both;
+  animation: v31-view-in 0.36s var(--ease) 0.08s both;
 }
 
 @keyframes v31-view-in {
-  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
   to   { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 @keyframes v31-section-in {
-  from { opacity: 0; transform: translate3d(0, 4px, 0); }
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
   to   { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 @keyframes v31-tile-rise {
-  from { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.98); }
-  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
-/* 3. Modais, Paleta Ctrl+K, Novidades e Chat mais fluidos */
+/* 3. Transição 1.º ↔ 2.º Semestre mais suave e sem subpixel scale */
+.courses-grid.is-sem-leave-left {
+  animation: sem-grid-leave-left 0.22s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  pointer-events: none;
+}
+
+.courses-grid.is-sem-leave-right {
+  animation: sem-grid-leave-right 0.22s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  pointer-events: none;
+}
+
+.courses-grid.is-sem-enter-right .course-tile {
+  animation: sem-tile-in-right 0.38s var(--ease) both;
+  animation-delay: calc(var(--tile-i, 0) * 30ms);
+}
+
+.courses-grid.is-sem-enter-left .course-tile {
+  animation: sem-tile-in-left 0.38s var(--ease) both;
+  animation-delay: calc(var(--tile-i, 0) * 30ms);
+}
+
+.hub-timeline.is-tl-leave {
+  animation: sem-tl-leave 0.2s ease forwards;
+  pointer-events: none;
+}
+
+.hub-timeline.is-tl-enter {
+  animation: sem-tl-enter 0.36s var(--ease) 0.06s both;
+}
+
+.hub-sem-sub.is-sub-enter {
+  animation: sem-sub-enter 0.32s var(--ease) both;
+}
+
+/* Não usar fill-mode: both na seta (senão bloqueia :hover opacity: 1) */
+.hub-sem-arrow:not(.hidden) {
+  animation: none;
+}
+
+@keyframes sem-grid-leave-left {
+  from { opacity: 1; transform: translate3d(0, 0, 0); }
+  to   { opacity: 0; transform: translate3d(-18px, 0, 0); }
+}
+
+@keyframes sem-grid-leave-right {
+  from { opacity: 1; transform: translate3d(0, 0, 0); }
+  to   { opacity: 0; transform: translate3d(18px, 0, 0); }
+}
+
+@keyframes sem-tile-in-right {
+  from { opacity: 0; transform: translate3d(22px, 0, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes sem-tile-in-left {
+  from { opacity: 0; transform: translate3d(-22px, 0, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes sem-tl-leave {
+  from { opacity: 1; transform: translate3d(0, 0, 0); }
+  to   { opacity: 0; transform: translate3d(0, 8px, 0); }
+}
+
+@keyframes sem-tl-enter {
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes sem-sub-enter {
+  from { opacity: 0; transform: translate3d(0, -6px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+/* 4. Modais, Paleta Ctrl+K, Novidades e Chat (sem bounce em re-renders!) */
 .modal-backdrop {
-  animation: fade 0.15s ease;
+  animation: fade 0.22s ease;
 }
 
 .modal-card {
-  animation: v31-modal-in 0.2s var(--ease);
+  animation: v31-modal-in 0.28s var(--ease);
 }
 
 #cmdk-modal .cmdk-card {
-  animation: v31-cmdk-in 0.16s var(--ease);
+  animation: v31-cmdk-in 0.22s var(--ease);
 }
 
 .notif-popover {
-  transform-origin: top right;
-  animation: v31-popover-in 0.18s var(--ease);
+  animation: v31-popover-in 0.26s var(--ease);
 }
 
+/* Chat só anima quando abre de closed/minimized (.is-chat-entering), nunca a cada clique interno */
 .chat-window {
-  transform-origin: bottom right;
-  animation: v31-chat-in 0.18s var(--ease);
-  transition: width 0.2s var(--ease), height 0.2s var(--ease);
+  animation: none;
+}
+
+.chat-dock.is-chat-entering .chat-window {
+  animation: v31-chat-in 0.28s var(--ease);
 }
 
 .chat-launcher-btn {
-  transition: transform 0.16s var(--ease), border-color 0.16s ease, box-shadow 0.18s ease, background-color 0.16s ease;
+  transition: border-color 0.2s ease, box-shadow 0.22s ease, background-color 0.2s ease, color 0.2s ease;
 }
 
 .chat-launcher-btn:hover {
-  transform: translateY(-2px);
+  transform: none;
 }
 
 .chat-launcher-btn:active {
-  transform: translateY(0) scale(0.96);
+  transform: scale(0.98);
 }
 
 .chat-react-picker {
-  transform-origin: left center;
-  animation: v31-pop-in 0.15s var(--ease-spring);
-}
-
-.chat-msg.is-me .chat-react-picker {
-  transform-origin: right center;
+  animation: fade 0.18s ease;
 }
 
 .chat-replying-bar,
 .chat-pending-ref,
 .chat-mention-popup {
-  animation: v31-section-in 0.14s var(--ease);
+  animation: fade 0.2s ease;
 }
 
 @keyframes v31-modal-in {
-  from { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.97); }
-  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 @keyframes v31-cmdk-in {
-  from { opacity: 0; transform: translate3d(0, -8px, 0) scale(0.985); }
-  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  from { opacity: 0; transform: translate3d(0, -10px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 @keyframes v31-popover-in {
-  from { opacity: 0; transform: translate3d(0, -6px, 0) scale(0.96); }
-  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  from { opacity: 0; transform: translate3d(0, -8px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 @keyframes v31-chat-in {
-  from { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.97); }
-  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
-@keyframes v31-pop-in {
-  from { opacity: 0; transform: scale(0.88); }
-  to   { opacity: 1; transform: scale(1); }
-}
-
-/* 4. Toast com entrada e saída limpas */
+/* 5. Toast suave (entrada e saída sem salto) */
 .toast {
-  animation: v31-toast-in 0.2s var(--ease);
-  transition: opacity 0.15s ease, transform 0.15s var(--ease);
+  animation: v31-toast-in 0.26s var(--ease);
+  transition: opacity 0.22s ease, transform 0.22s var(--ease);
 }
 
 .toast.is-leaving {
   opacity: 0;
-  transform: translate3d(0, 8px, 0) scale(0.98);
+  transform: translate3d(0, 10px, 0);
   pointer-events: none;
 }
 
 @keyframes v31-toast-in {
-  from { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.97); }
-  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
-/* 5. Micro-interações tácteis (0ms de espera) */
+/* 6. Hovers e interações 100% estáveis (zero micro-vibrações de borda ou re-render) */
+.course-tile-box {
+  transition: transform 0.28s var(--ease), border-color 0.22s ease, box-shadow 0.28s var(--ease), background-color 0.22s ease;
+}
+
+.course-tile:not(:disabled):not(.is-sem2-locked):hover .course-tile-box,
+.course-tile:not(:disabled):not(.is-sem2-locked):focus-visible .course-tile-box {
+  transform: translate3d(0, -5px, 0);
+}
+
+.course-tile:not(:disabled):not(.is-sem2-locked):active .course-tile-box {
+  transform: translate3d(0, -2px, 0);
+}
+
 .icon-btn {
-  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.12s var(--ease);
-}
-
-.icon-btn:active:not(:disabled),
-.comm-pill:active,
-.admin-tab-btn:active,
-.chat-action-btn:active,
-.chat-react-pill:active {
-  transform: scale(0.94);
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
 
 .nav-item {
-  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.12s var(--ease);
-}
-
-.nav-item:active {
-  transform: scale(0.985);
-}
-
-.course-tile:not(.is-sem2-locked):active .course-tile-box,
-.profile-tile:active .profile-avatar-box {
-  transform: translateY(-1px) scale(0.97);
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
 
 .sim-row,
 .mat-row {
-  transition: background-color 0.14s ease;
+  transition: background-color 0.18s ease;
 }
 
 .sim-row:hover,
 .mat-row:hover {
-  background-color: color-mix(in srgb, var(--bg-surface-alt) 72%, transparent);
+  background-color: color-mix(in srgb, var(--bg-surface-alt) 68%, transparent);
 }
 
 .kpi-card {
-  transition: border-color 0.16s ease, transform 0.16s var(--ease), background-color 0.16s ease;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
 .kpi-card:hover {
   border-color: var(--border-strong);
-  transform: translateY(-1px);
+  transform: none;
 }
 
-/* Micro-pop elástico em favoritos, visto, útil e reações */
+/* Remover animações de estado persistente (que vibravam em toda a lista a cada re-render) */
 .star-btn {
-  transition: transform 0.14s var(--ease-spring), color 0.14s ease, background-color 0.14s ease;
+  transition: color 0.18s ease, background-color 0.18s ease, transform 0.18s var(--ease);
 }
 
-.star-btn:active {
-  transform: scale(0.86);
+.star-btn:hover {
+  transform: scale(1.1);
 }
 
 .star-btn.is-fav,
 .mat-seen-btn.is-seen,
 .mat-vote-btn.is-voted,
 .chat-react-pill.is-mine {
-  animation: v31-micro-pop 0.2s var(--ease-spring);
+  animation: none;
 }
 
-@keyframes v31-micro-pop {
-  0%   { transform: scale(0.86); }
-  65%  { transform: scale(1.1); }
-  100% { transform: scale(1); }
+/* Acordeões: NUNCA re-animam ao filtrar/clicar estrelas — só quando o utilizador clica no cabeçalho */
+.test-chevron {
+  transition: transform 0.24s var(--ease);
 }
 
-/* Rotação subtil no botão de alternar tema */
+.test-accordion-summary {
+  transition: background-color 0.18s ease;
+}
+
+.test-accordion[open] .test-accordion-body {
+  animation: none;
+}
+
+.test-accordion.is-user-toggled[open] .test-accordion-body {
+  animation: v31-accordion-in 0.26s var(--ease);
+}
+
+@keyframes v31-accordion-in {
+  from { opacity: 0; transform: translate3d(0, -5px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+/* Rotação suave no ícone do tema */
 .theme-icon .icon {
-  transition: transform 0.22s var(--ease);
+  transition: transform 0.28s var(--ease);
 }
 
 #hub-theme-toggle:hover .theme-icon .icon,
 #theme-toggle:hover .theme-icon .icon {
-  transform: rotate(18deg);
+  transform: rotate(15deg);
 }
 
-/* Acordeões mais nítidos */
-.test-chevron {
-  transition: transform 0.18s var(--ease);
-}
-
-.test-accordion-summary {
-  transition: background-color 0.14s ease;
-}
-
-.test-accordion[open] .test-accordion-body {
-  animation: v31-accordion-in 0.17s var(--ease);
-}
-
-@keyframes v31-accordion-in {
-  from { opacity: 0; transform: translate3d(0, -4px, 0); }
-  to   { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-
-/* Barra inferior mobile: feedback vivo no ícone ativo */
+/* Barra inferior mobile limpa (sem scale em ícones SVG) */
 .mnav-item {
-  transition: color 0.14s ease, background-color 0.14s ease, transform 0.12s var(--ease);
+  transition: color 0.18s ease, background-color 0.18s ease;
 }
 
-.mnav-icon-wrap {
-  transition: transform 0.18s var(--ease-spring);
-}
-
-.mnav-item.active .mnav-icon-wrap {
-  transform: translateY(-1px) scale(1.06);
-}
-
-/* Chat página inteira em mobile: entrada suave vertical */
+/* Chat página inteira em mobile: só anima ao abrir */
 @media (max-width: 639.98px), (max-width: 899.98px) and (pointer: coarse) {
   .chat-dock.is-open .chat-window,
   .chat-dock.is-expanded .chat-window {
-    animation: v31-mobile-sheet 0.18s var(--ease);
+    animation: none;
+  }
+  .chat-dock.is-chat-entering.is-open .chat-window,
+  .chat-dock.is-chat-entering.is-expanded .chat-window {
+    animation: v31-mobile-sheet 0.28s var(--ease);
   }
 }
 
 @keyframes v31-mobile-sheet {
-  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  from { opacity: 0; transform: translate3d(0, 18px, 0); }
   to   { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
@@ -6108,10 +6167,8 @@ html[data-motion="reduced"] .is-section-enter,
 html[data-motion="reduced"] .profiles-grid.is-stagger-in .profile-tile,
 html[data-motion="reduced"] .courses-grid.is-stagger-in .course-tile,
 html[data-motion="reduced"] .hub-timeline.is-stagger-in,
-html[data-motion="reduced"] .star-btn.is-fav,
-html[data-motion="reduced"] .mat-seen-btn.is-seen,
-html[data-motion="reduced"] .mat-vote-btn.is-voted,
-html[data-motion="reduced"] .chat-react-pill.is-mine {
+html[data-motion="reduced"] .chat-dock.is-chat-entering .chat-window,
+html[data-motion="reduced"] .test-accordion.is-user-toggled[open] .test-accordion-body {
   animation: none !important;
   transition: none !important;
 }
@@ -6123,10 +6180,8 @@ html[data-motion="reduced"] .chat-react-pill.is-mine {
   .profiles-grid.is-stagger-in .profile-tile,
   .courses-grid.is-stagger-in .course-tile,
   .hub-timeline.is-stagger-in,
-  .star-btn.is-fav,
-  .mat-seen-btn.is-seen,
-  .mat-vote-btn.is-voted,
-  .chat-react-pill.is-mine {
+  .chat-dock.is-chat-entering .chat-window,
+  .test-accordion.is-user-toggled[open] .test-accordion-body {
     animation: none !important;
     transition: none !important;
   }

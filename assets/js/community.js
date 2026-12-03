@@ -2149,6 +2149,13 @@
       pollIncremental();
     }
     renderChatDock(true);
+    if (wasHidden && (nextMode === 'open' || nextMode === 'expanded') && chatDockEl) {
+      chatDockEl.classList.add('is-chat-entering');
+      if (chatDockEl._enterAnimTimer) clearTimeout(chatDockEl._enterAnimTimer);
+      chatDockEl._enterAnimTimer = setTimeout(function () {
+        if (chatDockEl) chatDockEl.classList.remove('is-chat-entering');
+      }, 360);
+    }
     if ((nextMode === 'open' || nextMode === 'expanded') && !isMobileViewport()) {
       const inp = chatDockEl && chatDockEl.querySelector('#dock-chat-input');
       if (inp) setTimeout(function () { inp.focus(); }, 30);

@@ -392,7 +392,7 @@
       toastLeaveTimer = setTimeout(function () {
         els.toast.classList.add('hidden');
         els.toast.classList.remove('is-leaving');
-      }, 160);
+      }, 230);
     }, 3100);
   }
 
@@ -501,7 +501,7 @@
         els.appSplash.classList.add('hidden');
         els.appSplash.classList.remove('is-leaving');
       }
-    }, 190);
+    }, 280);
   }
 
   function setScreen(nextScreen) {
@@ -524,7 +524,7 @@
           : nextScreen === 'course'
             ? els.appShell
             : els.adminWorkspace;
-      triggerOnceAnim(targetEl, 'is-view-enter', 220);
+      triggerOnceAnim(targetEl, 'is-view-enter', 380);
     }
     if (window.PortalCommunity && typeof window.PortalCommunity.setActiveScreen === 'function') {
       window.PortalCommunity.setActiveScreen(nextScreen);
@@ -905,7 +905,7 @@
       : which === 'signup'
         ? els.gateSignupView
         : els.gateProfilesView;
-    triggerOnceAnim(activeView, 'is-view-enter', 210);
+    triggerOnceAnim(activeView, 'is-view-enter', 380);
   }
 
   async function renderNetflixProfiles() {
@@ -938,7 +938,7 @@
       els.profilesGrid.querySelectorAll('.profile-tile').forEach(function (tile, idx) {
         tile.style.setProperty('--tile-i', String(Math.min(idx, 7)));
       });
-      triggerOnceAnim(els.profilesGrid, 'is-stagger-in', 360);
+      triggerOnceAnim(els.profilesGrid, 'is-stagger-in', 620);
     } catch (err) {
       els.profilesGrid.innerHTML = `
         <button type="button" class="profile-tile" data-action="create-profile">
@@ -1373,10 +1373,10 @@
       els.coursesGrid.querySelectorAll('.course-tile').forEach(function (tile, idx) {
         tile.style.setProperty('--tile-i', String(Math.min(idx, 6)));
       });
-      triggerOnceAnim(els.coursesGrid, 'is-stagger-in', 340);
+      triggerOnceAnim(els.coursesGrid, 'is-stagger-in', 580);
     }
     if (els.hubTimeline && !els.hubTimeline.classList.contains('hidden')) {
-      triggerOnceAnim(els.hubTimeline, 'is-stagger-in', 340);
+      triggerOnceAnim(els.hubTimeline, 'is-stagger-in', 540);
     }
   }
 
@@ -1624,7 +1624,7 @@
     renderCourseView();
     if (changed) {
       const mainEl = els.appShell && els.appShell.querySelector('.main-content');
-      triggerOnceAnim(mainEl, 'is-section-enter', 200);
+      triggerOnceAnim(mainEl, 'is-section-enter', 360);
     }
   }
 
@@ -3641,8 +3641,8 @@
           grid.classList.remove('is-sem-enter-left', 'is-sem-enter-right');
           if (tl) tl.classList.remove('is-tl-enter');
           if (sub) sub.classList.remove('is-sub-enter');
-        }, 420);
-      }, 145);
+        }, 620);
+      }, 220);
     }
 
     if (els.hubSemNext) els.hubSemNext.addEventListener('click', function () { switchHubSemester(2); });
@@ -3732,6 +3732,20 @@
         }
       });
     }
+
+    // Animar acordeão apenas quando aberto manualmente pelo utilizador (zero vibração ao filtrar/fixar)
+    document.addEventListener('click', function (e) {
+      const sum = e.target && e.target.closest ? e.target.closest('details.test-accordion > summary') : null;
+      if (!sum) return;
+      const det = sum.parentElement;
+      if (!det || det.open) return;
+      det.classList.add('is-user-toggled');
+      if (det._accAnimTimer) clearTimeout(det._accAnimTimer);
+      det._accAnimTimer = setTimeout(function () {
+        det.classList.remove('is-user-toggled');
+        det._accAnimTimer = null;
+      }, 360);
+    });
 
     // Controlos de Lista
     els.continueDismiss.addEventListener('click', function () {
@@ -3889,7 +3903,7 @@
         state.admin.tab = nextTab;
         sessionSet(SESSION_ADMIN_TAB_KEY, state.admin.tab);
         renderAdminPanel();
-        if (changed) triggerOnceAnim(els.adminContent, 'is-section-enter', 200);
+        if (changed) triggerOnceAnim(els.adminContent, 'is-section-enter', 360);
       });
     }
 
