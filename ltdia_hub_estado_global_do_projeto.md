@@ -1,6 +1,6 @@
 # LTDIA Hub — Estado Global do Projeto & Especificação Técnica
 
-> **Versão Atual:** `v3.0`  
+> **Versão Atual:** `v3.1`  
 > **Última Atualização:** 3 de Dezembro de 2026  
 > **Finalidade deste documento:** Fonte única de verdade sobre a arquitetura, funcionalidades ativas, modelo de base de dados (Supabase), Edge Functions, workflows CI/CD, chaves de persistência e histórico de versões do **LTDIA Hub**.
 
@@ -26,6 +26,9 @@ O **LTDIA Hub** é um portal académico colaborativo para a Licenciatura em Tecn
 - **Indicador Visual:** Chip discreto `.version-chip` fixo nas barras superiores (`index.html`, `simulador.html` e `material.html`), sem tapar conteúdo.
 
 ### Histórico de Versões
+- **`v3.1` (03-Dez-2026) — Sistema de Animações Clean & Micro-Interações (60fps):**
+  - **Transições GPU-only (`style.css`, `app.js`):** curva unificada `--ease` (`cubic-bezier(0.22, 1, 0.36, 1)`), fade-out suave da Splash Screen sem atrasar interação, transições one-shot ao trocar de ecrã, secção da cadeira, vista de Auth e abas da Moderação, e cascata ultra-rápida na entrada inicial dos Perfis e do Hub.
+  - **Overlays & Feedback Táctil (`style.css`, `app.js`, `simulador.html`, `material.html`):** modais com escala+elevação subtil, paleta `Ctrl+K` em drop-in, Novidades e Chat ancorados aos respetivos cantos, saída suave dos toasts (`.is-leaving`), micro-pop em `★`/`✓`/`👍`/reações, hover refinado em linhas/KPIs, rotação subtil do ícone de tema, feedback `:active` global e respeito estrito por `data-motion="reduced"` e `prefers-reduced-motion`.
 - **`v3.0` (03-Dez-2026) — Presença em Tempo Real, Modo Foco, Atalhos & 2.º Semestre:**
   - **Presença em Tempo Real (`community.js`, `app.js`, `simulador.html`):** canal volátil `ltdia-presence-live` via Supabase Realtime Presence (zero escritas na BD) mostrando quem está online no topo do Chat (`#chat-presence-strip`) e quantos colegas estão ativos na cadeira (`#course-presence-pill`).
   - **Modo Foco & Atalhos (`simulador.html`, `material.html`):** botão `⤢` para ocultar a barra superior (com botão flutuante `⤡ Sair do Foco`) e atalhos de teclado em `material.html` (`←`/`→` navegar entre aulas, `V` alternar Visto, `F` Modo Foco, `Esc` sair).
@@ -152,5 +155,5 @@ cd "/home/gabriel/OneDrive/!Iscte Sintra/zExtra e Projetos (uni)/iscte-simulador
 git pull
 python -m http.server 8000
 # Após validar em http://localhost:8000:
-pub-sim "chore(v3.0): mensagem do commit"
+pub-sim "chore(v3.1): mensagem do commit"
 ```
