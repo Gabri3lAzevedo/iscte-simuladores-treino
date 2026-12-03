@@ -3474,8 +3474,91 @@
     });
 
     // Hub de Cadeiras
-    if (els.hubSemNext) els.hubSemNext.addEventListener('click', function () { state.hubSemester = 2; renderHub(); });
-    if (els.hubSemPrev) els.hubSemPrev.addEventListener('click', function () { state.hubSemester = 1; renderHub(); });
+    let hubSemAnimTimer = null;
+
+    function prefersReducedMotion() {
+      return (
+        document.documentElement.getAttribute('data-motion') === 'reduced' ||
+        Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      );
+    }
+
+    function switchHubSemester(targetSem) {
+      const nextSem = targetSem === 2 ? 2 : 1;
+      if (state.hubSemester === nextSem) return;
+
+      if (hubSemAnimTimer) {
+        clearTimeout(hubSemAnimTimer);
+        hubSemAnimTimer = null;
+      }
+
+      const grid = els.coursesGrid;
+      const tl = els.hubTimeline;
+      const sub = els.hubSemSub;
+
+      if (!grid || prefersReducedMotion()) {
+        state.hubSemester = nextSem;
+        renderHub();
+        return;
+      }
+
+      const goingNext = nextSem > state.hubSemester;
+      const leaveCls = goingNext ? 'is-sem-leave-left' : 'is-sem-leave-right';
+      const enterCls = goingNext ? 'is-sem-enter-right' : 'is-sem-enter-left';
+
+      grid.classList.remove('is-sem-leave-left', 'is-sem-leave-right', 'is-sem-enter-left', 'is-sem-enter-right');
+      if (tl) tl.classList.remove('is-tl-leave', 'is-tl-enter');
+      if (sub) sub.classList.remove('is-sub-enter');
+
+      void grid.offsetWidth;
+      grid.classList.add(leaveCls);
+      if (tl && !tl.classList.contains('hidden')) {
+        tl.classList.add('is-tl-leave');
+      }
+
+      hubSemAnimTimer = setTimeout(function () {
+        hubSemAnimTimer = null;
+        if (state.screen !== 'hub') {
+          grid.classList.remove('is-sem-leave-left', 'is-sem-leave-right');
+          if (tl) tl.classList.remove('is-tl-leave');
+          return;
+        }
+
+        state.hubSemester = nextSem;
+        renderHub();
+
+        const tiles = grid.querySelectorAll('.course-tile');
+        const totalTiles = tiles.length;
+        tiles.forEach(function (tile, idx) {
+          const orderIdx = goingNext ? idx : Math.max(0, totalTiles - 1 - idx);
+          tile.style.setProperty('--tile-i', String(orderIdx));
+        });
+
+        grid.classList.remove('is-sem-leave-left', 'is-sem-leave-right');
+        void grid.offsetWidth;
+        grid.classList.add(enterCls);
+
+        if (tl && !tl.classList.contains('hidden')) {
+          tl.classList.remove('is-tl-leave');
+          void tl.offsetWidth;
+          tl.classList.add('is-tl-enter');
+        }
+        if (sub && !sub.classList.contains('hidden')) {
+          void sub.offsetWidth;
+          sub.classList.add('is-sub-enter');
+        }
+
+        hubSemAnimTimer = setTimeout(function () {
+          hubSemAnimTimer = null;
+          grid.classList.remove('is-sem-enter-left', 'is-sem-enter-right');
+          if (tl) tl.classList.remove('is-tl-enter');
+          if (sub) sub.classList.remove('is-sub-enter');
+        }, 420);
+      }, 145);
+    }
+
+    if (els.hubSemNext) els.hubSemNext.addEventListener('click', function () { switchHubSemester(2); });
+    if (els.hubSemPrev) els.hubSemPrev.addEventListener('click', function () { switchHubSemester(1); });
     els.hubThemeToggle.addEventListener('click', toggleTheme);
     if (els.hubNotifBtn) els.hubNotifBtn.addEventListener('click', function (e) { e.stopPropagation(); if (window.PortalCommunity) window.PortalCommunity.toggleNotifPopover(); });
     if (els.hubPodiumBtn) els.hubPodiumBtn.addEventListener('click', openPodiumModal);

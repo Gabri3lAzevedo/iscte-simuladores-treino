@@ -5728,3 +5728,108 @@ textarea.chat-win-input {
 .chat-presence-text strong {
   color: var(--text-primary);
 }
+/* ==================== TRANSIÇÃO CLEAN 1.º ↔ 2.º SEMESTRE ==================== */
+.hub-screen {
+  overflow-x: clip;
+}
+
+.courses-grid.is-sem-leave-left {
+  animation: sem-grid-leave-left 0.145s cubic-bezier(0.4, 0, 1, 1) forwards;
+  pointer-events: none;
+}
+
+.courses-grid.is-sem-leave-right {
+  animation: sem-grid-leave-right 0.145s cubic-bezier(0.4, 0, 1, 1) forwards;
+  pointer-events: none;
+}
+
+.courses-grid.is-sem-enter-right .course-tile {
+  animation: sem-tile-in-right 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--tile-i, 0) * 26ms);
+}
+
+.courses-grid.is-sem-enter-left .course-tile {
+  animation: sem-tile-in-left 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--tile-i, 0) * 26ms);
+}
+
+.hub-timeline.is-tl-leave {
+  animation: sem-tl-leave 0.14s ease forwards;
+  pointer-events: none;
+}
+
+.hub-timeline.is-tl-enter {
+  animation: sem-tl-enter 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both;
+}
+
+.hub-sem-sub.is-sub-enter {
+  animation: sem-sub-enter 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hub-sem-arrow:not(.hidden) {
+  animation: sem-arrow-fade 0.22s ease both;
+}
+
+@keyframes sem-grid-leave-left {
+  from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  to   { opacity: 0; transform: translate3d(-24px, 0, 0) scale(0.985); }
+}
+
+@keyframes sem-grid-leave-right {
+  from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  to   { opacity: 0; transform: translate3d(24px, 0, 0) scale(0.985); }
+}
+
+@keyframes sem-tile-in-right {
+  from { opacity: 0; transform: translate3d(26px, 0, 0) scale(0.975); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes sem-tile-in-left {
+  from { opacity: 0; transform: translate3d(-26px, 0, 0) scale(0.975); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes sem-tl-leave {
+  from { opacity: 1; transform: translate3d(0, 0, 0); }
+  to   { opacity: 0; transform: translate3d(0, 8px, 0); }
+}
+
+@keyframes sem-tl-enter {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes sem-sub-enter {
+  from { opacity: 0; transform: translate3d(0, -5px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes sem-arrow-fade {
+  from { opacity: 0; }
+  to   { opacity: 0.72; }
+}
+
+html[data-motion="reduced"] .courses-grid.is-sem-leave-left,
+html[data-motion="reduced"] .courses-grid.is-sem-leave-right,
+html[data-motion="reduced"] .courses-grid.is-sem-enter-right .course-tile,
+html[data-motion="reduced"] .courses-grid.is-sem-enter-left .course-tile,
+html[data-motion="reduced"] .hub-timeline.is-tl-leave,
+html[data-motion="reduced"] .hub-timeline.is-tl-enter,
+html[data-motion="reduced"] .hub-sem-sub.is-sub-enter,
+html[data-motion="reduced"] .hub-sem-arrow:not(.hidden) {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .courses-grid.is-sem-leave-left,
+  .courses-grid.is-sem-leave-right,
+  .courses-grid.is-sem-enter-right .course-tile,
+  .courses-grid.is-sem-enter-left .course-tile,
+  .hub-timeline.is-tl-leave,
+  .hub-timeline.is-tl-enter,
+  .hub-sem-sub.is-sub-enter,
+  .hub-sem-arrow:not(.hidden) {
+    animation: none !important;
+  }
+}
