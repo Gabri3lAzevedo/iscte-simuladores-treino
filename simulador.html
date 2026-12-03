@@ -302,6 +302,7 @@
         }
 
         if (!session || !session.user) {
+          try { sessionStorage.setItem('portal_post_login_redirect', window.location.href); } catch (e) {}
           window.location.replace('index.html');
           return;
         }

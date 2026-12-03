@@ -125,6 +125,7 @@
 
     // Ecrã 2 · Hub de Cadeiras
     hubScreen: document.getElementById('hub-screen'),
+    hubSearchBtn: document.getElementById('hub-search-btn'),
     hubThemeToggle: document.getElementById('hub-theme-toggle'),
     hubNotifBtn: document.getElementById('hub-notif-btn'),
     hubNotifBadge: document.getElementById('hub-notif-badge'),
@@ -155,6 +156,7 @@
     sidebarCourseSigla: document.getElementById('sidebar-course-sigla'),
     sidebarCourseName: document.getElementById('sidebar-course-name'),
     changeCourseBtn: document.getElementById('change-course-btn'),
+    sidebarSearchBtn: document.getElementById('sidebar-search-btn'),
     sectionNavBtns: document.querySelectorAll('.sidebar-nav .nav-item[data-section]'),
     navCountPowerpoint: document.getElementById('nav-count-powerpoint'),
     navCountResumos: document.getElementById('nav-count-resumos'),
@@ -176,6 +178,7 @@
     importFileInput: document.getElementById('import-file-input'),
     sidebarInstallBtn: document.getElementById('sidebar-install-btn'),
     sidebarPodiumBtn: document.getElementById('sidebar-podium-btn'),
+    mobileSearchBtn: document.getElementById('mobile-search-btn'),
     mobileNotifBtn: document.getElementById('mobile-notif-btn'),
     mobileNotifBadge: document.getElementById('mobile-notif-badge'),
     mobilePodiumBtn: document.getElementById('mobile-podium-btn'),
@@ -941,6 +944,19 @@
     state.admin.loaded = false;
     renderUserIdentity();
 
+    // Se veio de um link direto partilhado (WhatsApp/Chat) antes de fazer login, voltar logo para lá
+    const postLoginUrl = sessionGet('portal_post_login_redirect');
+    if (postLoginUrl) {
+      sessionRemove('portal_post_login_redirect');
+      try {
+        const parsedTarget = new URL(postLoginUrl, window.location.href);
+        if (parsedTarget.origin === window.location.origin && /\/(simulador|material)\.html$/i.test(parsedTarget.pathname)) {
+          window.location.replace(parsedTarget.href);
+          return;
+        }
+      } catch (e) {}
+    }
+
     // Restaurar exatamente a janela/aba onde o utilizador estava antes do F5 ou Ctrl+Shift+R
     if (opts.freshLogin) {
       openHub();
@@ -1559,6 +1575,7 @@
         <div class="sim-row-actions">
           <a class="btn btn-primary btn-sm sim-open-link" data-sim-id="${escapeHtml(sim.id)}" href="${escapeHtml(safeHref)}"${getPrefs().openSimNewTab ? ' target="_blank" rel="noopener noreferrer"' : ''}>Abrir</a>
           <button type="button" class="icon-btn row-chat-btn" data-sim-chat-id="${escapeHtml(sim.id)}" title="Enviar no Chat" aria-label="Enviar no Chat"><svg class="icon" aria-hidden="true"><use href="#i-chat"></use></svg></button>
+          <button type="button" class="icon-btn row-link-btn" data-sim-copy-link="${escapeHtml(sim.id)}" title="Copiar link direto" aria-label="Copiar link direto"><svg class="icon" aria-hidden="true"><use href="#i-link"></use></svg></button>
           ${(Boolean(state.profile && state.profile.role === 'admin') || Boolean(sim.authorId && state.user && sim.authorId === state.user.id)) ? `
             <button type="button" class="btn btn-outline btn-xs btn-row-action" data-sim-edit-id="${escapeHtml(sim.id)}" title="Editar título, autor ou metadados" aria-label="Editar"><svg class="icon" aria-hidden="true"><use href="#i-edit"></use></svg><span class="action-label">Editar</span></button>
             <button type="button" class="btn btn-danger-outline btn-xs btn-row-action" data-sim-delete-id="${escapeHtml(sim.id)}" data-sim-delete-course="${escapeHtml(sim.courseId)}" title="Apagar simulador" aria-label="Apagar"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg><span class="action-label">Apagar</span></button>
@@ -3338,9 +3355,11 @@
       els.continueBanner.classList.add('hidden');
     });
 
+    let simSearchTimer = null;
     els.searchInput.addEventListener('input', function (e) {
       state.filters.search = e.target.value;
-      renderCourseView();
+      if (simSearchTimer) clearTimeout(simSearchTimer);
+      simSearchTimer = setTimeout(renderCourseView, 140);
     });
 
     els.filterTipo.addEventListener('change', function (e) {
@@ -3402,6 +3421,20 @@
         }
         return;
       }
+      const copySimLinkBtn = e.target.closest('[data-sim-copy-link]');
+      if (copySimLinkBtn) {
+        e.preventDefault();
+        const simId = copySimLinkBtn.getAttribute('data-sim-copy-link');
+        const sim = state.simulators.find(function (s) { return s.id === simId; });
+        if (sim) {
+          const absUrl = new URL(getSimulatorUrl(sim), window.location.href).href;
+          Promise.resolve(U.copyTextToClipboard ? U.copyTextToClipboard(absUrl) : false).then(function (ok) {
+            showToast(ok ? 'Link copiado ✓' : 'Não foi possível copiar o link.');
+          });
+        }
+        return;
+      }
+
       const editSimBtn = e.target.closest('[data-sim-edit-id]');
       if (editSimBtn) {
         e.preventDefault();
@@ -4017,6 +4050,9 @@
       else if (it.ref) focusItemByRef(it.ref);
     }
 
+    if (els.hubSearchBtn) els.hubSearchBtn.addEventListener('click', openCmdkModal);
+    if (els.sidebarSearchBtn) els.sidebarSearchBtn.addEventListener('click', function () { closeMobileSidebar(); openCmdkModal(); });
+    if (els.mobileSearchBtn) els.mobileSearchBtn.addEventListener('click', openCmdkModal);
     if (els.cmdkClose) els.cmdkClose.addEventListener('click', closeCmdkModal);
     if (els.cmdkModal) {
       els.cmdkModal.addEventListener('click', function (e) {

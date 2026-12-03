@@ -1,7 +1,7 @@
 # LTDIA Hub — Estado Global do Projeto & Especificação Técnica
 
-> **Versão Atual:** `v2.6`  
-> **Última Atualização:** 2 de Dezembro de 2026  
+> **Versão Atual:** `v2.7`  
+> **Última Atualização:** 3 de Dezembro de 2026  
 > **Finalidade deste documento:** Fonte única de verdade sobre a arquitetura, funcionalidades ativas, modelo de base de dados (Supabase), Edge Functions, workflows CI/CD, chaves de persistência e histórico de versões do **LTDIA Hub**.
 
 ---
@@ -26,6 +26,11 @@ O **LTDIA Hub** é um portal académico colaborativo para a Licenciatura em Tecn
 - **Indicador Visual:** Chip discreto `.version-chip` fixo nas barras superiores (`index.html`, `simulador.html` e `material.html`), sem tapar conteúdo.
 
 ### Histórico de Versões
+- **`v2.7` (03-Dez-2026) — Pesquisa Visível, Ações em `material.html`, Links Diretos & Chat Pro:**
+  - **Pesquisa Global Visível (`index.html`, `app.js`):** botão `🔍` no Hub, na Sidebar Desktop (`Ctrl+K`) e na Mobile Topbar abrindo `#cmdk-modal` com 1 toque; debounce de 140 ms na pesquisa das listas.
+  - **Links Diretos & Redirect Pós-Login (`utils.js`, `app.js`, `materials.js`, `simulador.html`, `material.html`):** botão `🔗 Copiar link` em cada simulador e material + gravação de `portal_post_login_redirect` em `sessionStorage` para saltar diretamente para o recurso partilhado após autenticação.
+  - **Ações Diretas em `material.html`:** navegação `‹ Anterior` / `Próximo ›` na mesma cadeira/secção, auto-marcação `✓ Visto` sincronizada na nuvem, botão `👍 Útil` com contador em tempo real, copiar link `🔗` e download via signed URL direta.
+  - **Chat Pro (`fase7_chat_v27.sql`, `community.js`, `style.css`):** mensagem fixada (`📌 Pin`) pelo `MOD` no topo do Chat, agrupamento de mensagens seguidas do mesmo autor (< 5 min), divisória `Novas mensagens`, formatação `` `código inline` ``, menções `@colega` com autocomplete e destaque na bolha, e edição inline das próprias mensagens (`✎` + `(editada)`) sincronizada via Realtime `UPDATE`.
 - **`v2.6` (02-Dez-2026) — Estabilidade Offline, Segurança de Sync & Polimento Final:**
   - **Arranque Offline & Sync Seguro (`app.js`, `sync.js`, `simulador.html`):** `enterAuthenticatedApp` arranca offline via `portal_cached_profile` e `.catch()` em `hydrateSessionData`; `pushSimulatorAttempts` nunca apaga histórico na nuvem a partir de `localStorage` vazio; `hydrateSessionData` faz merge por `fingerprint` (preservando tentativas offline por enviar) e união de arrays em `matFavorites`/`matSeen`; `queueOfflineSync` preserva `allowDeletes` e `prevHadLocal`; pill de `simulador.html` mostra contagem pendente e polling pausa em separadores ocultos (4 s).
   - **Isolamento de Contas & Prefs (`app.js`):** fonte única para `matFavorites`/`matSeen` em `portal_prefs` (limpos no `handleLogout`), `toggleTheme()` sincroniza tema completo na nuvem e `handleImportFile()` bloqueia chaves internas (`portal_cached_profile`, `portal_offline_sync_queue`).
@@ -136,5 +141,5 @@ cd "/home/gabriel/OneDrive/!Iscte Sintra/zExtra e Projetos (uni)/iscte-simulador
 git pull
 python -m http.server 8000
 # Após validar em http://localhost:8000:
-pub-sim "chore(v2.6): mensagem do commit"
+pub-sim "chore(v2.7): mensagem do commit"
 ```

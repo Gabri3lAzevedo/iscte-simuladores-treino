@@ -32,6 +32,9 @@
       --bar-btn-hover: #e1e4f1;
       --accent: #2563eb;
       --accent-hover: #1d4ed8;
+      --accent-soft: rgba(37, 99, 235, 0.14);
+      --ok: #16a34a;
+      --ok-soft: rgba(22, 163, 74, 0.15);
       --page-bg: #e3eaf6;
     }
 
@@ -44,6 +47,9 @@
       --bar-btn-hover: #252a3d;
       --accent: #2563eb;
       --accent-hover: #3170f0;
+      --accent-soft: rgba(59, 130, 246, 0.18);
+      --ok: #22c55e;
+      --ok-soft: rgba(34, 197, 94, 0.16);
       --page-bg: #090b13;
     }
 
@@ -74,8 +80,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 0.75rem;
-      padding: 0 0.9rem;
+      gap: 0.55rem;
+      padding: 0 0.85rem;
       background-color: var(--bar-bg);
       border-bottom: 1px solid var(--bar-border);
     }
@@ -83,29 +89,55 @@
     .top-left, .top-right {
       display: flex;
       align-items: center;
-      gap: 0.6rem;
+      gap: 0.45rem;
       min-width: 0;
+    }
+
+    .top-right {
+      flex-shrink: 0;
     }
 
     .btn {
       display: inline-flex;
       align-items: center;
-      gap: 0.35rem;
-      padding: 0.36rem 0.78rem;
-      border: 0;
+      justify-content: center;
+      gap: 0.3rem;
+      height: 32px;
+      padding: 0 0.68rem;
+      border: 1px solid transparent;
       border-radius: 8px;
       background-color: var(--bar-btn-bg);
       color: var(--bar-text);
       text-decoration: none;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 600;
       white-space: nowrap;
       cursor: pointer;
+      touch-action: manipulation;
     }
 
-    .btn:hover { background-color: var(--bar-btn-hover); }
+    .btn:hover:not(:disabled) { background-color: var(--bar-btn-hover); }
+    .btn:disabled { opacity: 0.48; cursor: not-allowed; }
     .btn-primary { background-color: var(--accent); color: #ffffff; }
-    .btn-primary:hover { background-color: var(--accent-hover); }
+    .btn-primary:hover:not(:disabled) { background-color: var(--accent-hover); }
+
+    .btn-seen.is-active {
+      background-color: var(--ok-soft);
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+
+    .btn-vote.is-active {
+      background-color: var(--accent-soft);
+      border-color: var(--accent);
+      color: #8ab4ff;
+    }
+
+    .nav-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
 
     .ext-badge {
       padding: 0.14rem 0.5rem;
@@ -118,7 +150,7 @@
     }
 
     .mat-title {
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 650;
       white-space: nowrap;
       overflow: hidden;
@@ -155,8 +187,11 @@
     .status-box p { margin: 0; color: var(--bar-muted); max-width: 460px; font-size: 0.9rem; }
     .hidden { display: none !important; }
 
-    @media (max-width: 640px) {
-      .mat-title { display: none; }
+    @media (max-width: 780px) {
+      .top-bar { padding: 0 0.55rem; gap: 0.35rem; }
+      .top-left, .top-right { gap: 0.3rem; }
+      .mat-title, .ext-badge, .btn-label-hide-sm { display: none; }
+      .btn { padding: 0 0.5rem; font-size: 0.76rem; }
     }
   </style>
 </head>
@@ -169,8 +204,15 @@
         <span id="mat-title" class="mat-title">A carregar material...</span>
       </div>
       <div class="top-right">
+        <div id="nav-group" class="nav-group hidden">
+          <a id="prev-mat-btn" class="btn hidden" href="#" title="Material anterior">&lsaquo; <span class="btn-label-hide-sm">Ant.</span></a>
+          <a id="next-mat-btn" class="btn hidden" href="#" title="Material seguinte"><span class="btn-label-hide-sm">Próx.</span> &rsaquo;</a>
+        </div>
+        <button id="seen-mat-btn" type="button" class="btn btn-seen hidden" title="Marcar como visto">✓ <span class="btn-label-hide-sm">Visto</span></button>
+        <button id="vote-mat-btn" type="button" class="btn btn-vote hidden" title="Marcar como Útil">👍 <span id="vote-mat-count">0</span></button>
+        <button id="copy-mat-btn" type="button" class="btn hidden" title="Copiar link direto" aria-label="Copiar link direto">🔗</button>
         <a id="open-raw-btn" class="btn hidden" href="#" target="_blank" rel="noopener">Abrir nativo</a>
-        <button id="download-btn" type="button" class="btn btn-primary hidden">⬇ Descarregar</button>
+        <button id="download-btn" type="button" class="btn btn-primary hidden">⬇ <span class="btn-label-hide-sm">Descarregar</span></button>
       </div>
     </header>
 
@@ -186,6 +228,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script src="assets/js/utils.js"></script>
   <script src="assets/js/supabase-client.js"></script>
+  <script src="assets/js/sync.js"></script>
   <script>
     (function () {
       'use strict';
@@ -193,6 +236,13 @@
       const els = {
         extBadge: document.getElementById('ext-badge'),
         matTitle: document.getElementById('mat-title'),
+        navGroup: document.getElementById('nav-group'),
+        prevBtn: document.getElementById('prev-mat-btn'),
+        nextBtn: document.getElementById('next-mat-btn'),
+        seenBtn: document.getElementById('seen-mat-btn'),
+        voteBtn: document.getElementById('vote-mat-btn'),
+        voteCount: document.getElementById('vote-mat-count'),
+        copyBtn: document.getElementById('copy-mat-btn'),
         openRawBtn: document.getElementById('open-raw-btn'),
         downloadBtn: document.getElementById('download-btn'),
         frame: document.getElementById('mat-frame'),
@@ -205,6 +255,57 @@
         els.statusTitle.textContent = title;
         els.statusMsg.textContent = msg;
         els.statusBox.classList.remove('hidden');
+      }
+
+      function readPortalPrefs() {
+        try {
+          const raw = localStorage.getItem('portal_prefs');
+          return raw ? (JSON.parse(raw) || {}) : {};
+        } catch (e) {
+          return {};
+        }
+      }
+
+      function setMatSeen(userId, matId, isSeen) {
+        const p = readPortalPrefs();
+        const set = new Set(Array.isArray(p.matSeen) ? p.matSeen.map(String) : []);
+        if (isSeen) set.add(String(matId));
+        else set.delete(String(matId));
+        p.matSeen = Array.from(set);
+        try { localStorage.setItem('portal_prefs', JSON.stringify(p)); } catch (e) {}
+        if (window.PortalSync && userId) {
+          window.PortalSync.syncUserStateToCloud(userId, { prefs: p });
+        }
+        return set.has(String(matId));
+      }
+
+      function isMatSeen(matId) {
+        const p = readPortalPrefs();
+        return Array.isArray(p.matSeen) && p.matSeen.map(String).includes(String(matId));
+      }
+
+      function sortSiblings(list) {
+        const p = readPortalPrefs();
+        const dir = p.defaultOrder === 'desc' ? -1 : 1;
+        const groupsMap = new Map();
+        for (let i = 0; i < list.length; i++) {
+          const g = list[i].grupo || 'Geral';
+          if (!groupsMap.has(g)) groupsMap.set(g, []);
+          groupsMap.get(g).push(list[i]);
+        }
+        const groups = Array.from(groupsMap.entries()).sort(function (a, b) {
+          if (a[0] === 'Geral') return -1;
+          if (b[0] === 'Geral') return 1;
+          return a[0].localeCompare(b[0], 'pt', { numeric: true, sensitivity: 'base' }) * dir;
+        });
+        const ordered = [];
+        for (let g = 0; g < groups.length; g++) {
+          const items = groups[g][1].slice().sort(function (a, b) {
+            return String(a.titulo || '').localeCompare(String(b.titulo || ''), 'pt', { numeric: true, sensitivity: 'base' }) * dir;
+          });
+          ordered.push.apply(ordered, items);
+        }
+        return ordered;
       }
 
       async function boot() {
@@ -222,10 +323,12 @@
 
         const session = await window.PortalDB.getSession();
         if (!session || !session.user) {
+          try { sessionStorage.setItem('portal_post_login_redirect', window.location.href); } catch (e) {}
           window.location.replace('index.html');
           return;
         }
 
+        const userId = session.user.id;
         const client = window.PortalDB.client;
         const { data: item, error } = await client
           .from('materials')
@@ -240,15 +343,15 @@
 
         const ext = String(item.file_ext || '').toLowerCase();
         document.title = `${item.titulo} · LTDIA Hub`;
-        const backBtn = document.getElementById("back-btn");
+        const backBtn = document.getElementById('back-btn');
         if (backBtn && item.course_id) {
-          const sec = item.section === "resumos" ? "resumos" : "powerpoint";
+          const sec = item.section === 'resumos' ? 'resumos' : 'powerpoint';
           backBtn.href = `index.html?course=${encodeURIComponent(item.course_id)}&section=${encodeURIComponent(sec)}`;
-          backBtn.textContent = sec === "resumos" ? "← Resumos" : "← PowerPoints";
-          backBtn.addEventListener("click", function () {
+          backBtn.textContent = sec === 'resumos' ? '← Resumos' : '← PowerPoints';
+          backBtn.addEventListener('click', function () {
             try {
-              sessionStorage.setItem("portal_session_course", item.course_id);
-              sessionStorage.setItem("portal_session_section", sec);
+              sessionStorage.setItem('portal_session_course', item.course_id);
+              sessionStorage.setItem('portal_session_section', sec);
             } catch (e) {}
           });
         }
@@ -257,17 +360,135 @@
         els.extBadge.textContent = ext.toUpperCase();
         els.extBadge.classList.remove('hidden');
 
-        // Botão de download autenticado
+        // 1. Marcar automaticamente como Visto (mesmo vindo de link direto/Chat/WhatsApp)
+        let currentlySeen = setMatSeen(userId, item.id, true);
+        function refreshSeenBtn() {
+          els.seenBtn.classList.toggle('is-active', currentlySeen);
+          els.seenBtn.setAttribute('aria-pressed', currentlySeen ? 'true' : 'false');
+          els.seenBtn.title = currentlySeen ? 'Marcado como visto (clica para desmarcar)' : 'Marcar como visto';
+        }
+        els.seenBtn.classList.remove('hidden');
+        refreshSeenBtn();
+        els.seenBtn.addEventListener('click', function () {
+          currentlySeen = setMatSeen(userId, item.id, !currentlySeen);
+          refreshSeenBtn();
+        });
+
+        // 2. Botão Copiar Link direto
+        els.copyBtn.classList.remove('hidden');
+        els.copyBtn.addEventListener('click', async function () {
+          const ok = window.PortalUtils && typeof window.PortalUtils.copyTextToClipboard === 'function'
+            ? await window.PortalUtils.copyTextToClipboard(window.location.href)
+            : false;
+          if (ok) {
+            els.copyBtn.textContent = '✓';
+            setTimeout(function () { els.copyBtn.textContent = '🔗'; }, 1400);
+          }
+        });
+
+        // 3. Carregar vizinhos (‹ Anterior / Próximo ›) e votos (👍 Útil) em paralelo sem bloquear o documento
+        Promise.all([
+          client
+            .from('materials')
+            .select('id, grupo, titulo')
+            .eq('course_id', item.course_id)
+            .eq('section', item.section),
+          client
+            .from('material_votes')
+            .select('user_id')
+            .eq('material_id', item.id),
+        ]).then(function (results) {
+          const sibRes = results[0];
+          const voteRes = results[1];
+
+          if (sibRes && !sibRes.error && Array.isArray(sibRes.data) && sibRes.data.length > 1) {
+            const ordered = sortSiblings(sibRes.data);
+            const curIdx = ordered.findIndex(function (x) { return String(x.id) === String(item.id); });
+            if (curIdx >= 0) {
+              const prevItem = curIdx > 0 ? ordered[curIdx - 1] : null;
+              const nextItem = curIdx < ordered.length - 1 ? ordered[curIdx + 1] : null;
+              if (prevItem || nextItem) {
+                els.navGroup.classList.remove('hidden');
+                if (prevItem) {
+                  els.prevBtn.href = `material.html?id=${encodeURIComponent(prevItem.id)}`;
+                  els.prevBtn.title = `Anterior: ${prevItem.titulo}`;
+                  els.prevBtn.classList.remove('hidden');
+                }
+                if (nextItem) {
+                  els.nextBtn.href = `material.html?id=${encodeURIComponent(nextItem.id)}`;
+                  els.nextBtn.title = `Próximo: ${nextItem.titulo}`;
+                  els.nextBtn.classList.remove('hidden');
+                }
+              }
+            }
+          }
+
+          if (voteRes && !voteRes.error && Array.isArray(voteRes.data)) {
+            let count = voteRes.data.length;
+            let voted = voteRes.data.some(function (v) { return v.user_id === userId; });
+            function refreshVoteBtn() {
+              els.voteCount.textContent = String(count);
+              els.voteBtn.classList.toggle('is-active', voted);
+              els.voteBtn.setAttribute('aria-pressed', voted ? 'true' : 'false');
+              els.voteBtn.title = voted ? 'Remover voto Útil' : 'Marcar como Útil';
+            }
+            els.voteBtn.classList.remove('hidden');
+            refreshVoteBtn();
+            els.voteBtn.addEventListener('click', async function () {
+              els.voteBtn.disabled = true;
+              try {
+                if (voted) {
+                  const { error: delErr } = await client
+                    .from('material_votes')
+                    .delete()
+                    .eq('material_id', item.id)
+                    .eq('user_id', userId);
+                  if (delErr) throw delErr;
+                  voted = false;
+                  count = Math.max(0, count - 1);
+                } else {
+                  const { error: insErr } = await client
+                    .from('material_votes')
+                    .upsert({ material_id: item.id, user_id: userId }, { onConflict: 'material_id,user_id', ignoreDuplicates: true });
+                  if (insErr) throw insErr;
+                  voted = true;
+                  count += 1;
+                }
+                refreshVoteBtn();
+              } catch (err) {
+                alert(err.message || 'Erro ao registar voto.');
+              } finally {
+                els.voteBtn.disabled = false;
+              }
+            });
+          }
+        }).catch(function () {});
+
+        // 4. Botão de download autenticado via signedUrl direta (sem 50MB em RAM, com fallback Blob)
         els.downloadBtn.classList.remove('hidden');
         els.downloadBtn.addEventListener('click', async function () {
           els.downloadBtn.disabled = true;
+          const fname = item.filename || `${item.titulo}.${ext}`;
           try {
+            const { data: signedDl, error: sErr } = await client.storage
+              .from('materials')
+              .createSignedUrl(item.storage_path, 60, { download: fname });
+            if (!sErr && signedDl && signedDl.signedUrl) {
+              const a = document.createElement('a');
+              a.href = signedDl.signedUrl;
+              a.download = fname;
+              a.rel = 'noopener';
+              document.body.appendChild(a);
+              a.click();
+              document.body.removeChild(a);
+              return;
+            }
             const { data: blob, error: dlErr } = await client.storage.from('materials').download(item.storage_path);
-            if (dlErr || !blob) throw dlErr || new Error('Erro ao descarregar.');
+            if (dlErr || !blob) throw dlErr || sErr || new Error('Erro ao descarregar.');
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = item.filename || `${item.titulo}.${ext}`;
+            a.download = fname;
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
@@ -279,7 +500,7 @@
           }
         });
 
-        // HTML: isolar em sandbox (origem opaca sem acesso a localStorage/sessão do portal)
+        // 5. HTML: isolar em sandbox (origem opaca sem acesso a localStorage/sessão do portal)
         if (ext === 'html' || ext === 'htm') {
           const { data: blob, error: dlErr } = await client.storage.from('materials').download(item.storage_path);
           if (dlErr || !blob) {
@@ -311,12 +532,10 @@
         const signedUrl = signed.signedUrl;
 
         if (ext === 'pdf') {
-          const isMobilePdf = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
-            Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
           els.openRawBtn.href = signedUrl;
-          els.openRawBtn.textContent = isMobilePdf ? 'Abrir PDF' : 'Abrir nativo';
+          els.openRawBtn.textContent = isMobileDevice ? 'Abrir PDF' : 'Abrir nativo';
           els.openRawBtn.classList.remove('hidden');
-          els.frame.src = isMobilePdf
+          els.frame.src = isMobileDevice
             ? `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(signedUrl)}`
             : signedUrl;
           els.statusBox.classList.add('hidden');

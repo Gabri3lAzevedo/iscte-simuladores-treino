@@ -579,6 +579,9 @@
                         <button type="button" class="icon-btn row-chat-btn" data-mat-chat="${escapeHtml(it.id)}" title="Enviar no Chat" aria-label="Enviar no Chat">
                           <svg class="icon" aria-hidden="true"><use href="#i-chat"></use></svg>
                         </button>
+                        <button type="button" class="icon-btn row-link-btn" data-mat-copy-link="${escapeHtml(it.id)}" title="Copiar link direto" aria-label="Copiar link direto">
+                          <svg class="icon" aria-hidden="true"><use href="#i-link"></use></svg>
+                        </button>
                         <button type="button" class="icon-btn" data-mat-download="${escapeHtml(it.id)}" title="Descarregar ${escapeHtml(it.filename)}" aria-label="Descarregar">
                           <svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg>
                         </button>
@@ -695,10 +698,12 @@
       renderListOnly();
 
       const searchInput = container.querySelector('#mat-search-input');
+      let matSearchTimer = null;
       if (searchInput) {
         searchInput.addEventListener('input', function (e) {
           localState.search = e.target.value;
-          renderListOnly();
+          if (matSearchTimer) clearTimeout(matSearchTimer);
+          matSearchTimer = setTimeout(renderListOnly, 140);
         });
       }
 
@@ -820,6 +825,15 @@
               });
               if (ctx.showToast) ctx.showToast(`Anexado ao chat: "${found.titulo}"`);
             }
+            return;
+          }
+
+          const copyLinkBtn = e.target.closest('[data-mat-copy-link]');
+          if (copyLinkBtn) {
+            const id = copyLinkBtn.getAttribute('data-mat-copy-link');
+            const absUrl = new URL(`material.html?id=${encodeURIComponent(id)}`, window.location.href).href;
+            const ok = U.copyTextToClipboard ? await U.copyTextToClipboard(absUrl) : false;
+            if (ctx.showToast) ctx.showToast(ok ? 'Link copiado ✓' : 'Não foi possível copiar o link.');
             return;
           }
 
