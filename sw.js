@@ -1,7 +1,7 @@
 /* LTDIA Hub Service Worker (v2.5 · Real Offline Mode + Stale-While-Revalidate Simuladores) */
 'use strict';
 
-const CACHE_NAME = 'ltdia-hub-v2.8';
+const CACHE_NAME = 'ltdia-hub-v2.8.1';
 const CORE_SHELL = [
   './',
   './index.html',
@@ -68,7 +68,7 @@ self.addEventListener('fetch', function (event) {
     event.respondWith(
       caches.open(CACHE_NAME).then(function (cache) {
         return cache.match(req).then(function (cached) {
-          const netPromise = fetch(req)
+          const netPromise = fetch(req.url, { mode: 'cors' })
             .then(function (res) {
               if (res && res.status === 200 && (res.type === 'cors' || res.type === 'basic')) {
                 cache.put(req, res.clone()).catch(function () {});
