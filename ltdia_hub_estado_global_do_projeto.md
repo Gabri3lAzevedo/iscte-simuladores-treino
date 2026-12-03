@@ -1,6 +1,6 @@
 # LTDIA Hub — Estado Global do Projeto & Especificação Técnica
 
-> **Versão Atual:** `v3.2`  
+> **Versão Atual:** `v3.3`  
 > **Última Atualização:** 3 de Dezembro de 2026  
 > **Finalidade deste documento:** Fonte única de verdade sobre a arquitetura, funcionalidades ativas, modelo de base de dados (Supabase), Edge Functions, workflows CI/CD, chaves de persistência e histórico de versões do **LTDIA Hub**.
 
@@ -26,6 +26,9 @@ O **LTDIA Hub** é um portal académico colaborativo para a Licenciatura em Tecn
 - **Indicador Visual:** Chip discreto `.version-chip` fixo nas barras superiores (`index.html`, `simulador.html` e `material.html`), sem tapar conteúdo.
 
 ### Histórico de Versões
+- **`v3.3` (03-Dez-2026) — Avisos Amarelos nas Cadeiras (MOD) & Fix Dupla Animação no Login:**
+  - **Avisos de Ajuda nas Cadeiras (`fase9_course_notices_v33.sql`, `app.js`, `index.html`, `style.css`):** tabela `public.course_notices` (atualização instantânea sem rebuild do Pages), badge amarelo compacto `⚠ Precisa de ajuda` no topo dos cartões do Hub, faixa discreta `#course-help-callout` dentro da cadeira e botão 1-clique + edição rápida de texto (`✎`) em `Moderação → Cadeiras`.
+  - **Fix da Dupla Animação no Login (`style.css`, `app.js`):** removida a animação base `rise` de `.gate-card` que re-disparava aos 380 ms quando `.is-view-enter` era removida, `#auth-gate` com fade limpo e `focus({ preventScroll: true })` nos campos de autenticação.
 - **`v3.2` (03-Dez-2026) — Fichas & Exames em PDF em "Testes de Treino" e "Exame Final":**
   - **Migração SQL (`fase8_pdf_testes_exames_v32.sql`):** alargada a constraint `CHECK` de `public.materials.section` para aceitar `'powerpoint'`, `'resumos'`, `'testes'` e `'exame'`.
   - **Dropzone Unificada `.html` + `.pdf` (`materials.js`, `app.js`, `index.html`):** a zona de publicação de Testes de Treino e Exame Final aceita agora tanto simuladores `.html` (GitHub) como 1 ou múltiplos PDFs em simultâneo (Supabase Storage, upload instantâneo com fila editável e escolha de Teste/Pasta).
@@ -162,5 +165,5 @@ cd "/home/gabriel/OneDrive/!Iscte Sintra/zExtra e Projetos (uni)/iscte-simulador
 git pull
 python -m http.server 8000
 # Após validar em http://localhost:8000:
-pub-sim "chore(v3.2): mensagem do commit"
+pub-sim "chore(v3.3): mensagem do commit"
 ```

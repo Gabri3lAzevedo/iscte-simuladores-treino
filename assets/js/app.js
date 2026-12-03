@@ -3,6 +3,8 @@
 
   const THEME_STORAGE_KEY = 'moodle_sim_dark_mode';
   const FAVORITES_KEY = 'portal_favorites';
+  const COURSE_NOTICES_CACHE_KEY = 'portal_course_notices_cache';
+  const DEFAULT_COURSE_NOTICE = 'Precisa de ajuda';
   const LAST_OPENED_KEY = 'portal_last_opened';
   const SIDEBAR_COLLAPSED_KEY = 'portal_sidebar_collapsed';
   const SESSION_SCREEN_KEY = 'portal_session_screen';
@@ -45,6 +47,7 @@
     publicProfiles: [],
     selectedLoginProfile: null,
     courses: [],
+    courseNotices: {},
     timeline: [],
     simulators: [],
     materials: [],
@@ -205,6 +208,7 @@
     viewTitle: document.getElementById('view-title'),
     viewSubtitle: document.getElementById('view-subtitle'),
     coursePresencePill: document.getElementById('course-presence-pill'),
+    courseHelpCallout: document.getElementById('course-help-callout'),
     studentWorkspace: document.getElementById('student-workspace'),
     materialsWorkspace: document.getElementById('materials-workspace'),
     inlineSimPublisher: document.getElementById('inline-sim-publisher'),
@@ -973,7 +977,7 @@
     els.loginUsername.value = profile.username;
     els.loginPassword.value = '';
     showGateView('login');
-    setTimeout(function () { els.loginPassword.focus(); }, 30);
+    setTimeout(function () { try { els.loginPassword.focus({ preventScroll: true }); } catch (e) { els.loginPassword.focus(); } }, 30);
   }
 
   function openSignupForm() {
@@ -984,7 +988,7 @@
     els.signupUsernameHint.textContent = 'Identificador: —';
     refreshSignupAvatar();
     showGateView('signup');
-    setTimeout(function () { els.signupName.focus(); }, 30);
+    setTimeout(function () { try { els.signupName.focus({ preventScroll: true }); } catch (e) { els.signupName.focus(); } }, 30);
   }
 
   function renderUserIdentity() {
@@ -1043,7 +1047,7 @@
     const flushRes = await window.PortalSync.flushOfflineQueue(session.user.id, state.simulators).catch(function () {
       return { flushed: 0, remaining: 0 };
     });
-    const [, matsLoaded, votesLoaded, ideasLoaded, pubProfsLoaded] = await Promise.all([
+    const [, matsLoaded, votesLoaded, ideasLoaded, pubProfsLoaded, noticesLoaded] = await Promise.all([
       window.PortalSync.hydrateSessionData(session.user.id, state.simulators).catch(function (err) {
         console.warn('Hidratação offline (a usar dados locais):', err && err.message ? err.message : err);
       }),
@@ -1062,10 +1066,12 @@
       (window.PortalDB && (!state.publicProfiles || state.publicProfiles.length === 0))
         ? window.PortalDB.getPublicProfiles().catch(function () { return []; })
         : Promise.resolve(state.publicProfiles),
+      fetchCourseNotices(),
     ]);
     state.materials = Array.isArray(matsLoaded) ? matsLoaded : [];
     state.materialVotes = Array.isArray(votesLoaded) ? votesLoaded : [];
     state.featureIdeas = Array.isArray(ideasLoaded) ? ideasLoaded : [];
+    state.courseNotices = noticesLoaded || {};
     if (flushRes && flushRes.flushed > 0) {
       showToast(`${flushRes.flushed} ${flushRes.flushed === 1 ? 'simulador offline sincronizado' : 'simuladores offline sincronizados'} na nuvem ✓`);
     }
@@ -1395,6 +1401,98 @@
     }
   }
 
+  function readCachedCourseNotices() {
+    try {
+      const raw = safeGet(COURSE_NOTICES_CACHE_KEY);
+      const obj = raw ? JSON.parse(raw) : null;
+      return obj && typeof obj === 'object' && !Array.isArray(obj) ? obj : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function writeCachedCourseNotices(mapObj) {
+    safeSet(COURSE_NOTICES_CACHE_KEY, JSON.stringify(mapObj || {}));
+  }
+
+  function getActiveCourseNotice(courseId) {
+    const entry = state.courseNotices && state.courseNotices[courseId];
+    if (!entry || !entry.active) return null;
+    const msg = String(entry.message || '').trim();
+    return msg || DEFAULT_COURSE_NOTICE;
+  }
+
+  async function fetchCourseNotices() {
+    if (!window.PortalDB || navigator.onLine === false) {
+      return readCachedCourseNotices();
+    }
+    try {
+      const { data, error } = await window.PortalDB.client
+        .from('course_notices')
+        .select('course_id, message, active');
+      if (error) {
+        if (/course_notices|does not exist|schema cache/i.test(error.message || '')) {
+          return readCachedCourseNotices();
+        }
+        console.warn('Aviso ao carregar course_notices:', error.message);
+        return readCachedCourseNotices();
+      }
+      const map = {};
+      (data || []).forEach(function (row) {
+        if (row && row.course_id) {
+          map[row.course_id] = {
+            message: String(row.message || DEFAULT_COURSE_NOTICE).trim() || DEFAULT_COURSE_NOTICE,
+            active: Boolean(row.active),
+          };
+        }
+      });
+      writeCachedCourseNotices(map);
+      return map;
+    } catch (e) {
+      return readCachedCourseNotices();
+    }
+  }
+
+  async function saveCourseNotice(courseId, active, customMessage) {
+    if (!window.PortalDB || !state.user) {
+      throw new Error('Ligação ao Supabase necessária para atualizar avisos.');
+    }
+    const prev = state.courseNotices && state.courseNotices[courseId];
+    const finalMsg = String(
+      customMessage !== undefined ? customMessage : ((prev && prev.message) || DEFAULT_COURSE_NOTICE)
+    ).trim().slice(0, 40) || DEFAULT_COURSE_NOTICE;
+
+    const { data, error } = await window.PortalDB.client
+      .from('course_notices')
+      .upsert(
+        {
+          course_id: courseId,
+          message: finalMsg,
+          active: Boolean(active),
+          updated_by: state.user.id,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'course_id' }
+      )
+      .select('course_id, message, active')
+      .single();
+
+    if (error) {
+      if (/course_notices|does not exist|schema cache/i.test(error.message || '')) {
+        throw new Error('Executa "supabase/sql/fase9_course_notices_v33.sql" no Supabase SQL Editor primeiro.');
+      }
+      throw error;
+    }
+
+    state.courseNotices = Object.assign({}, state.courseNotices || {});
+    state.courseNotices[courseId] = {
+      message: (data && data.message) || finalMsg,
+      active: Boolean(data ? data.active : active),
+    };
+    writeCachedCourseNotices(state.courseNotices);
+    return state.courseNotices[courseId];
+  }
+
   function renderHub() {
     const isSem2 = state.hubSemester === 2;
     if (els.hubSemSub) {
@@ -1436,10 +1534,19 @@
       const total = sims.length;
       const matTotal = mats.length;
       const color = escapeHtml(c.cor || '#2563eb');
+      const noticeMsg = getActiveCourseNotice(c.id);
+      const noticeCls = noticeMsg ? ' has-help-notice' : '';
+      const noticeBadgeHtml = noticeMsg
+        ? `<span class="course-help-badge" aria-label="Aviso: ${escapeHtml(noticeMsg)}">⚠ ${escapeHtml(noticeMsg)}</span>`
+        : '';
+      const noticeTitleAttr = noticeMsg
+        ? ` title="${escapeHtml(noticeMsg)} — clica para ajudar a adicionar PowerPoints, resumos ou testes!"`
+        : '';
 
       if (total === 0 && matTotal === 0) {
         html += `
-          <button type="button" class="course-tile is-empty is-collaborative" data-course-id="${escapeHtml(c.id)}" title="Sem conteúdos ainda — clica para partilhar os primeiros materiais" style="--course-color:${color};">
+          <button type="button" class="course-tile is-empty is-collaborative${noticeCls}" data-course-id="${escapeHtml(c.id)}" title="${escapeHtml(noticeMsg ? `${noticeMsg} — clica para ajudar a adicionar PowerPoints, resumos ou testes!` : 'Sem conteúdos ainda — clica para partilhar os primeiros materiais')}" style="--course-color:${color};">
+            ${noticeBadgeHtml}
             <span class="course-tile-box">
               <span class="course-tile-sigla">${escapeHtml(c.sigla)}</span>
               <span class="course-tile-tag">+ Contribuir</span>
@@ -1449,7 +1556,8 @@
         `;
       } else if (total === 0 && matTotal > 0) {
         html += `
-          <button type="button" class="course-tile" data-course-id="${escapeHtml(c.id)}" style="--course-color:${color};">
+          <button type="button" class="course-tile${noticeCls}" data-course-id="${escapeHtml(c.id)}"${noticeTitleAttr} style="--course-color:${color};">
+            ${noticeBadgeHtml}
             <span class="course-tile-box">
               <span class="course-tile-sigla">${escapeHtml(c.sigla)}</span>
               <span class="course-tile-progress">
@@ -1465,7 +1573,8 @@
           ? `${total} sim. · ${matTotal} mat.`
           : simLabel;
         html += `
-          <button type="button" class="course-tile" data-course-id="${escapeHtml(c.id)}" style="--course-color:${color};">
+          <button type="button" class="course-tile${noticeCls}" data-course-id="${escapeHtml(c.id)}"${noticeTitleAttr} style="--course-color:${color};">
+            ${noticeBadgeHtml}
             <span class="course-tile-box">
               <span class="course-tile-sigla">${escapeHtml(c.sigla)}</span>
               <span class="course-tile-progress">
@@ -2170,6 +2279,15 @@
 
     els.viewTitle.textContent = SECTION_LABELS[state.activeSection] || 'Simuladores';
     els.viewSubtitle.textContent = `${course.sigla} · ${course.nome}`;
+    if (els.courseHelpCallout) {
+      const cNotice = getActiveCourseNotice(course.id);
+      if (cNotice) {
+        els.courseHelpCallout.innerHTML = `<strong>⚠ ${escapeHtml(cNotice)}</strong><span>Ajuda a turma a completar ${escapeHtml(course.sigla)} partilhando PowerPoints, resumos, testes ou exames.</span>`;
+        els.courseHelpCallout.classList.remove('hidden');
+      } else {
+        els.courseHelpCallout.classList.add('hidden');
+      }
+    }
 
     const isMaterials = state.activeSection === 'powerpoint' || state.activeSection === 'resumos';
     els.studentWorkspace.classList.toggle('hidden', isMaterials);
@@ -2346,17 +2464,19 @@
     els.adminContent.innerHTML = '<div class="empty-state"><p>A carregar dados da turma...</p></div>';
 
     try {
-      const [data, ideas, freshMats, recentChatsRes] = await Promise.all([
+      const [data, ideas, freshMats, recentChatsRes, freshNotices] = await Promise.all([
         window.PortalDB.fetchAdminOverview(),
         window.PortalPodium ? window.PortalPodium.fetchFeatureIdeas().catch(function () { return []; }) : Promise.resolve([]),
         window.PortalMaterials ? window.PortalMaterials.fetchAllMaterials().catch(function () { return state.materials; }) : Promise.resolve(state.materials),
         window.PortalDB.client.from('chat_messages').select('user_id, created_at').order('created_at', { ascending: false }).limit(80).then(function (r) { return r.data || []; }).catch(function () { return []; }),
+        fetchCourseNotices(),
       ]);
       state.admin.profiles = data.profiles;
       state.admin.attempts = data.attempts;
       state.admin.recentChats = Array.isArray(recentChatsRes) ? recentChatsRes : [];
       state.featureIdeas = Array.isArray(ideas) ? ideas : [];
       if (Array.isArray(freshMats)) state.materials = freshMats;
+      if (freshNotices) state.courseNotices = freshNotices;
       state.admin.loaded = true;
     } catch (err) {
       els.adminContent.innerHTML = `<div class="alert-banner"><strong>Erro ao carregar moderação</strong>${escapeHtml(err.message || 'Sem permissão.')}</div>`;
@@ -2931,15 +3051,17 @@
                 <th>Semestre</th>
                 <th>Simuladores</th>
                 <th>Materiais</th>
+                <th>Aviso no Hub</th>
                 <th>Ações</th>
               </tr>
             </thead>
             <tbody>
               ${filteredCourses.length === 0 ? `
-                <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:1.5rem;">Nenhuma cadeira encontrada.</td></tr>
+                <tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:1.5rem;">Nenhuma cadeira encontrada.</td></tr>
               ` : filteredCourses.map(function (c) {
                 const simCount = state.simulators.filter(function (s) { return s.courseId === c.id; }).length;
                 const matCount = state.materials.filter(function (m) { return m.course_id === c.id; }).length;
+                const activeNotice = getActiveCourseNotice(c.id);
                 return `
                   <tr>
                     <td>
@@ -2955,6 +3077,14 @@
                     <td>${escapeHtml(c.semestre || '—')}</td>
                     <td>${simCount}</td>
                     <td>${matCount}</td>
+                    <td>
+                      <div class="admin-notice-cell">
+                        <button type="button" class="btn ${activeNotice ? 'btn-notice-active' : 'btn-outline'} btn-xs" data-toggle-course-notice="${escapeHtml(c.id)}" title="${activeNotice ? 'Clica para desativar o aviso no Hub' : 'Clica para mostrar o aviso amarelo no Hub'}">
+                          ${activeNotice ? `⚠ ${escapeHtml(activeNotice)}` : '⚠ Pedir ajuda'}
+                        </button>
+                        ${activeNotice ? `<button type="button" class="btn btn-ghost btn-xs" data-edit-course-notice="${escapeHtml(c.id)}" title="Personalizar texto do aviso">✎</button>` : ''}
+                      </div>
+                    </td>
                     <td>
                       <div class="admin-course-actions">
                         <button type="button" class="btn btn-outline btn-xs" data-edit-course="${escapeHtml(c.id)}">Editar</button>
@@ -4398,6 +4528,51 @@
           showToast(err.message || 'Erro ao apagar material.');
           adminMatDel.disabled = false;
           adminMatDel.textContent = 'Apagar';
+        }
+        return;
+      }
+
+      const toggleNoticeBtn = e.target.closest('[data-toggle-course-notice]');
+      if (toggleNoticeBtn) {
+        e.stopPropagation();
+        const cid = toggleNoticeBtn.getAttribute('data-toggle-course-notice');
+        const c = state.courses.find(function (x) { return x.id === cid; });
+        const currentlyOn = Boolean(getActiveCourseNotice(cid));
+        toggleNoticeBtn.disabled = true;
+        try {
+          await saveCourseNotice(cid, !currentlyOn);
+          showToast(!currentlyOn
+            ? `Aviso amarelo ativado em ${c ? c.sigla : cid} ✓`
+            : `Aviso removido de ${c ? c.sigla : cid} ✓`);
+          renderAdminCoursesTab();
+        } catch (err) {
+          showToast(err.message || 'Erro ao atualizar aviso.');
+          toggleNoticeBtn.disabled = false;
+        }
+        return;
+      }
+
+      const editNoticeBtn = e.target.closest('[data-edit-course-notice]');
+      if (editNoticeBtn) {
+        e.stopPropagation();
+        const cid = editNoticeBtn.getAttribute('data-edit-course-notice');
+        const c = state.courses.find(function (x) { return x.id === cid; });
+        const curMsg = getActiveCourseNotice(cid) || DEFAULT_COURSE_NOTICE;
+        const nextMsg = window.prompt(
+          `Texto curto do aviso amarelo em "${c ? c.sigla : cid}" (máx. 28 carateres):`,
+          curMsg
+        );
+        if (nextMsg === null) return;
+        const clean = nextMsg.trim().slice(0, 28);
+        if (!clean) return;
+        editNoticeBtn.disabled = true;
+        try {
+          await saveCourseNotice(cid, true, clean);
+          showToast(`Texto do aviso atualizado em ${c ? c.sigla : cid} ✓`);
+          renderAdminCoursesTab();
+        } catch (err) {
+          showToast(err.message || 'Erro ao atualizar texto do aviso.');
+          editNoticeBtn.disabled = false;
         }
         return;
       }

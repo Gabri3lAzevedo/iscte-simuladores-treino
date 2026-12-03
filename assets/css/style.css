@@ -6240,3 +6240,120 @@ html[data-motion="reduced"] .test-accordion.is-user-toggled[open] .test-accordio
 .simulators-list .sim-row + .mat-row {
   border-top: 1px solid var(--border-color);
 }
+/* ==========================================================================
+   V3.3 · AVISO AMARELO NAS CADEIRAS (MOD) & FIX DUPLA ANIMAÇÃO NO LOGIN
+   ========================================================================== */
+
+/* 1. Fix da dupla animação / tremor no cartão de palavra-passe (.gate-card) */
+.gate-card {
+  animation: none;
+}
+
+#auth-gate.is-view-enter {
+  animation: fade 0.22s ease both;
+}
+
+/* 2. Aviso amarelo pequeno por cima do cartão da cadeira no Hub */
+.course-tile {
+  position: relative;
+}
+
+.course-help-badge {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  transform: translate3d(-50%, 0, 0);
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  max-width: calc(100% + 14px);
+  padding: 0.16rem 0.56rem;
+  border: 1px solid color-mix(in srgb, var(--warning-fill) 68%, var(--border-color));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--warning-fill) 18%, var(--bg-surface));
+  color: var(--warning);
+  font-size: 0.67rem;
+  font-weight: 750;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
+  pointer-events: none;
+  transition: transform 0.28s var(--ease), border-color 0.22s ease, background-color 0.22s ease;
+}
+
+.course-tile.has-help-notice .course-tile-box {
+  border-color: color-mix(in srgb, var(--warning-fill) 48%, var(--border-color));
+}
+
+.course-tile.has-help-notice:not(:disabled):not(.is-sem2-locked):hover .course-help-badge,
+.course-tile.has-help-notice:not(:disabled):not(.is-sem2-locked):focus-visible .course-help-badge {
+  transform: translate3d(-50%, -5px, 0);
+  border-color: var(--warning-fill);
+  background: color-mix(in srgb, var(--warning-fill) 24%, var(--bg-surface));
+}
+
+.course-tile.has-help-notice:not(:disabled):not(.is-sem2-locked):active .course-help-badge {
+  transform: translate3d(-50%, -2px, 0);
+}
+
+/* Aviso fino dentro da própria página da cadeira quando ativo */
+.course-help-callout {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.52rem 0.85rem;
+  margin-bottom: 1rem;
+  border: 1px solid color-mix(in srgb, var(--warning-fill) 45%, var(--border-color));
+  border-left: 3px solid var(--warning-fill);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--warning-soft) 72%, var(--bg-surface));
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.course-help-callout strong {
+  color: var(--warning);
+  white-space: nowrap;
+}
+
+/* Botões de controlo do aviso na tabela Moderação > Cadeiras */
+.admin-notice-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.btn-notice-active {
+  border-color: color-mix(in srgb, var(--warning-fill) 65%, transparent);
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.btn-notice-active:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--warning-fill) 24%, var(--bg-surface));
+  border-color: var(--warning-fill);
+}
+
+@media (max-width: 639.98px), (max-width: 899.98px) and (pointer: coarse) {
+  .courses-grid {
+    row-gap: 1.55rem;
+  }
+
+  .course-help-badge {
+    top: -10px;
+    padding: 0.12rem 0.42rem;
+    font-size: 0.58rem;
+    gap: 0.2rem;
+  }
+
+  .course-help-callout {
+    flex-wrap: wrap;
+    font-size: 0.76rem;
+    padding: 0.48rem 0.7rem;
+  }
+}
