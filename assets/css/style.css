@@ -5834,12 +5834,54 @@ html[data-motion="reduced"] .hub-sem-arrow:not(.hidden) {
   }
 }
 /* ==========================================================================
-   V3.1 · SISTEMA DE ANIMAÇÕES FLUIDAS (ZERO VIBRAÇÃO · 60FPS PURO)
+   V3.1.1 · ALINHAMENTO ESTÁVEL (ZERO LAYOUT SHIFT) & ANIMAÇÕES FLUIDAS
    ========================================================================== */
 
 :root {
   --ease: cubic-bezier(0.25, 1, 0.5, 1);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 0. Estabilidade de centragem absoluta (elimina o salto de 8px/15px da barra de scroll) */
+html {
+  background-color: var(--bg-page);
+}
+
+@media (min-width: 640px) and (hover: hover) and (pointer: fine), (min-width: 900px) {
+  html {
+    scrollbar-gutter: stable;
+  }
+}
+
+/* Cabeçalho da cadeira sempre ancorado no mesmo pixel vertical */
+.view-header-top {
+  min-height: 2.35rem;
+}
+
+/* Hub 1.º ↔ 2.º Semestre: título e 5 cartões fixos no mesmo Y (zero salto vertical) */
+.hub-heading-wrap {
+  min-height: 5.1rem;
+  justify-content: flex-start;
+}
+
+.hub-sem-sub {
+  min-height: 1.6rem;
+  transition: opacity 0.24s ease;
+}
+
+.hub-sem-sub.is-sem-inactive {
+  display: inline-flex !important;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (min-width: 960px) {
+  .hub-main {
+    justify-content: flex-start;
+    padding-top: clamp(3.2rem, 11vh, 7.2rem);
+    padding-bottom: 3.5rem;
+  }
 }
 
 /* 1. Splash Screen: fade-out suave e contínuo (sem scale) */
@@ -5852,17 +5894,19 @@ html[data-motion="reduced"] .hub-sem-arrow:not(.hidden) {
   pointer-events: none;
 }
 
-/* 2. Entradas fluidas de ecrãs, secções e abas (GPU-only: só opacity + translate3d, zero scale) */
+/* 2. Entradas fluidas sem quebrar position:fixed nem deslocar títulos */
 .is-view-enter {
-  animation: v31-view-in 0.28s var(--ease) both;
+  animation: v31-view-in 0.26s var(--ease) both;
 }
 
-#hub-screen.is-view-enter {
-  animation: fade 0.24s ease both;
+/* #hub-screen e #app-shell usam apenas fade (sem transform, para manter a sidebar fixed ancorada) */
+#hub-screen.is-view-enter,
+#app-shell.is-view-enter {
+  animation: fade 0.22s ease both;
 }
 
 .is-section-enter {
-  animation: v31-section-in 0.26s var(--ease) both;
+  animation: v31-section-in 0.24s var(--ease) both;
 }
 
 .profiles-grid.is-stagger-in .profile-tile,
@@ -5872,7 +5916,7 @@ html[data-motion="reduced"] .hub-sem-arrow:not(.hidden) {
 }
 
 .hub-timeline.is-stagger-in {
-  animation: v31-view-in 0.36s var(--ease) 0.08s both;
+  animation: v31-view-in 0.34s var(--ease) 0.06s both;
 }
 
 @keyframes v31-view-in {
@@ -5890,7 +5934,7 @@ html[data-motion="reduced"] .hub-sem-arrow:not(.hidden) {
   to   { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
-/* 3. Transição 1.º ↔ 2.º Semestre mais suave e sem subpixel scale */
+/* 3. Transição 1.º ↔ 2.º Semestre mais suave e sem scale subpixel */
 .courses-grid.is-sem-leave-left {
   animation: sem-grid-leave-left 0.22s cubic-bezier(0.4, 0, 0.2, 1) forwards;
   pointer-events: none;
@@ -5924,7 +5968,6 @@ html[data-motion="reduced"] .hub-sem-arrow:not(.hidden) {
   animation: sem-sub-enter 0.32s var(--ease) both;
 }
 
-/* Não usar fill-mode: both na seta (senão bloqueia :hover opacity: 1) */
 .hub-sem-arrow:not(.hidden) {
   animation: none;
 }
@@ -5964,7 +6007,7 @@ html[data-motion="reduced"] .hub-sem-arrow:not(.hidden) {
   to   { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
-/* 4. Modais, Paleta Ctrl+K, Novidades e Chat (sem bounce em re-renders!) */
+/* 4. Modais, Paleta Ctrl+K, Novidades e Chat (sem saltos em cliques internos) */
 .modal-backdrop {
   animation: fade 0.22s ease;
 }
@@ -5981,7 +6024,6 @@ html[data-motion="reduced"] .hub-sem-arrow:not(.hidden) {
   animation: v31-popover-in 0.26s var(--ease);
 }
 
-/* Chat só anima quando abre de closed/minimized (.is-chat-entering), nunca a cada clique interno */
 .chat-window {
   animation: none;
 }
@@ -6049,7 +6091,7 @@ html[data-motion="reduced"] .hub-sem-arrow:not(.hidden) {
   to   { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
-/* 6. Hovers e interações 100% estáveis (zero micro-vibrações de borda ou re-render) */
+/* 6. Hovers e interações 100% estáveis (zero micro-vibrações) */
 .course-tile-box {
   transition: transform 0.28s var(--ease), border-color 0.22s ease, box-shadow 0.28s var(--ease), background-color 0.22s ease;
 }
@@ -6090,7 +6132,6 @@ html[data-motion="reduced"] .hub-sem-arrow:not(.hidden) {
   transform: none;
 }
 
-/* Remover animações de estado persistente (que vibravam em toda a lista a cada re-render) */
 .star-btn {
   transition: color 0.18s ease, background-color 0.18s ease, transform 0.18s var(--ease);
 }
@@ -6106,7 +6147,7 @@ html[data-motion="reduced"] .hub-sem-arrow:not(.hidden) {
   animation: none;
 }
 
-/* Acordeões: NUNCA re-animam ao filtrar/clicar estrelas — só quando o utilizador clica no cabeçalho */
+/* Acordeões: só animam quando o utilizador clica para abrir */
 .test-chevron {
   transition: transform 0.24s var(--ease);
 }
@@ -6128,7 +6169,6 @@ html[data-motion="reduced"] .hub-sem-arrow:not(.hidden) {
   to   { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
-/* Rotação suave no ícone do tema */
 .theme-icon .icon {
   transition: transform 0.28s var(--ease);
 }
@@ -6138,12 +6178,10 @@ html[data-motion="reduced"] .hub-sem-arrow:not(.hidden) {
   transform: rotate(15deg);
 }
 
-/* Barra inferior mobile limpa (sem scale em ícones SVG) */
 .mnav-item {
   transition: color 0.18s ease, background-color 0.18s ease;
 }
 
-/* Chat página inteira em mobile: só anima ao abrir */
 @media (max-width: 639.98px), (max-width: 899.98px) and (pointer: coarse) {
   .chat-dock.is-open .chat-window,
   .chat-dock.is-expanded .chat-window {

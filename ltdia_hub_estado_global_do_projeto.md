@@ -1,6 +1,6 @@
 # LTDIA Hub — Estado Global do Projeto & Especificação Técnica
 
-> **Versão Atual:** `v3.1`  
+> **Versão Atual:** `v3.1.1`  
 > **Última Atualização:** 3 de Dezembro de 2026  
 > **Finalidade deste documento:** Fonte única de verdade sobre a arquitetura, funcionalidades ativas, modelo de base de dados (Supabase), Edge Functions, workflows CI/CD, chaves de persistência e histórico de versões do **LTDIA Hub**.
 
@@ -26,6 +26,9 @@ O **LTDIA Hub** é um portal académico colaborativo para a Licenciatura em Tecn
 - **Indicador Visual:** Chip discreto `.version-chip` fixo nas barras superiores (`index.html`, `simulador.html` e `material.html`), sem tapar conteúdo.
 
 ### Histórico de Versões
+- **`v3.1.1` (03-Dez-2026) — Alinhamento Estável (Zero Layout Shift) & Animações Fluidas:**
+  - **Centragem fixa (`style.css`, `index.html`, `app.js`):** `scrollbar-gutter: stable` em desktop (elimina o salto horizontal de 8 px nos títulos/conteúdo e 15 px no sino/chat entre páginas curtas e longas), `padding-top` fixo e altura reservada em `#hub-sem-sub` no Hub (zero salto vertical ao alternar 1.º ↔ 2.º Semestre), `.view-header` fixo ao trocar de secção na cadeira e `#app-shell` sem `transform` para manter a sidebar fixa ancorada.
+  - **Fluidez sem vibrações (`style.css`, `app.js`, `community.js`):** curva suave `cubic-bezier(0.25, 1, 0.5, 1)` sem `scale()` subpixel, remoção de animações em classes persistentes (`.is-fav`, `.is-seen`, `.is-voted`, `.is-mine`), acordeões animados apenas no clique manual e Chat animado apenas ao abrir.
 - **`v3.1` (03-Dez-2026) — Sistema de Animações Clean & Micro-Interações (60fps):**
   - **Transições GPU-only (`style.css`, `app.js`):** curva unificada `--ease` (`cubic-bezier(0.22, 1, 0.36, 1)`), fade-out suave da Splash Screen sem atrasar interação, transições one-shot ao trocar de ecrã, secção da cadeira, vista de Auth e abas da Moderação, e cascata ultra-rápida na entrada inicial dos Perfis e do Hub.
   - **Overlays & Feedback Táctil (`style.css`, `app.js`, `simulador.html`, `material.html`):** modais com escala+elevação subtil, paleta `Ctrl+K` em drop-in, Novidades e Chat ancorados aos respetivos cantos, saída suave dos toasts (`.is-leaving`), micro-pop em `★`/`✓`/`👍`/reações, hover refinado em linhas/KPIs, rotação subtil do ícone de tema, feedback `:active` global e respeito estrito por `data-motion="reduced"` e `prefers-reduced-motion`.
@@ -155,5 +158,5 @@ cd "/home/gabriel/OneDrive/!Iscte Sintra/zExtra e Projetos (uni)/iscte-simulador
 git pull
 python -m http.server 8000
 # Após validar em http://localhost:8000:
-pub-sim "chore(v3.1): mensagem do commit"
+pub-sim "chore(v3.1.1): mensagem do commit"
 ```

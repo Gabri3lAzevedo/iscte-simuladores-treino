@@ -1382,7 +1382,11 @@
 
   function renderHub() {
     const isSem2 = state.hubSemester === 2;
-    if (els.hubSemSub) els.hubSemSub.classList.toggle('hidden', !isSem2);
+    if (els.hubSemSub) {
+      els.hubSemSub.classList.remove('hidden');
+      els.hubSemSub.classList.toggle('is-sem-inactive', !isSem2);
+      els.hubSemSub.setAttribute('aria-hidden', isSem2 ? 'false' : 'true');
+    }
     if (els.hubSemPrev) els.hubSemPrev.classList.toggle('hidden', !isSem2);
     if (els.hubSemNext) els.hubSemNext.classList.toggle('hidden', isSem2);
 
@@ -1623,8 +1627,10 @@
     closeMobileSidebar();
     renderCourseView();
     if (changed) {
-      const mainEl = els.appShell && els.appShell.querySelector('.main-content');
-      triggerOnceAnim(mainEl, 'is-section-enter', 360);
+      const wsEl = (section === 'powerpoint' || section === 'resumos')
+        ? els.materialsWorkspace
+        : els.studentWorkspace;
+      triggerOnceAnim(wsEl, 'is-section-enter', 340);
     }
   }
 
@@ -3631,7 +3637,7 @@
           void tl.offsetWidth;
           tl.classList.add('is-tl-enter');
         }
-        if (sub && !sub.classList.contains('hidden')) {
+        if (sub && !sub.classList.contains('is-sem-inactive')) {
           void sub.offsetWidth;
           sub.classList.add('is-sub-enter');
         }
