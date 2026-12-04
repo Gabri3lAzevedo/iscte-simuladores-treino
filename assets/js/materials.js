@@ -5,10 +5,10 @@
   const MAX_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB
 
   const ALLOWED_EXTS = {
-    powerpoint: ['pdf', 'pptx', 'ppt'],
-    resumos: ['pdf', 'html', 'htm'],
-    testes: ['pdf'],
-    exame: ['pdf'],
+    powerpoint: ['pdf', 'pptx', 'ppt', 'odp', 'docx', 'doc', 'odt', 'rtf'],
+    resumos: ['pdf', 'html', 'htm', 'docx', 'doc', 'odt', 'rtf'],
+    testes: ['pdf', 'docx', 'doc', 'odt', 'rtf'],
+    exame: ['pdf', 'docx', 'doc', 'odt', 'rtf'],
   };
 
   const SELECT_WITH_AUTHOR = 'id, course_id, section, grupo, titulo, filename, file_ext, mime_type, size_bytes, storage_path, uploaded_by, author_name, created_at';
@@ -62,7 +62,8 @@
   function getExtBadgeInfo(ext) {
     const e = String(ext || '').toLowerCase();
     if (e === 'pdf') return { label: 'PDF', cls: 'badge-ext-pdf' };
-    if (e === 'pptx' || e === 'ppt') return { label: e.toUpperCase(), cls: 'badge-ext-ppt' };
+    if (e === 'pptx' || e === 'ppt' || e === 'odp') return { label: e.toUpperCase(), cls: 'badge-ext-ppt' };
+    if (e === 'docx' || e === 'doc' || e === 'odt' || e === 'rtf') return { label: e.toUpperCase(), cls: 'badge-ext-doc' };
     if (e === 'html' || e === 'htm') return { label: 'HTML', cls: 'badge-ext-html' };
     return { label: e.toUpperCase() || 'DOC', cls: 'badge-tipo-oficial' };
   }
@@ -72,6 +73,11 @@
     if (ext === 'pdf') return 'application/pdf';
     if (ext === 'pptx') return 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
     if (ext === 'ppt') return 'application/vnd.ms-powerpoint';
+    if (ext === 'odp') return 'application/vnd.oasis.opendocument.presentation';
+    if (ext === 'docx') return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    if (ext === 'doc') return 'application/msword';
+    if (ext === 'odt') return 'application/vnd.oasis.opendocument.text';
+    if (ext === 'rtf') return 'application/rtf';
     if (ext === 'html' || ext === 'htm') return 'text/html';
     return 'application/octet-stream';
   }
@@ -288,7 +294,7 @@
     const allowed = ALLOWED_EXTS[ctx.section] || ['pdf'];
     const acceptAttr = allowed.map(function (e) { return '.' + e; }).join(',');
     const sectionName = ctx.section === 'powerpoint' ? 'PowerPoint' : 'Resumos';
-    const formatHint = ctx.section === 'powerpoint' ? 'PDF, PPTX ou PPT' : 'PDF ou HTML';
+    const formatHint = ctx.section === 'powerpoint' ? 'PDF, PPTX, PPT ou Word (.docx/.doc/.odt)' : 'PDF, HTML ou Word (.docx/.doc/.odt/.rtf)';
     const canUpload = Boolean(ctx.userId);
 
     const defaultDir = window.PortalPrefs && window.PortalPrefs.loadPrefs().defaultOrder === 'desc' ? 'desc' : 'asc';
@@ -1002,12 +1008,13 @@
       for (let i = 0; i < arr.length; i++) {
         const f = arr[i];
         const ext = getExt(f.name);
-        if (ext !== 'pdf') {
+        const allowedDocExts = ALLOWED_EXTS[ctx.section] || ['pdf', 'docx', 'doc', 'odt', 'rtf'];
+        if (!allowedDocExts.includes(ext)) {
           rejected.push(f.name);
         } else if (f.size > MAX_SIZE_BYTES) {
           rejected.push(`${f.name} (>50 MB)`);
         } else {
-          accepted.push({ file: f, titulo: cleanDisplayTitle(f.name), ext: 'pdf' });
+          accepted.push({ file: f, titulo: cleanDisplayTitle(f.name), ext });
         }
       }
       accepted.sort(function (a, b) {
@@ -1031,10 +1038,10 @@
 
       const notes = [];
       if (rejected.length) {
-        notes.push(`Ignorados (apenas PDF nesta fila, máx. 50 MB): ${rejected.slice(0, 4).join(', ')}${rejected.length > 4 ? '...' : ''}`);
+        notes.push(`Ignorados (apenas PDF ou Word nesta fila, máx. 50 MB): ${rejected.slice(0, 4).join(', ')}${rejected.length > 4 ? '...' : ''}`);
       }
       if (dupes.length) {
-        notes.push(`Aviso: já existe PDF igual nesta secção (${dupes.slice(0, 3).join(', ')}).`);
+        notes.push(`Aviso: já existe ficheiro igual nesta secção (${dupes.slice(0, 3).join(', ')}).`);
       }
       localState.error = notes.join(' · ');
       render();
@@ -1124,7 +1131,7 @@
       container.innerHTML = `
         <div class="mat-queue-box">
           <div class="mat-queue-head">
-            <strong>${localState.queue.length} ${localState.queue.length === 1 ? 'ficha PDF pronta' : 'fichas PDF prontas'} para ${escapeHtml(ctx.course.sigla)} · ${escapeHtml(sectionName)}</strong>
+            <strong>${localState.queue.length} ${localState.queue.length === 1 ? 'ficha pronta' : 'fichas prontas'} para ${escapeHtml(ctx.course.sigla)} · ${escapeHtml(sectionName)}</strong>
             <button id="pdf-queue-clear" type="button" class="btn btn-ghost btn-xs" ${localState.uploading ? 'disabled' : ''}>Limpar fila</button>
           </div>
 
@@ -1143,9 +1150,10 @@
 
             <div class="mat-queue-list">
               ${localState.queue.map(function (qItem, idx) {
+                const qBadge = getExtBadgeInfo(qItem.ext);
                 return `
                   <div class="mat-queue-item">
-                    <span class="badge badge-ext-pdf">PDF</span>
+                    <span class="badge ${qBadge.cls}">${escapeHtml(qBadge.label)}</span>
                     <input type="text" class="control-input pdf-queue-title" data-pqidx="${idx}" value="${escapeHtml(qItem.titulo)}" ${localState.uploading ? 'disabled' : ''}>
                     <span class="mat-queue-size">${escapeHtml(formatBytes(qItem.file.size))}</span>
                     <button type="button" class="icon-btn icon-btn-subtle" data-pqremove="${idx}" aria-label="Remover da fila" ${localState.uploading ? 'disabled' : ''}>✕</button>
@@ -1165,7 +1173,7 @@
 
             <div class="publish-actions">
               <button id="pdf-upload-submit" type="button" class="btn btn-primary" ${localState.uploading ? 'disabled' : ''}>
-                ${localState.uploading ? 'A carregar...' : `Carregar ${localState.queue.length} ${localState.queue.length === 1 ? 'PDF' : 'PDFs'}`}
+                ${localState.uploading ? 'A carregar...' : `Carregar ${localState.queue.length} ${localState.queue.length === 1 ? 'ficheiro' : 'ficheiros'}`}
               </button>
             </div>
           ` : ''}

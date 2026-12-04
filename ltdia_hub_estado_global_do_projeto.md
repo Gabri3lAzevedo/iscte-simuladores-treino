@@ -1,6 +1,6 @@
 # LTDIA Hub — Estado Global do Projeto & Especificação Técnica
 
-> **Versão Atual:** `v3.3`  
+> **Versão Atual:** `v3.4`  
 > **Última Atualização:** 3 de Dezembro de 2026  
 > **Finalidade deste documento:** Fonte única de verdade sobre a arquitetura, funcionalidades ativas, modelo de base de dados (Supabase), Edge Functions, workflows CI/CD, chaves de persistência e histórico de versões do **LTDIA Hub**.
 
@@ -26,6 +26,9 @@ O **LTDIA Hub** é um portal académico colaborativo para a Licenciatura em Tecn
 - **Indicador Visual:** Chip discreto `.version-chip` fixo nas barras superiores (`index.html`, `simulador.html` e `material.html`), sem tapar conteúdo.
 
 ### Histórico de Versões
+- **`v3.4` (04-Dez-2026) — Suporte a Documentos Word & Semelhantes (Ideia: Stefano +3 pts):**
+  - **Novos Formatos (`materials.js`, `app.js`, `fase10_word_docs_v34.sql`):** suporte completo a `.docx`, `.doc`, `.odt` e `.rtf` em Resumos, PowerPoints, Testes de Treino e Exame Final (além de `.odp` em PowerPoints), com MIME types dedicados e badge azul `.badge-ext-doc`.
+  - **Pré-visualização Nativa (`material.html`):** documentos Word (`.docx`/`.doc`) abrem diretamente via Microsoft Office Online Embed; documentos `.odt`/`.odp`/`.rtf` abrem via Google Docs Viewer (TTL curto de 300 s), mantendo download direto, `✓ Visto`, `👍 Útil` e Modo Foco.
 - **`v3.3` (03-Dez-2026) — Avisos Amarelos nas Cadeiras (MOD) & Fix Dupla Animação no Login:**
   - **Avisos de Ajuda nas Cadeiras (`fase9_course_notices_v33.sql`, `app.js`, `index.html`, `style.css`):** tabela `public.course_notices` (atualização instantânea sem rebuild do Pages), badge amarelo compacto `⚠ Precisa de ajuda` no topo dos cartões do Hub, faixa discreta `#course-help-callout` dentro da cadeira e botão 1-clique + edição rápida de texto (`✎`) em `Moderação → Cadeiras`.
   - **Fix da Dupla Animação no Login (`style.css`, `app.js`):** removida a animação base `rise` de `.gate-card` que re-disparava aos 380 ms quando `.is-view-enter` era removida, `#auth-gate` com fade limpo e `focus({ preventScroll: true })` nos campos de autenticação.
@@ -165,5 +168,5 @@ cd "/home/gabriel/OneDrive/!Iscte Sintra/zExtra e Projetos (uni)/iscte-simulador
 git pull
 python -m http.server 8000
 # Após validar em http://localhost:8000:
-pub-sim "chore(v3.3): mensagem do commit"
+pub-sim "chore(v3.4): mensagem do commit"
 ```

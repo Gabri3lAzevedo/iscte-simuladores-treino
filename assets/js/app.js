@@ -2034,14 +2034,14 @@
     const secLabel = SECTION_LABELS[state.activeSection] || 'Testes de Treino';
     const fileInp = els.inlineSimPublisher.querySelector('input[type="file"]');
     if (fileInp) {
-      if (fileInp.getAttribute('accept') !== '.html,.htm,.pdf') {
-        fileInp.setAttribute('accept', '.html,.htm,.pdf');
+      if (fileInp.getAttribute('accept') !== '.html,.htm,.pdf,.docx,.doc,.odt,.rtf') {
+        fileInp.setAttribute('accept', '.html,.htm,.pdf,.docx,.doc,.odt,.rtf');
       }
       if (!fileInp.multiple) fileInp.multiple = true;
     }
     const dzTitle = els.inlineSimPublisher.querySelector('.dropzone-title');
     if (dzTitle && course && /\.html/i.test(dzTitle.textContent || '') && !/\.pdf/i.test(dzTitle.textContent || '')) {
-      dzTitle.textContent = `Arrasta simuladores (.html) ou fichas/exames (.pdf) para publicar em ${course.sigla} · ${secLabel}`;
+      dzTitle.textContent = `Arrasta simuladores (.html) ou fichas/exames (.pdf, .docx) para publicar em ${course.sigla} · ${secLabel}`;
     }
   }
 
@@ -2053,7 +2053,7 @@
         return false;
       }
       if (query) {
-        const hay = [mat.titulo, mat.filename, mat.grupo, mat.author_name, 'pdf']
+        const hay = [mat.titulo, mat.filename, mat.grupo, mat.author_name, mat.file_ext, 'pdf', 'word']
           .filter(Boolean)
           .join(' ')
           .toLowerCase();
@@ -2084,7 +2084,7 @@
           <button type="button" class="star-btn ${isFav ? 'is-fav' : ''}" data-sim-mat-fav="${escapeHtml(it.id)}" aria-label="${isFav ? 'Remover dos fixados' : 'Fixar ficha'}" title="${isFav ? 'Remover dos fixados' : 'Fixar ficha'}">${isFav ? '★' : '☆'}</button>
           <div class="mat-row-main">
             <div class="sim-row-header">
-              <span class="badge badge-ext-pdf">PDF</span>
+              ${(function () { const b = window.PortalMaterials && window.PortalMaterials.getExtBadgeInfo ? window.PortalMaterials.getExtBadgeInfo(it.file_ext) : { label: String(it.file_ext || "PDF").toUpperCase(), cls: "badge-ext-pdf" }; return `<span class="badge ${b.cls}">${escapeHtml(b.label)}</span>`; })()}
               <h3 class="sim-row-title">${escapeHtml(it.titulo)}</h3>
             </div>
             <div class="sim-meta">
@@ -2927,7 +2927,7 @@
                 const ucLabel = c ? c.sigla : String(m.course_id || '').toUpperCase();
                 const secLabel = SECTION_LABELS[m.section] || m.section;
                 const ext = String(m.file_ext || 'doc').toUpperCase();
-                const extCls = ext === 'PDF' ? 'badge-ext-pdf' : (ext === 'PPTX' || ext === 'PPT') ? 'badge-ext-ppt' : 'badge-ext-html';
+                const extCls = ext === 'PDF' ? 'badge-ext-pdf' : (ext === 'PPTX' || ext === 'PPT' || ext === 'ODP') ? 'badge-ext-ppt' : (ext === 'DOCX' || ext === 'DOC' || ext === 'ODT' || ext === 'RTF') ? 'badge-ext-doc' : 'badge-ext-html';
                 return `
                   <tr>
                     <td>
@@ -4113,11 +4113,11 @@
       const handleInlinePdfFiles = function (fileList) {
         const arr = Array.from(fileList || []);
         if (arr.length === 0) return false;
-        const pdfs = arr.filter(function (f) { return /\.pdf$/i.test(String(f.name || '')); });
+        const pdfs = arr.filter(function (f) { return /\.(pdf|docx|doc|odt|rtf)$/i.test(String(f.name || '')); });
         const htmls = arr.filter(function (f) { return /\.html?$/i.test(String(f.name || '')); });
         if (pdfs.length === 0) {
           if (htmls.length === 0) {
-            showToast('Seleciona ficheiros ".html" (simulador) ou ".pdf" (ficha/exame).');
+            showToast('Seleciona ficheiros ".html" (simulador) ou ".pdf/.docx" (ficha/exame).');
             return true;
           }
           return false; // deixa publisher.js tratar .html normalmente
@@ -4154,7 +4154,7 @@
             onUploaded: function (rows, uploadedGroup) {
               if (!Array.isArray(rows) || rows.length === 0) return;
               state.materials = state.materials.concat(rows);
-              showToast(rows.length === 1 ? '1 ficha PDF carregada ✓' : `${rows.length} fichas PDF carregadas ✓`);
+              showToast(rows.length === 1 ? '1 ficha carregada ✓' : `${rows.length} fichas carregadas ✓`);
               if (window.PortalCommunity) {
                 const first = rows[0];
                 const author = (state.profile && state.profile.display_name) || first.author_name || 'Colega';

@@ -6357,3 +6357,16 @@ html[data-motion="reduced"] .test-accordion.is-user-toggled[open] .test-accordio
     padding: 0.48rem 0.7rem;
   }
 }
+/* ==========================================================================
+   V3.4 · BADGE PARA DOCUMENTOS WORD (.DOCX / .DOC / .ODT / .RTF)
+   ========================================================================== */
+
+.badge-ext-doc {
+  background: rgba(37, 99, 235, 0.16);
+  color: #60a5fa;
+}
+
+html:not(.dark-mode) .badge-ext-doc {
+  background: rgba(37, 99, 235, 0.12);
+  color: #1d4ed8;
+}

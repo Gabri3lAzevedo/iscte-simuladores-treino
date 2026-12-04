@@ -592,7 +592,8 @@
         const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
           Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
         // Em mobile (Google Docs Viewer), TTL curto de 5 min (300s); em desktop, 1h (3600s)
-        const signedTtl = (ext === 'pdf' && isMobileDevice) ? 300 : 3600;
+        const usesGview = (ext === 'pdf' && isMobileDevice) || ext === 'odt' || ext === 'odp' || ext === 'rtf';
+        const signedTtl = usesGview ? 300 : 3600;
         const { data: signed, error: signErr } = await client.storage
           .from('materials')
           .createSignedUrl(item.storage_path, signedTtl);
@@ -615,12 +616,22 @@
           return;
         }
 
-        if (ext === 'pptx' || ext === 'ppt') {
+        if (ext === 'pptx' || ext === 'ppt' || ext === 'docx' || ext === 'doc') {
           const officeUrl = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(signedUrl)}`;
           els.openRawBtn.href = signedUrl;
           els.openRawBtn.textContent = 'Abrir link direto';
           els.openRawBtn.classList.remove('hidden');
           els.frame.src = officeUrl;
+          els.statusBox.classList.add('hidden');
+          return;
+        }
+
+        if (ext === 'odt' || ext === 'odp' || ext === 'rtf') {
+          const gviewUrl = `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(signedUrl)}`;
+          els.openRawBtn.href = signedUrl;
+          els.openRawBtn.textContent = 'Abrir link direto';
+          els.openRawBtn.classList.remove('hidden');
+          els.frame.src = gviewUrl;
           els.statusBox.classList.add('hidden');
           return;
         }
